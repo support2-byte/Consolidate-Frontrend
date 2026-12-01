@@ -11,7 +11,6 @@ import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { AppProvider } from "./context/AppContext";
 import ProtectedRoute from "./routes/Protected";
-import SessionExpiredGate from "./components/SessionExpiredGate";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -63,6 +62,7 @@ import AdminNotificationsPage from "./pages/AdminNotificationsPage";
 import ViewConsignmentPage from "./pages/Consignments/ViewConsignment";
 import OrdersList from "./pages/Orders/Orders";
 import FinanceOverview from "./pages/FinancePage";
+import ReportsPage from "./pages/ReportsPage";
 
 const router = createBrowserRouter([
   { path: "/login", element: <Login /> },
@@ -383,6 +383,16 @@ const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+      {
+        path: "order-report",
+        element: (
+          <ProtectedRoute
+            permission={{ module: "order-report", action: "view" }}
+          >
+            <ReportsPage />
+          </ProtectedRoute>
+        ),
+      },
       // {
       //   path: "permissions",
       //   element: (
@@ -547,7 +557,6 @@ ReactDOM.createRoot(document.getElementById("root")).render(
       <LoadingProvider>
         <ThemeProvider>
           <RouterProvider router={router} />
-          <SessionExpiredGate />
           <ToastContainer stacked position="bottom-right" theme="dark" />
         </ThemeProvider>
       </LoadingProvider>

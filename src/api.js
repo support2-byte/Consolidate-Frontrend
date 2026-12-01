@@ -29,48 +29,28 @@ export const hasSessionFlag = () => {
   }
 };
 
-// Requests that failed with 401 because the session went idle. They are held
-// here (their promises stay pending) while the re-login dialog is open, then
-// replayed after a successful login or rejected if the user gives up.
-let waiting = [];
-
-export function replayWaitingRequests() {
-  const queue = waiting;
-  waiting = [];
-  queue.forEach((item) => item.replay());
-}
-
-export function rejectWaitingRequests() {
-  const queue = waiting;
-  waiting = [];
-  queue.forEach((item) => item.fail());
-}
-
-// Pass { skipReauth: true } in a request config to opt out of the flow
-// (login, logout, initial session load).
+// The server ends the session after 30 minutes without activity. A 401 on any
+// request made while we believed we were logged in means the session is gone:
+// clear local state and tell the app, which logs the user out and sends them to
+// /login (ProtectedRoute remembers the page so login returns them to it).
+// Pass { skipReauth: true } in a request config to opt out (login, logout,
+// initial session load).
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     const config = error.config;
 
-    const shouldHold =
+    const sessionLost =
       error.response?.status === 401 &&
       config &&
       !config.skipReauth &&
-      !config._replayed &&
       hasSessionFlag();
 
-    if (!shouldHold) return Promise.reject(error);
-
-    return new Promise((resolve, reject) => {
-      waiting.push({
-        replay: () => {
-          config._replayed = true;
-          api(config).then(resolve, reject);
-        },
-        fail: () => reject(error),
-      });
+    if (sessionLost) {
+      clearHasSession();
       window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
-    });
+    }
+
+    return Promise.reject(error);
   },
 );
