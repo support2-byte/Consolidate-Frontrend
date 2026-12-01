@@ -428,6 +428,49 @@ const docStatusColor = (s) =>
 const fmtStatus = (s = "") =>
   s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
+// Collapsed-row status: all paid -> "Paid"; some paid -> "Paid (1/4)";
+// none paid -> the most urgent status of the docs (Overdue, Draft, ...)
+const STATUS_PRIORITY = [
+  "overdue",
+  "partially_paid",
+  "unpaid",
+  "sent",
+  "viewed",
+  "draft",
+];
+const groupStatus = (liveDocs) => {
+  if (!liveDocs.length) return { label: "Void", color: "default" };
+  const paid = liveDocs.filter((d) => d.status === "paid").length;
+  if (paid === liveDocs.length) return { label: "Paid", color: "success" };
+  if (paid > 0)
+    return { label: `Paid (${paid}/${liveDocs.length})`, color: "success" };
+  const rank = (s) => {
+    const i = STATUS_PRIORITY.indexOf(s);
+    return i === -1 ? STATUS_PRIORITY.length : i;
+  };
+  const top = liveDocs.reduce((a, b) =>
+    rank(b.status) < rank(a.status) ? b : a,
+  );
+  return { label: fmtStatus(top.status), color: docStatusColor(top.status) };
+};
+
+// Bills fetched by consignment whose Zoho order number is not the system form
+// number: show the consignment number instead of the form number.
+const consOf = (d) => d.consignmentNumber || d.consignment_number || null;
+const groupLabel = (g, fallback) => {
+  const cons = [
+    ...new Set(
+      g.docs
+        .filter((d) => d.orderMismatch)
+        .map(consOf)
+        .filter(Boolean),
+    ),
+  ];
+  return g.docs.length && g.docs.every((d) => d.orderMismatch) && cons.length
+    ? cons.join(", ")
+    : fallback;
+};
+
 const overdueDays = (d, rfd) => {
   if (d.status !== "overdue" || !rfd) return null;
   const n = dayjs().startOf("day").diff(dayjs(rfd).startOf("day"), "day") + 1;
@@ -5136,7 +5179,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                   const k = `f-${kind}-${g.key}`;
                   const open = expandedForms[k] ?? false;
                   const gl = g.docs.filter((d) => d.status !== "void");
-                  const paidCnt = gl.filter((d) => d.status === "paid").length;
+                  const st = groupStatus(gl);
                   const currencies = [...new Set(gl.map((d) => d.currency))];
                   const fcaTxt =
                     currencies.length === 1 && currencies[0] !== "AED"
@@ -5168,7 +5211,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                                 : "rotate(-90deg)",
                             }}
                           />
-                          {g.key}
+                          {groupLabel(g, g.key)}
                         </Box>
                       </TableCell>
                       <TableCell>
@@ -5202,10 +5245,10 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                       <TableCell>
                         {!open && (
                           <Chip
-                            label={`Paid (${paidCnt}/${gl.length})`}
+                            label={st.label}
                             size="small"
                             variant="outlined"
-                            color="success"
+                            color={st.color}
                           />
                         )}
                       </TableCell>
@@ -5228,6 +5271,18 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                           <TableRow hover key={d.id}>
                             <TableCell sx={{ pl: 7, fontWeight: 600 }}>
                               {d.number}
+                              {d.orderMismatch && consOf(d) && (
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    display: "block",
+                                    color: "text.secondary",
+                                    fontWeight: 400,
+                                  }}
+                                >
+                                  Matched by consignment {consOf(d)}
+                                </Typography>
+                              )}
                             </TableCell>
                             <TableCell>{d[partyKey]}</TableCell>
                             <TableCell>
