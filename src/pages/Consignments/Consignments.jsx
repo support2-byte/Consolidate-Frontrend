@@ -592,7 +592,7 @@ export default function Consignments() {
                       <Tooltip
                         title={
                           row.can_edit === false
-                            ? "Locked - ask an admin for edit access"
+                            ? "Locked since In Transit - ask an admin for edit access"
                             : "Edit - Access Granted"
                         }
                       >
