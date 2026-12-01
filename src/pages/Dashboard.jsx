@@ -232,12 +232,6 @@ export default function DashboardLayout() {
           icon: <RefreshCcw />,
           module: "admin-notification",
         },
-        {
-          label: "Reports",
-          path: "/order-report",
-          icon: <FileChartColumn />,
-          module: "order-report",
-        },
       ],
     },
     {
@@ -292,6 +286,13 @@ export default function DashboardLayout() {
           module: "zoho-invoices",
         },
       ],
+    },
+    {
+      type: "item",
+      label: "Reports",
+      path: "/order-report",
+      icon: <FileChartColumn />,
+      module: "order-report",
     },
     {
       type: "item",
