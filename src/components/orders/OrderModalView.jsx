@@ -15,6 +15,7 @@ import {
   Grid,
   CircularProgress,
   Alert,
+  LinearProgress,
   IconButton,
   Card,
   Tabs,
@@ -238,6 +239,49 @@ const overdueNote = (d, kind, rfd) => {
 
 const fmtStatus = (s = "") =>
   s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+
+// Collapsed-row status: all paid -> "Paid"; some paid -> "Paid (1/4)";
+// none paid -> the most urgent status of the docs (Overdue, Draft, ...)
+const STATUS_PRIORITY = [
+  "overdue",
+  "partially_paid",
+  "unpaid",
+  "sent",
+  "viewed",
+  "draft",
+];
+const groupStatus = (liveDocs) => {
+  if (!liveDocs.length) return { label: "Void", color: "default" };
+  const paid = liveDocs.filter((d) => d.status === "paid").length;
+  if (paid === liveDocs.length) return { label: "Paid", color: "success" };
+  if (paid > 0)
+    return { label: `Paid (${paid}/${liveDocs.length})`, color: "success" };
+  const rank = (s) => {
+    const i = STATUS_PRIORITY.indexOf(s);
+    return i === -1 ? STATUS_PRIORITY.length : i;
+  };
+  const top = liveDocs.reduce((a, b) =>
+    rank(b.status) < rank(a.status) ? b : a,
+  );
+  return { label: fmtStatus(top.status), color: docStatusColor(top.status) };
+};
+
+// Bills fetched by consignment whose Zoho order number is not the system form
+// number: show the consignment number instead of the form number.
+const consOf = (d) => d.consignmentNumber || d.consignment_number || null;
+const groupLabel = (g, fallback) => {
+  const cons = [
+    ...new Set(
+      g.docs
+        .filter((d) => d.orderMismatch)
+        .map(consOf)
+        .filter(Boolean),
+    ),
+  ];
+  return g.docs.length && g.docs.every((d) => d.orderMismatch) && cons.length
+    ? cons.join(", ")
+    : fallback;
+};
 
 const fmtMoney = (n, cur) =>
   `${cur} ${Number(n || 0).toLocaleString(undefined, {
@@ -1526,6 +1570,12 @@ const OrderModalView = ({
         ? "RFD"
         : "ETA";
 
+  // "ETA 12 Dec 2026" / "RFD ..." / "Delivered ..." for a status event
+  const etaText = (status, eta) =>
+    eta && dayjs(eta).isValid()
+      ? `${etaLabel(status)} ${formatDate(eta)}`
+      : null;
+
   const sumBy = (rows, fn) => rows.reduce((s, r) => s + Number(fn(r) || 0), 0);
 
   const groupHeader = (key, bg, border, children) => (
@@ -2210,6 +2260,112 @@ const OrderModalView = ({
     );
   };
 
+  const renderCollectionProgress = () => {
+    const recs = selectedOrder?.receivers || [];
+    const rows = recs.map((r, i) => {
+      const items = r.shippingdetails || [];
+      const total = items.reduce((a, x) => a + (Number(x.totalNumber) || 0), 0);
+      const done = Math.min(
+        total,
+        items.reduce((a, x) => a + (Number(x.deliveredQty) || 0), 0),
+      );
+      return {
+        key: r.id || i,
+        name: r.receiver_name || `Receiver ${i + 1}`,
+        total,
+        done,
+        pct: total > 0 ? Math.round((done / total) * 100) : 0,
+        count: (r.collections || []).length,
+      };
+    });
+    const total = rows.reduce((a, r) => a + r.total, 0);
+    const done = rows.reduce((a, r) => a + r.done, 0);
+    if (!total) return null;
+    const pct = Math.round((done / total) * 100);
+    const bar = (v) => (
+      <LinearProgress
+        variant="determinate"
+        value={v}
+        sx={{
+          height: 8,
+          borderRadius: 4,
+          bgcolor: T.grey200,
+          "& .MuiLinearProgress-bar": {
+            borderRadius: 4,
+            bgcolor: v >= 100 ? "#16a34a" : T.teal,
+          },
+        }}
+      />
+    );
+    return (
+      <Box
+        sx={{
+          mb: 3,
+          p: 2,
+          borderRadius: 2,
+          border: `1px solid ${T.grey200}`,
+          bgcolor: T.grey50,
+        }}
+      >
+        <Stack
+          direction="row"
+          justifyContent="space-between"
+          alignItems="baseline"
+          mb={1}
+        >
+          <Typography
+            variant="caption"
+            fontWeight={800}
+            color={T.teal}
+            sx={{ textTransform: "uppercase", letterSpacing: 0.6 }}
+          >
+            Collection progress
+          </Typography>
+          <Typography variant="body2" fontWeight={800}>
+            {done.toLocaleString()}
+            <Typography component="span" variant="body2" color={T.grey600}>
+              {" "}
+              / {total.toLocaleString()} pkgs · {pct}%
+            </Typography>
+          </Typography>
+        </Stack>
+        {bar(pct)}
+        <Typography
+          variant="caption"
+          color={T.grey600}
+          sx={{ display: "block", mt: 0.75 }}
+        >
+          {total - done === 0
+            ? "Everything on this order has been collected."
+            : `${(total - done).toLocaleString()} pkgs still to be collected`}
+        </Typography>
+        {rows.length > 1 && (
+          <Stack spacing={1.25} sx={{ mt: 1.75 }}>
+            {rows.map((r) => (
+              <Box key={r.key}>
+                <Stack direction="row" justifyContent="space-between" mb={0.5}>
+                  <Typography
+                    variant="caption"
+                    fontWeight={700}
+                    noWrap
+                    sx={{ maxWidth: "65%" }}
+                  >
+                    {r.name}
+                  </Typography>
+                  <Typography variant="caption" color={T.grey600}>
+                    {r.done.toLocaleString()} / {r.total.toLocaleString()} pkgs
+                    · {r.count} collection{r.count === 1 ? "" : "s"}
+                  </Typography>
+                </Stack>
+                {bar(r.pct)}
+              </Box>
+            ))}
+          </Stack>
+        )}
+      </Box>
+    );
+  };
+
   const renderCollections = () => {
     const receivers = selectedOrder?.receivers || [];
     const hasAny = receivers.some((r) => r.collections?.length > 0);
@@ -2282,6 +2438,7 @@ const OrderModalView = ({
                             ["Emirates ID / CNIC", c.clientReceiverId],
                             ["Phone Number", c.clientReceiverMobile],
                             ["Vehicle Plate No", c.plateNo],
+                            ["Remarks", c.remarks],
                             [
                               "Delivery Date",
                               c.deliveryDate
@@ -2674,6 +2831,14 @@ const OrderModalView = ({
                   : "-"}
                 {took ? ` · +${took}` : ""}
               </Typography>
+              {etaText(e.status, e.eta) && (
+                <Typography
+                  variant="caption"
+                  sx={{ color: T.tealDark, fontWeight: 700 }}
+                >
+                  {etaText(e.status, e.eta)}
+                </Typography>
+              )}
             </Box>
             <Box
               sx={{
@@ -2805,6 +2970,9 @@ const OrderModalView = ({
                     <Typography variant="body2" color={T.grey600}>
                       Latest:{" "}
                       <b style={{ color: T.tealDark }}>{g.latest.status}</b>
+                      {etaText(g.latest.status, g.latest.eta)
+                        ? ` · ${etaText(g.latest.status, g.latest.eta)}`
+                        : ""}
                     </Typography>
                   )}
                 </>,
@@ -2843,7 +3011,7 @@ const OrderModalView = ({
                             <Typography variant="caption" color={T.grey600}>
                               {shipments
                                 ? `Partial shipment · ${shipments.length} containers`
-                                : `${cur ? `${cur.status} · ` : ""}${it.events.length} update${it.events.length !== 1 ? "s" : ""}`}
+                                : `${cur ? `${cur.status} · ` : ""}${cur && etaText(cur.status, cur.eta) ? `${etaText(cur.status, cur.eta)} · ` : ""}${it.events.length} update${it.events.length !== 1 ? "s" : ""}`}
                             </Typography>
                           </Box>
                         )}
@@ -2927,6 +3095,13 @@ const OrderModalView = ({
                                   >
                                     {sh.events[0]
                                       ? `${sh.events[0].status} · `
+                                      : ""}
+                                    {sh.events[0] &&
+                                    etaText(
+                                      sh.events[0].status,
+                                      sh.events[0].eta,
+                                    )
+                                      ? `${etaText(sh.events[0].status, sh.events[0].eta)} · `
                                       : ""}
                                     {sh.events.length} update
                                     {sh.events.length !== 1 ? "s" : ""}
@@ -3087,7 +3262,7 @@ const OrderModalView = ({
                   const k = `f-${kind}-${g.key}`;
                   const open = expanded[k] ?? false;
                   const gl = g.docs.filter((d) => d.status !== "void");
-                  const paidCnt = gl.filter((d) => d.status === "paid").length;
+                  const st = groupStatus(gl);
                   const currencies = [...new Set(gl.map((d) => d.currency))];
                   const fcaTxt =
                     currencies.length === 1 && currencies[0] !== "AED"
@@ -3117,7 +3292,7 @@ const OrderModalView = ({
                                 : "rotate(-90deg)",
                             }}
                           />
-                          {g.key}
+                          {groupLabel(g, g.key)}
                         </Box>
                       </TableCell>
                       <TableCell>
@@ -3153,10 +3328,10 @@ const OrderModalView = ({
                       <TableCell>
                         {!open && (
                           <Chip
-                            label={`Paid (${paidCnt}/${gl.length})`}
+                            label={st.label}
                             size="small"
                             variant="outlined"
-                            color="success"
+                            color={st.color}
                           />
                         )}
                       </TableCell>
@@ -3179,6 +3354,18 @@ const OrderModalView = ({
                           <TableRow hover key={d.id}>
                             <TableCell sx={{ pl: 7, fontWeight: 600 }}>
                               {d.number}
+                              {d.orderMismatch && consOf(d) && (
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    display: "block",
+                                    color: "text.secondary",
+                                    fontWeight: 400,
+                                  }}
+                                >
+                                  Matched by consignment {consOf(d)}
+                                </Typography>
+                              )}
                             </TableCell>
                             <TableCell>{d[partyKey]}</TableCell>
                             <TableCell>
@@ -3674,6 +3861,7 @@ const OrderModalView = ({
                       }
                       title="Shipping Details"
                     />
+                    {renderCollectionProgress()}
                     {renderOrderItems()}
                   </CardContent>
                 </Card>

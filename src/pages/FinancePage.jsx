@@ -97,6 +97,49 @@ const money = (n) =>
 const fmtStatus = (s = "") =>
   s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
+// Collapsed-row status: all paid -> "Paid"; some paid -> "Paid (1/4)";
+// none paid -> the most urgent status of the docs (Overdue, Draft, ...)
+const STATUS_PRIORITY = [
+  "overdue",
+  "partially_paid",
+  "unpaid",
+  "sent",
+  "viewed",
+  "draft",
+];
+const groupStatus = (liveDocs) => {
+  if (!liveDocs.length) return { label: "Void", color: "default" };
+  const paid = liveDocs.filter((d) => d.status === "paid").length;
+  if (paid === liveDocs.length) return { label: "Paid", color: "success" };
+  if (paid > 0)
+    return { label: `Paid (${paid}/${liveDocs.length})`, color: "success" };
+  const rank = (s) => {
+    const i = STATUS_PRIORITY.indexOf(s);
+    return i === -1 ? STATUS_PRIORITY.length : i;
+  };
+  const top = liveDocs.reduce((a, b) =>
+    rank(b.status) < rank(a.status) ? b : a,
+  );
+  return { label: fmtStatus(top.status), color: docStatusColor(top.status) };
+};
+
+// Bills fetched by consignment whose Zoho order number is not the system form
+// number: show the consignment number instead of the form number.
+const consOf = (d) => d.consignmentNumber || d.consignment_number || null;
+const groupLabel = (g, fallback) => {
+  const cons = [
+    ...new Set(
+      g.docs
+        .filter((d) => d.orderMismatch)
+        .map(consOf)
+        .filter(Boolean),
+    ),
+  ];
+  return g.docs.length && g.docs.every((d) => d.orderMismatch) && cons.length
+    ? cons.join(", ")
+    : fallback;
+};
+
 const fmtCur = (n, cur) => `${cur} ${money(n)}`;
 
 const docStatusColor = (s) =>
@@ -246,7 +289,7 @@ function DocTable({
                 const k = g.orderId;
                 const isOpen = open[k] ?? false;
                 const gl = g.docs.filter((d) => d.status !== "void");
-                const paidCnt = gl.filter((d) => d.status === "paid").length;
+                const st = groupStatus(gl);
                 const currencies = [...new Set(gl.map((d) => d.currency))];
                 const fcaTxt =
                   currencies.length === 1 && currencies[0] !== "AED"
@@ -283,7 +326,7 @@ function DocTable({
                           }}
                         />
                         <Box>
-                          {g.formNo}
+                          {groupLabel(g, g.formNo)}
                           {g.bookingRef && (
                             <Typography
                               variant="caption"
@@ -335,10 +378,10 @@ function DocTable({
                     <TableCell>
                       {!isOpen && (
                         <Chip
-                          label={`Paid (${paidCnt}/${gl.length})`}
+                          label={st.label}
                           size="small"
                           variant="outlined"
-                          color="success"
+                          color={st.color}
                         />
                       )}
                     </TableCell>
@@ -364,6 +407,18 @@ function DocTable({
                           <TableRow hover key={d.id}>
                             <TableCell sx={{ pl: 7, fontWeight: 600 }}>
                               {d.number}
+                              {d.orderMismatch && consOf(d) && (
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    display: "block",
+                                    color: "text.secondary",
+                                    fontWeight: 400,
+                                  }}
+                                >
+                                  Matched by consignment {consOf(d)}
+                                </Typography>
+                              )}
                             </TableCell>
                             <TableCell>{d[partyKey]}</TableCell>
                             <TableCell>{d.consignmentNumber || "-"}</TableCell>
