@@ -122,6 +122,7 @@ import {
 } from "../../constants/lockedStatuses";
 import { buildMblPages, mblCss } from "../../documents/mblGenerator";
 import { buildHblPages, hblCss } from "../../documents/hblGenerator";
+import RichTextEditor from "../../components/RichTextEditor";
 
 applyPlugin(jsPDF);
 
@@ -1108,6 +1109,11 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
       (p) => p.value === placeId.toString(),
     );
     return place ? place.label : placeId.toString();
+  };
+
+  const getPortName = (id) => {
+    const p = (places || []).find((x) => String(x.id) === String(id));
+    return (p?.port || "").trim() || p?.name || "N/A";
   };
 
   const handleStatusChange = (newStatusOrEvent) => {
@@ -3045,13 +3051,16 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 1, mb: 2 }}>
           {values.consignment_number ? `#${values.consignment_number} ` : ""}
-          can only be edited by an admin or a user an admin has given access to.
-          Ask an admin to grant you edit access from the Consignments list.
+          is In Transit or later, so it can only be edited by an admin or a user
+          an admin has given access to. Ask an admin to grant you edit access
+          from the Consignments list.
         </Typography>
         <Stack direction="row" spacing={1} justifyContent="center">
           <Button
             variant="outlined"
-            onClick={() => navigate(`/consignments/${effectiveConsignmentId}`)}
+            onClick={() =>
+              navigate(`/consignments/${effectiveConsignmentId}/view`)
+            }
           >
             View consignment
           </Button>
@@ -5418,6 +5427,17 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
     );
   };
 
+  // Customer-facing documents show places.port; falls back to the full name.
+  const getPortNameByName = (name) => {
+    if (!name) return "N/A";
+    const p = (places || []).find(
+      (x) =>
+        (x.name || "").trim().toLowerCase() ===
+        String(name).trim().toLowerCase(),
+    );
+    return (p?.port || "").trim() || name;
+  };
+
   const buildHblOrders = (hblFilter) => {
     const vesselName =
       options.vesselOptions?.find((v) => v.value === String(values.vessel))
@@ -5473,7 +5493,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
     const title = all
       ? `HBL-${values.consignment_number}`
       : `HBL-${hblOrders[0].rgl_booking_number || hblOrders[0].id}`;
-    const pages = buildHblPages(hblOrders, company, (x) => x || "N/A", {
+    const pages = buildHblPages(hblOrders, company, getPortNameByName, {
       customText: hblCustomText,
     }).join("");
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title>
@@ -5516,6 +5536,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
       await showDoc(
         buildMblPages(data, company, mblVariant, {
           customText: mblCustomText,
+          getPortName: getPortNameByName,
         }).join(""),
         {
           title: `MBL-${values.consignment_number}`,
@@ -7193,7 +7214,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
               <Dialog
                 open={hblModalOpen}
                 onClose={() => !busyAction && setHblModalOpen(false)}
-                maxWidth="xs"
+                maxWidth="md"
                 fullWidth
               >
                 <DialogTitle>House Bill of Lading</DialogTitle>
@@ -7207,7 +7228,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                         value={hblCompanyId}
                         onChange={(e) => setHblCompanyId(e.target.value)}
                       >
-                        {(companies || []).map((c) => (
+                        {[...(companies || [])].reverse().map((c) => (
                           <MenuItem key={c.id} value={c.id}>
                             {c.company}
                           </MenuItem>
@@ -7251,16 +7272,11 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                         ))}
                       </Select>
                     </FormControl>
-                    <TextField
-                      fullWidth
-                      multiline
-                      minRows={3}
-                      maxRows={8}
+                    <RichTextEditor
                       label="Custom text (optional)"
-                      placeholder="Type any extra text for the document"
-                      helperText="Appears in the goods description section of each HBL (all HBLs when using Preview/Download All)"
+                      helperText="Appears below the goods description, above the container list, on every page of the HBL"
                       value={hblCustomText}
-                      onChange={(e) => setHblCustomText(e.target.value)}
+                      onChange={setHblCustomText}
                       disabled={!!busyAction}
                     />
                   </Stack>
@@ -7364,7 +7380,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
               <Dialog
                 open={mblModalOpen}
                 onClose={() => !busyAction && setMblModalOpen(false)}
-                maxWidth="xs"
+                maxWidth="md"
                 fullWidth
               >
                 <DialogTitle>Master Bill of Lading</DialogTitle>
@@ -7378,7 +7394,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                         value={mblCompanyId}
                         onChange={(e) => setMblCompanyId(e.target.value)}
                       >
-                        {(companies || []).map((c) => (
+                        {[...(companies || [])].reverse().map((c) => (
                           <MenuItem key={c.id} value={c.id}>
                             {c.company}
                           </MenuItem>
@@ -7400,16 +7416,11 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                         </MenuItem>
                       </Select>
                     </FormControl>
-                    <TextField
-                      fullWidth
-                      multiline
-                      minRows={3}
-                      maxRows={8}
+                    <RichTextEditor
                       label="Custom text (optional)"
-                      placeholder="Type any extra text for the document"
                       helperText="Shown between the Shipped on Board line and the container count, on every item page"
                       value={mblCustomText}
-                      onChange={(e) => setMblCustomText(e.target.value)}
+                      onChange={setMblCustomText}
                       disabled={!!busyAction}
                     />
                   </Stack>

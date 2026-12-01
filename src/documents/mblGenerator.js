@@ -1,4 +1,5 @@
 import logoRickmers from "../assets/RICKMERS-LOGO.jpg";
+import { richToHtml, RICH_TEXT_CSS } from "./richText";
 
 const esc = (v) =>
   String(v ?? "")
@@ -45,7 +46,8 @@ export const mblCss = (company) => {
   .mk-dcol { padding: 6px 8px; border-right: 1px solid #000; }
   .mk-dcol.mk-last { border-right: none; }
   .mk-dtext { text-transform: none; }
-  .mk-custom { margin: 0 0 14px; }
+  .mk-custom { margin: 0 0 14px; font-weight: normal; }
+  ${RICH_TEXT_CSS}
   .mk-crow { margin-top: 8px; font-size: 11px; font-weight: bold; }
   .mk-tbl-head, .mk-line { display: grid; grid-template-columns: 1.2fr 1.2fr 1.8fr .9fr 1.1fr; gap: 8px; padding: 2px 0 2px 10px; }
   .mk-tbl-head > span, .mk-line > span { min-width: 0; word-break: break-word; }
@@ -98,7 +100,7 @@ export const buildMblPages = (
   const companyName = company?.company || "";
   const issueDate = new Date().toISOString().slice(0, 10);
   const sob = data.shipped_on_board || "";
-  const customText = String(opts?.customText ?? "").trim();
+  const customHtml = richToHtml(opts?.customText);
   const vesselLine = [c.vessel_name, c.voyage].filter(Boolean).join(" / ");
   const showSig = variant !== "copy" && company?.signature_url;
   const watermark =
@@ -209,10 +211,10 @@ export const buildMblPages = (
           <span class="mk-label">Kind of Packages; Description of goods; Marks and Numbers; Container No./Seal No.</span>
           <div class="mk-content mk-dtext">
             ${sob ? `SHIPPED ON BOARD ${esc(vesselLine)} ON ${esc(sob)} AT ${esc(c.origin)}<br><br>` : ""}
-            ${customText ? `<div class="mk-custom">${nl(customText)}</div>` : ""}
+            ${customHtml ? `<div class="mk-custom rt">${customHtml}</div>` : ""}
             ${totals.containers} CONTAINER(S) SAID TO CONTAIN ${totals.pkgs} PACKAGES<br>
             ${chunkHtml(chunk)}
-            ${pageNo < itemPages ? `<div class="mk-cont">CONTINUED ON PAGE ${pageNo + 1}/${totalPages} ...</div>` : ""}
+            ${pageNo < itemPages ? `<div style="margin-top: 10px; font-size: 10px; font-weight: bold;">Page ${pageNo}/${totalPages}</div>` : ""}
           </div>
         </div>
         <div class="mk-dcol"><span class="mk-label">Weight</span><div class="mk-content" style="margin-top:14px;">${Number(totals.weight).toFixed(3)} KGS</div></div>

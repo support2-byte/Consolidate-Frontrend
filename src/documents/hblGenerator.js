@@ -1,3 +1,212 @@
+import { richToHtml, RICH_TEXT_CSS } from "./richText";
+
+const ROWS = { classic: 9, cas: 6, rickmers: 4 };
+
+const chunkOf = (list, size) => {
+  const out = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out.length ? out : [[]];
+};
+
+/* ------------------------------------------------------------------ */
+/* Custom-text pagination                                              */
+/* Pages are fixed-size templates, so the custom text is laid out in a  */
+/* hidden iframe with the real page markup and CSS and checked for      */
+/* overflow. 1) If the full text fits, it is repeated on every page and */
+/* the number of container rows per page is reduced as needed (like     */
+/* the MBL). 2) If it cannot fit even with a single row, it continues   */
+/* over extra pages. Nothing is clipped.                                */
+/* ------------------------------------------------------------------ */
+const canMeasure = () =>
+  typeof document !== "undefined" &&
+  !!document.body &&
+  typeof DOMParser !== "undefined";
+
+const fitsPage = (host, kind, build, d, g, rows) => {
+  const css = { classic: CLASSIC_CSS, cas: CAS_CSS, rickmers: RK_CSS }[kind];
+  const ctx = {
+    chunk: g.containers.slice(0, rows),
+    pageNo: 1,
+    total: 2,
+    chunks: 2,
+  };
+  const html = build(d, g, ctx).replace(/\ssrc=/gi, " data-src=");
+  const doc = host.contentDocument;
+  doc.open();
+  doc.write(
+    `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${BASE_CSS}${css}</style></head><body>${html}</body></html>`,
+  );
+  doc.close();
+  const bottom = (sel) =>
+    doc.querySelector(sel)?.getBoundingClientRect().bottom;
+  if (kind === "classic") {
+    const foot = doc.querySelector(".cl-foot");
+    return bottom(".cl-flow") <= foot.getBoundingClientRect().top - 6;
+  }
+  if (kind === "cas") {
+    const el = doc.querySelector(".cs-body .fl");
+    if (!el) return true;
+    el.style.height = `${el.clientHeight - 4}px`; // safety margin
+    return (
+      el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth + 2
+    );
+  }
+  return bottom(".rk-bd") <= bottom(".rk-tbl");
+};
+
+const splitAtoms = (html) => {
+  const box = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html")
+    .body.firstChild;
+  const atoms = [];
+  box.childNodes.forEach((n) => {
+    if (n.nodeType === 3) {
+      if (n.nodeValue.trim())
+        atoms.push({ html: esc(n.nodeValue), text: n.nodeValue });
+    } else if (n.nodeType === 1) {
+      const tag = n.tagName.toLowerCase();
+      if ((tag === "ul" || tag === "ol") && n.children.length > 1) {
+        [...n.children].forEach((li) => {
+          const shell = n.cloneNode(false);
+          shell.appendChild(li.cloneNode(true));
+          atoms.push({
+            html: shell.outerHTML,
+            text: li.textContent,
+            shell: li,
+            parent: n,
+          });
+        });
+      } else {
+        atoms.push({ html: n.outerHTML, text: n.textContent, shell: n });
+      }
+    }
+  });
+  return atoms;
+};
+
+const wrapWords = (atom, words) => {
+  const t = words.join(" ");
+  if (!atom.shell) return esc(t);
+  const el = atom.shell.cloneNode(false);
+  el.textContent = t;
+  if (atom.parent) {
+    const p = atom.parent.cloneNode(false);
+    p.appendChild(el);
+    return p.outerHTML;
+  }
+  return el.outerHTML;
+};
+
+const sliceCustom = (html, fits) => {
+  const atoms = splitAtoms(html);
+  const out = [];
+  let i = 0;
+  let guard = 0;
+  while (i < atoms.length && guard++ < 1000) {
+    const join = (n) =>
+      atoms
+        .slice(i, i + n)
+        .map((a) => a.html)
+        .join("");
+    let lo = 0;
+    let hi = atoms.length - i;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (fits(join(mid))) lo = mid;
+      else hi = mid - 1;
+    }
+    if (lo > 0) {
+      out.push(join(lo));
+      i += lo;
+      continue;
+    }
+    // a single block is taller than a page: split it by words
+    const a = atoms[i];
+    const words = String(a.text || "")
+      .split(/\s+/)
+      .filter(Boolean);
+    if (words.length <= 1) {
+      out.push(a.html);
+      i++;
+      continue;
+    }
+    let l = 1;
+    let h = words.length - 1;
+    while (l < h) {
+      const mid = Math.ceil((l + h) / 2);
+      if (fits(wrapWords(a, words.slice(0, mid)))) l = mid;
+      else h = mid - 1;
+    }
+    out.push(wrapWords(a, words.slice(0, l)));
+    atoms[i] = {
+      ...a,
+      html: wrapWords(a, words.slice(l)),
+      text: words.slice(l).join(" "),
+    };
+  }
+  return out.length ? out : [html];
+};
+
+const planCustom = (d, g, build, kind) => {
+  const base = ROWS[kind];
+  const host = document.createElement("iframe");
+  Object.assign(host.style, {
+    position: "fixed",
+    left: "-10000px",
+    top: "0",
+    width: "900px",
+    height: "1300px",
+    border: "0",
+    visibility: "hidden",
+    pointerEvents: "none",
+  });
+  document.body.appendChild(host);
+  try {
+    const fits = (html, rows) =>
+      fitsPage(host, kind, build, { ...d, customHtml: html }, g, rows);
+    if (fits(d.customHtml, 1)) {
+      let lo = 1;
+      let hi = base;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        if (fits(d.customHtml, mid)) lo = mid;
+        else hi = mid - 1;
+      }
+      return { size: lo, slices: null };
+    }
+    const rows = kind === "cas" ? base : kind === "rickmers" ? 1 : 2;
+    return {
+      size: rows,
+      slices: sliceCustom(d.customHtml, (html) => fits(html, rows)),
+    };
+  } finally {
+    host.remove();
+  }
+};
+
+const pagesFor = (d, g, build) => {
+  const kind =
+    d.tpl === "cas" ? "cas" : d.tpl === "rickmers" ? "rickmers" : "classic";
+  let size = ROWS[kind];
+  let slices = null;
+  if (d.customHtml) {
+    if (canMeasure()) ({ size, slices } = planCustom(d, g, build, kind));
+    else size = kind === "classic" ? 4 : kind === "rickmers" ? 3 : size;
+  }
+  const chunks = chunkOf(g.containers, size);
+  const n = Math.max(chunks.length, slices ? slices.length : 0);
+  const total = n + (kind === "rickmers" ? 1 : 0);
+  return Array.from({ length: n }, (_, i) =>
+    build(slices ? { ...d, customHtml: slices[i] || "" } : d, g, {
+      chunk: chunks[i] || [],
+      pageNo: i + 1,
+      total,
+      chunks: n,
+    }),
+  );
+};
+
+const pgLabel = (ctx) => `Page ${ctx.pageNo}/${ctx.total}`;
+
 export const buildHblPages = (orderData, company, getPlaceName, opts = {}) => {
   const tpl = detectTemplate(company);
   const build = {
@@ -8,7 +217,7 @@ export const buildHblPages = (orderData, company, getPlaceName, opts = {}) => {
   }[tpl];
   return (Array.isArray(orderData) ? orderData : [orderData]).flatMap((o) => {
     const d = collect(o, company, getPlaceName, tpl, opts);
-    return d.groups.map((g) => build(d, g));
+    return d.groups.flatMap((g) => pagesFor(d, g, build));
   });
 };
 
@@ -237,7 +446,7 @@ const collect = (orderData, company, getPlaceName, tpl, opts = {}) => {
 
   return {
     tpl,
-    customText: String(opts?.customText ?? "").trim(),
+    customHtml: richToHtml(opts?.customText),
     carrier:
       tpl === "rgsl" ? company?.company || BRAND_NAMES.rgsl : BRAND_NAMES[tpl],
     logo: company?.logo_url || "",
@@ -283,6 +492,10 @@ const BASE_CSS = `
 html, body { background: #e9e9e9; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .pg { position: relative; width: 794px; height: 1122px; margin: 0 auto 16px; background: #fff; overflow: hidden; box-shadow: 0 0 10px rgba(0,0,0,.15); }
 .pg img { display: block; }
+.pgno { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font: bold 9px Arial, sans-serif; color: #444; }
+${RICH_TEXT_CSS}
+/* custom text must always wrap inside its column (the rich-text styles may set nowrap/pre) */
+.cl-cu, .cl-cu *, .cs-body .rt, .cs-body .rt *, .rk-bd .rt, .rk-bd .rt * { white-space: normal !important; overflow-wrap: break-word; word-break: normal; }
 .a { position: absolute; }
 @media print {
   html, body { background: #fff; }
@@ -333,7 +546,10 @@ const CLASSIC_CSS = `
 .cl-body .t { position: absolute; font-size: 11px; line-height: 1.3; text-transform: uppercase; }
 .cl-body .t.mk { font-size: 9.5px; line-height: 1.25; overflow-wrap: anywhere; word-break: break-word; }
 .cl-note { position: absolute; left: 65.5%; top: 182px; width: 25%; border: 2px solid #000; padding: 3px 5px; font-family: "Courier New", monospace; font-weight: bold; font-size: 7.4px; line-height: 1.45; }
-.cl-ct { position: absolute; left: 3%; top: 252px; width: 90%; }
+.cl-flow { position: absolute; left: 3%; width: 90%; }
+.cl-cu { font-size: 10.5px; line-height: 1.3; text-transform: uppercase; }
+.cl-ct { margin-top: 10px; width: 100%; }
+.cl-cont { margin-top: 8px; font: bold 9px Arial, sans-serif; color: #444; text-align: right; }
 .cl-ct .r { display: grid; font-size: 11.5px; line-height: 1.4; }
 .cl-ct .h { font-weight: bold; }
 .cl-wm { position: absolute; left: 22%; top: 140px; width: 56%; opacity: .07; }
@@ -353,7 +569,7 @@ const CLASSIC_CSS = `
 .cl-fs img.lg { position: absolute; top: 0; right: 0; height: 22px; }
 `;
 
-const classicPage = (d, g) => {
+const classicPage = (d, g, ctx) => {
   const m = d.tpl === "messiah";
   const L = (t) => `<span class="cl-l">${t}</span>`;
   const F = (label, inner, style = "") =>
@@ -430,16 +646,22 @@ const classicPage = (d, g) => {
       <div class="t" style="left:28%;top:137px;width:36%">ALL SORT OF DESTINATION CHARGES ON CONSIGNEE'S ACCOUNT</div>`;
   }
 
-  // user-entered text (HBL text editor), under the goods / destination lines
-  const custom = d.customText
-    ? `<div class="t" style="left:28%;top:${m ? 186 : 174}px;width:36%;max-height:${m ? 62 : 74}px;overflow:hidden;font-size:10.5px">${br(d.customText)}</div>`
+  // user-entered text (HBL text editor): between "Particulars furnished by
+  // shipper" lines and the container table, full width
+  // custom text sits right under "ALL SORT OF DESTINATION CHARGES..." and
+  // wraps around the terminal-charges note box; the container table follows
+  // it in normal flow, so nothing overlaps.
+  const flowTop = m ? 186 : 174;
+  const spacerH = 235 - flowTop + 6;
+  const custom = d.customHtml
+    ? `<div class="cl-cu rt" style="margin-left:27.8%;width:69.5%"><div style="float:right;width:41%;height:${spacerH}px"></div>${d.customHtml}</div>`
     : "";
 
   const cols = m ? "27.7% 16.3% 14.5% 12.3% 1fr" : "26% 1fr";
   const cHead = m
     ? `<div class="r h" style="grid-template-columns:${cols}"><span>CONTAINER NO. &nbsp;SIZE</span><span>SEAL NO.</span><span>PKGS</span><span>GROSS WT</span></div>`
     : `<div class="r h" style="grid-template-columns:${cols}"><span>CONTAINER NO. &nbsp;SIZE</span><span>SEAL NO.</span></div>`;
-  const cRows = g.containers
+  const cRows = ctx.chunk
     .map((c) =>
       m
         ? `<div class="r" style="grid-template-columns:${cols}"><span>${esc(c.no)} / ${esc(c.size)}</span><span>${esc(c.seal)}</span><span>${c.pkgs} PKG</span><span>${fmtWt(c.weight, 3)} KGS</span></div>`
@@ -453,11 +675,10 @@ const classicPage = (d, g) => {
     ${g.marks ? `<div class="t mk" style="left:1%;top:20px;width:15%">${br(g.marks)}</div>` : ""}
     <div class="t" style="left:17.5%;top:${m ? 22 : 14}px;width:10%;text-align:center">${m ? `${g.totalPkgs}<br>PKGS` : `${g.totalPkgs}<br>${esc(g.unit)}`}</div>
     ${desc}
-    ${custom}
     <div class="t" style="left:79.5%;top:${m ? 22 : 14}px;width:18%">GROSS WT<br><b>${fmtWt(g.totalWeight)} KGS</b></div>
     <div class="t" style="left:${m ? 83.4 : 81}%;top:${m ? 135 : 126}px">${m ? "" : `${d.loadType}/${d.loadType}`}</div>
     <div class="cl-note">${TERMINAL_NOTE.map(esc).join("<br>")}</div>
-    <div class="cl-ct">${cHead}${cRows}</div>
+    <div class="cl-flow" style="top:${flowTop}px"><div style="min-height:${242 - flowTop}px;${d.customHtml ? "padding-bottom:6px" : ""}">${custom}</div><div class="cl-ct">${cHead}${cRows}</div><div class="cl-cont">${pgLabel(ctx)}</div></div>
   </div>`;
 
   const stampImg =
@@ -496,12 +717,10 @@ const classicPage = (d, g) => {
     ${body}
     ${footer}
   </div>
+  <div class="pgno">${pgLabel(ctx)}</div>
 </div>`;
 };
 
-/* ------------------------------------------------------------------ */
-/* CARGO AVIATION SYSTEMS                                              */
-/* ------------------------------------------------------------------ */
 const CAS_CSS = `
 .cs { font-family: Arial, Helvetica, sans-serif; color: #000; }
 .cs-bar { position: absolute; top: 15px; left: 0; right: 0; height: 24px; background: linear-gradient(90deg,#1a1a1a 0,#1a1a1a 52%,#c2185b 78%,#f59e0b 100%); }
@@ -556,7 +775,7 @@ const CAS_CSS = `
 .cs-wm { position: absolute; left: 25%; top: 640px; font-size: 90px; font-weight: bold; color: rgba(0,0,0,.05); transform: rotate(-20deg); }
 `;
 
-const casPage = (d, g) => {
+const casPage = (d, g, ctx) => {
   const L = (t) => `<span class="cs-l">${t}</span>`;
   const F = (label, inner, style = "") =>
     `<div class="cs-f" style="${style}">${L(label)}${inner}</div>`;
@@ -565,7 +784,7 @@ const casPage = (d, g) => {
   const V = (v) => `<div class="cs-v">${esc(v)}</div>`;
   const vesselTxt = [d.vessel, d.voyage].filter(Boolean).join(" ") || "N/A";
 
-  const contNos = g.containers.map((c) => c.no).filter((n) => n && n !== "N/A");
+  const contNos = ctx.chunk.map((c) => c.no).filter((n) => n && n !== "N/A");
   const contFont = contNos.length > 3 ? 7 : contNos.length > 1 ? 9 : 11;
   const contHdr = contNos.length
     ? `<div class="cs-v cs-b" style="font-size:${contFont}px;line-height:1.2">${contNos.map(esc).join("<br>")}</div>`
@@ -614,9 +833,7 @@ const casPage = (d, g) => {
     ${g.marks ? `<div class="t mk" style="left:1%;top:14px;width:12%">${br(g.marks)}</div>` : ""}
     <div class="t" style="left:13.4%;width:9.4%;top:8px;text-align:center">${g.totalPkgs}<br>${esc(g.unit)}</div>
     <div class="t" style="left:24%;top:15px;width:44%"><b><u>${g.countLabel} ${d.loadType} CONTAINER SAID TO CONTAIN</u></b></div>
-    <div class="t" style="left:24%;top:54px;width:44%">${esc(g.goods)}</div>
-    ${d.mbl ? `<div class="t" style="left:24%;top:103px;width:44%">MBL# ${esc(d.mbl)}</div>` : ""}
-    ${d.customText ? `<div class="t" style="left:24%;top:${d.mbl ? 121 : 103}px;width:44%;max-height:${d.mbl ? 36 : 54}px;overflow:hidden;font-size:10px;line-height:1.3">${br(d.customText)}</div>` : ""}
+    <div class="t fl" style="left:24%;top:54px;width:44%;height:103px;overflow:hidden">${esc(g.goods)}${d.mbl ? `<div style="margin-top:8px">MBL# ${esc(d.mbl)}</div>` : ""}${d.customHtml ? `<div class="rt" style="margin-top:8px;font-size:10px;line-height:1.3">${d.customHtml}</div>` : ""}</div>
     <div class="t" style="left:70%;top:8px;width:14%;text-align:center">GROSS WT<br><b>${fmtWt(g.totalWeight)} KGS</b></div>
     <div class="t" style="left:90%;top:70px;font-size:12px"></div>
   </div>
@@ -647,6 +864,7 @@ const casPage = (d, g) => {
       <div class="cs-rt"><b>BILL OF LADING</b><span>FOR COMBINED TRANSPORT AND</span><span>PORT TO PORT SHIPMENT</span><span>NOT NEGOTIABLE UNLESS CONSIGNED "TO ORDER"</span></div></div>
     ${grid}${body}${freight}
   </div>
+  <div class="pgno">${pgLabel(ctx)}</div>
 </div>`;
 };
 
@@ -703,7 +921,7 @@ const RK_CSS = `
 .rk-txt { position: absolute; left: 6px; font-size: 11.4px; line-height: 1.5; white-space: pre; }
 `;
 
-const rickmersPages = (d, g) => {
+const rickmersPages = (d, g, ctx) => {
   const L = (t) => `<span class="rk-l">${t}</span>`;
   const F = (label, inner, style = "") =>
     `<div class="rk-f" style="${style}">${L(label)}${inner}</div>`;
@@ -736,7 +954,7 @@ const rickmersPages = (d, g) => {
   <div class="rk-hd">
     <div class="rk-logo">${d.logo ? `<img src="${esc(d.logo)}" alt="" style="height:52px;max-width:200px;object-fit:contain">` : `<span class="rk-script">R</span><span class="rk-lname">RICKMERS CONTAINER LINE</span>`}</div>
     <div class="rk-title"><b>NON NEGOTIABLE</b><small>BILL OF LADING</small></div>
-    <div class="rk-pg"><small>PAGE: &nbsp;&nbsp;${n} OF &nbsp;&nbsp;2</small>${n === 1 ? "<b>SEA WAYBILL</b>" : ""}</div>
+    <div class="rk-pg"><small>PAGE: &nbsp;&nbsp;${n} OF &nbsp;&nbsp;${ctx.total}</small>${n === 1 ? "<b>SEA WAYBILL</b>" : ""}</div>
   </div>`;
 
   const vlines = `
@@ -752,7 +970,7 @@ const rickmersPages = (d, g) => {
       <div style="left:85%;width:15%;top:9px">GROSS MEASUREMENT</div>
     </div>`;
 
-  const contRows = g.containers
+  const contRows = ctx.chunk
     .map(
       (c) => `
     <div class="rk-cr">
@@ -768,7 +986,7 @@ const rickmersPages = (d, g) => {
 
   const p1 = `
 <div class="pg rk"><div class="rk-in">
-  ${head(1)}
+  ${head(ctx.pageNo)}
   <div class="rk-grid">
     <div class="rk-lc">
       ${F("Shipper/Exporter", P(d.shipper.name, d.shipper.address), "flex:85 1 0;min-height:0")}
@@ -795,10 +1013,10 @@ const rickmersPages = (d, g) => {
       <div class="rk-mk" style="width:20.4%">${br(g.marks || "NO MARKS")}</div>
       <div style="width:10.3%;text-align:center">${g.totalPkgs}<br>${esc(g.unit)}</div>
       <div style="width:1.3%"></div>
-      <div style="width:38.2%">SHIPPER'S LOAD AND COUNT<br>${rkCount} CONTAINER(S)<br><br>${esc(g.goods)}${d.customText ? `<br><br>${br(d.customText)}` : ""}${d.freeDays ? `<br><br><br><br>${d.freeDays} COMBINED FREE DAYS AT<br>DESTINATION` : ""}</div>
+      <div style="width:38.2%;min-width:0;overflow:hidden">SHIPPER'S LOAD AND COUNT<br>${rkCount} CONTAINER(S)<br><br>${esc(g.goods)}${d.customHtml ? `<div class="rt" style="white-space:normal;margin-top:6px;font-size:9.5px;line-height:1.25">${d.customHtml}</div>` : ""}${d.freeDays ? `<br>${d.customHtml ? "" : "<br><br><br>"}${d.freeDays} COMBINED FREE DAYS AT<br>DESTINATION` : ""}</div>
     </div>
   </div>
-  <div class="rk-cont">** TO BE CONTINUED ON ATTACHED LIST **</div>
+  <div class="rk-cont">${pgLabel(ctx)}${ctx.pageNo < ctx.chunks ? "" : `${ctx.total > 1 ? "&nbsp;&nbsp;" : ""}** TO BE CONTINUED ON ATTACHED LIST **`}</div>
   <div class="rk-red">Declared Cargo Value US $<i></i>. If Merchant enters a value, Carrier's limitation of liability shall not apply and the ad valorem rate will be charged.</div>
   <div class="rk-fr">
     <div class="rk-b" style="left:0;top:0;width:38.3%;height:34px;padding:2px 4px"><span class="rk-l">Freight &amp; charges payable at / by:</span><div class="rk-v" style="font-size:10px;line-height:1.1">${esc(d.pol)}<br>${esc(d.releasePlace)}</div></div>
@@ -838,7 +1056,7 @@ const rickmersPages = (d, g) => {
 
   const p2 = `
 <div class="pg rk"><div class="rk-in">
-  ${head(2)}
+  ${head(ctx.total)}
   <div class="rk-p2"><span>VESSEL VOYAGE: ${esc(vesselTxt)}</span><span>B/L NO.: ${esc(d.orderNumber)}</span></div>
   <div class="rk-tbl" style="top:109px;height:872px">
     ${vlines}${thead}
@@ -857,7 +1075,7 @@ CLAUSE 13(1)</div>
   <div class="rk-car" style="left:68%;top:1060px">RICKMERS CONTAINER LINE<br>(KARACHI), AS CARRIER</div>
 </div></div>`;
 
-  return p1 + p2;
+  return ctx.pageNo === ctx.chunks ? p1 + p2 : p1;
 };
 
 export const HouseBillOfLading = (
@@ -882,7 +1100,7 @@ export const HouseBillOfLading = (
     cas: CAS_CSS,
     rickmers: RK_CSS,
   }[tpl];
-  const pages = d.groups.map((g) => build(d, g)).join("");
+  const pages = d.groups.flatMap((g) => pagesFor(d, g, build)).join("");
 
   return `
 <!DOCTYPE html>
