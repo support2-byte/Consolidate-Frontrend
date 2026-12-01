@@ -77,6 +77,7 @@ import {
   Megaphone,
   Monitor,
   RefreshCcw,
+  FileChartColumn,
 } from "lucide-react";
 import black_logo from "../assets/logo.png";
 import white_logo from "../assets/logo-2.png";
@@ -230,6 +231,12 @@ export default function DashboardLayout() {
           path: "/admin-notification",
           icon: <RefreshCcw />,
           module: "admin-notification",
+        },
+        {
+          label: "Reports",
+          path: "/order-report",
+          icon: <FileChartColumn />,
+          module: "order-report",
         },
       ],
     },

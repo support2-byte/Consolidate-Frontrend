@@ -90,6 +90,14 @@ const TABS = [
     resendEndpoint: "api/notifications/invoice-emails",
     deleteEndpoint: "api/notifications/invoice-emails",
   },
+  {
+    index: 5,
+    key: "report",
+    label: "Report Emails",
+    endpoint: "api/notifications/report-emails",
+    resendEndpoint: "api/notifications/report-emails",
+    deleteEndpoint: "api/notifications/report-emails",
+  },
 ];
 
 const HIDDEN_COLUMNS = new Set([
@@ -113,6 +121,7 @@ const DATE_COLUMNS = new Set([
   "updated_at",
   "sent_at",
   "booking_submitted_at",
+  "report_day",
 ]);
 
 const EMAIL_STATUS_COLORS = {
@@ -392,14 +401,17 @@ const NotificationSettings = () => {
   const [batch, setBatch] = useState({ pending: 0, job: null });
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [batchBusy, setBatchBusy] = useState(false);
+  const [reportDetail, setReportDetail] = useState(null);
+  const [reportView, setReportView] = useState("email");
 
   const currentTab = TABS[activeTab];
   const isEmailsTab = currentTab.key === "emails";
   const isKycTab = currentTab.key === "kyc";
   const isConfirmationTab = currentTab.key === "confirmation";
   const isInvoiceTab = currentTab.key === "invoice";
+  const isReportTab = currentTab.key === "report";
   const hasRowActions =
-    isEmailsTab || isKycTab || isConfirmationTab || isInvoiceTab;
+    isEmailsTab || isKycTab || isConfirmationTab || isInvoiceTab || isReportTab;
 
   const batchKey = currentTab.batchKey;
   const batchRunning = batch.job?.status === "running";
@@ -417,6 +429,39 @@ const NotificationSettings = () => {
   useEffect(() => {
     setPage(0);
   }, [search, statusFilter]);
+
+  useEffect(() => {
+    setReportDetail(null);
+    setReportView("email");
+    if (!previewRow || !isReportTab) return;
+    let cancelled = false;
+    api
+      .get(`${currentTab.endpoint}/${previewRow.id}`)
+      .then(({ data }) => {
+        if (!cancelled && data.success) setReportDetail(data);
+      })
+      .catch(() => toast.error("Failed to load the report email"));
+    return () => {
+      cancelled = true;
+    };
+  }, [previewRow]);
+
+  const downloadReportPdf = async (file) => {
+    try {
+      const res = await api.get(
+        `${currentTab.endpoint}/${previewRow.id}/attachments/${file.id}/pdf`,
+        { responseType: "blob" },
+      );
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.file_name;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error("Failed to download the PDF");
+    }
+  };
 
   const handleChangePage = (_, newPage) => setPage(newPage);
 
@@ -678,30 +723,47 @@ const NotificationSettings = () => {
   };
 
   const previewTemplateKey = previewRow
-    ? isKycTab
-      ? KYC_TEMPLATE_BY_COMPANY[previewRow.company] || "kyc_rgsl"
-      : isConfirmationTab
-        ? "confirmation_email"
-        : isInvoiceTab
-          ? "invoice_email"
-          : TEMPLATE_BY_EMAIL_TYPE[previewRow.email_type] || "shipment_update"
+    ? isReportTab
+      ? null
+      : isKycTab
+        ? KYC_TEMPLATE_BY_COMPANY[previewRow.company] || "kyc_rgsl"
+        : isConfirmationTab
+          ? "confirmation_email"
+          : isInvoiceTab
+            ? "invoice_email"
+            : TEMPLATE_BY_EMAIL_TYPE[previewRow.email_type] || "shipment_update"
     : null;
 
-  const previewHtml = previewRow
-    ? renderTemplate(
-        previewTemplateKey,
-        isKycTab
-          ? buildKycTemplateData(previewRow)
-          : isConfirmationTab
-            ? buildConfirmationTemplateData(previewRow)
-            : isInvoiceTab
-              ? buildInvoiceTemplateData(previewRow)
-              : buildTemplateData(previewRow),
-      )
-    : null;
+  const reportHtml = reportDetail
+    ? reportView === "email"
+      ? reportDetail.email.body_html
+      : reportDetail.attachments.find((a) => String(a.id) === reportView)
+          ?.report_html || ""
+    : "";
+
+  const previewHtml = isReportTab
+    ? reportHtml || null
+    : previewRow
+      ? renderTemplate(
+          previewTemplateKey,
+          isKycTab
+            ? buildKycTemplateData(previewRow)
+            : isConfirmationTab
+              ? buildConfirmationTemplateData(previewRow)
+              : isInvoiceTab
+                ? buildInvoiceTemplateData(previewRow)
+                : buildTemplateData(previewRow),
+        )
+      : null;
 
   const handleDelete = async (id) => {
-    if (isEmailsTab || isKycTab || isConfirmationTab || isInvoiceTab) {
+    if (
+      isEmailsTab ||
+      isKycTab ||
+      isConfirmationTab ||
+      isInvoiceTab ||
+      isReportTab
+    ) {
       const row = rows.find((r) => r.id === id);
       if (row && String(row.status).toLowerCase() === "sent") {
         return toast.error("Sent emails cannot be deleted.");
@@ -989,7 +1051,10 @@ const NotificationSettings = () => {
                         </Button>
                       </TableCell>
                     )}
-                    {(isKycTab || isConfirmationTab || isInvoiceTab) && (
+                    {(isKycTab ||
+                      isConfirmationTab ||
+                      isInvoiceTab ||
+                      isReportTab) && (
                       <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                         {isConfirmationTab && (
                           <Button
@@ -1101,11 +1166,68 @@ const NotificationSettings = () => {
           dividers
           sx={{ p: 0, display: "flex", flexDirection: "column" }}
         >
-          <Alert severity="info" sx={{ borderRadius: 0 }}>
-            Preview only. Fields like status message, ETA and route are
-            generated at send time — sample values are shown here.
-          </Alert>
-          {previewHtml ? (
+          {isReportTab ? (
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 1,
+                flexWrap: "wrap",
+                px: 2,
+                py: 1,
+                bgcolor: "action.hover",
+              }}
+            >
+              <Button
+                size="small"
+                variant={reportView === "email" ? "contained" : "outlined"}
+                onClick={() => setReportView("email")}
+              >
+                Email
+              </Button>
+              {(reportDetail?.attachments || []).map((a) => (
+                <Button
+                  key={a.id}
+                  size="small"
+                  variant={
+                    reportView === String(a.id) ? "contained" : "outlined"
+                  }
+                  onClick={() => setReportView(String(a.id))}
+                >
+                  {a.file_name.replace(/\.pdf$/i, "")}
+                </Button>
+              ))}
+              {reportView !== "email" && (
+                <Button
+                  size="small"
+                  sx={{ ml: "auto" }}
+                  onClick={() =>
+                    downloadReportPdf(
+                      reportDetail.attachments.find(
+                        (a) => String(a.id) === reportView,
+                      ),
+                    )
+                  }
+                >
+                  Download PDF
+                </Button>
+              )}
+              <Typography variant="caption" color="text.secondary">
+                Saved when the email was queued — this is exactly what will be
+                sent.
+              </Typography>
+            </Box>
+          ) : (
+            <Alert severity="info" sx={{ borderRadius: 0 }}>
+              Preview only. Fields like status message, ETA and route are
+              generated at send time — sample values are shown here.
+            </Alert>
+          )}
+          {isReportTab && !reportDetail ? (
+            <Box sx={{ textAlign: "center", py: 6 }}>
+              <CircularProgress />
+            </Box>
+          ) : previewHtml ? (
             <iframe
               title="email-preview"
               srcDoc={previewHtml}
