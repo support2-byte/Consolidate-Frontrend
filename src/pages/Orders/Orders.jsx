@@ -88,6 +88,7 @@ import {
   RickmersBillOfLading,
 } from "../../documents/mblGenerator";
 import { HouseBillOfLading } from "../../documents/hblGenerator";
+import RichTextEditor from "../../components/RichTextEditor";
 
 const StyledTooltip = styled(Tooltip)(({ theme }) => ({
   [`& .MuiTooltip-tooltip`]: {
@@ -4744,11 +4745,13 @@ const OrdersList = () => {
                                         <MenuItem value="" disabled>
                                           Select company
                                         </MenuItem>
-                                        {(companies || []).map((c) => (
-                                          <MenuItem key={c.id} value={c.id}>
-                                            {c.company}
-                                          </MenuItem>
-                                        ))}
+                                        {[...(companies || [])]
+                                          .reverse()
+                                          .map((c) => (
+                                            <MenuItem key={c.id} value={c.id}>
+                                              {c.company}
+                                            </MenuItem>
+                                          ))}
                                       </Select>
                                     )}
                                     <Tooltip title="Preview">
@@ -4815,17 +4818,11 @@ const OrdersList = () => {
               </Stack>
               {activeDocKey === "House Bill of Lading (HBL).pdf" && (
                 <Box sx={{ px: 1.5, pb: 1.5 }}>
-                  <TextField
-                    fullWidth
-                    multiline
-                    minRows={2}
-                    maxRows={6}
-                    size="small"
+                  <RichTextEditor
                     label="Custom text (optional)"
-                    placeholder="Type any extra text for the HBL"
-                    helperText="Appears in the goods description section of the HBL"
+                    helperText="Appears below the goods description, above the container list"
                     value={hblCustomText}
-                    onChange={(e) => setHblCustomText(e.target.value)}
+                    onChange={setHblCustomText}
                   />
                 </Box>
               )}
@@ -6060,19 +6057,6 @@ const OrdersList = () => {
           >
             <Button onClick={handleCloseStatusDialog} color="inherit">
               Cancel
-            </Button>
-            <Button
-              onClick={handleUpdateEta}
-              disabled={
-                isLoading ||
-                etaSaving ||
-                !selectedReceiverForUpdateDetails ||
-                !selectedEta
-              }
-              variant="outlined"
-              sx={{ borderColor: "#f58220", color: "#f58220" }}
-            >
-              {etaSaving ? "Updating..." : "Update ETA"}
             </Button>
             <Button
               onClick={handleNotify}

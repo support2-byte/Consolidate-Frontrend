@@ -76,6 +76,7 @@ import { api } from "../../api";
 import { useAuth } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import { HouseBillOfLading } from "../../documents/hblGenerator";
+import RichTextEditor from "../RichTextEditor";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { applyPlugin } from "jspdf-autotable";
@@ -4068,7 +4069,7 @@ const OrderModalView = ({
                           <MenuItem value="" disabled>
                             Select company
                           </MenuItem>
-                          {(companies || []).map((c) => (
+                          {[...(companies || [])].reverse().map((c) => (
                             <MenuItem key={c.id} value={c.id}>
                               {c.company}
                             </MenuItem>
@@ -4092,17 +4093,11 @@ const OrderModalView = ({
                         </Button>
                       </Stack>
                       <Box sx={{ px: 2, pb: 2 }}>
-                        <TextField
-                          fullWidth
-                          multiline
-                          minRows={2}
-                          maxRows={6}
-                          size="small"
+                        <RichTextEditor
                           label="Custom text (optional)"
-                          placeholder="Type any extra text for the HBL"
-                          helperText="Appears in the goods description section of the HBL"
+                          helperText="Appears under the goods description, above the container list, on every page of the HBL"
                           value={hblCustomText}
-                          onChange={(e) => setHblCustomText(e.target.value)}
+                          onChange={setHblCustomText}
                         />
                       </Box>
                     </Paper>
