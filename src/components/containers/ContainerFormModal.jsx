@@ -180,7 +180,7 @@ const ContainerFormModal = ({
             helperText="4 letters + 7 digits (e.g., RGSLU1234567)"
           />
           <StyledSelect
-            label="Derived Status"
+            label="Physical Status"
             name="derived_status"
             value={formData.derived_status}
             onChange={onChange}

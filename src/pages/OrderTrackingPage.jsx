@@ -39,6 +39,18 @@ const formatDate = (value) => {
   return `${dd}/${mm}/${yyyy}`;
 };
 
+const formatDateTime = (value) => {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (isNaN(date.getTime())) return "-";
+  const time = date.toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+  return `${formatDate(value)} ${time.toUpperCase()}`;
+};
+
 export default function OrderTrackingPage() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -134,7 +146,7 @@ export default function OrderTrackingPage() {
     <Box sx={{ p: 3 }}>
       <Box sx={{ mb: 3 }}>
         <Typography variant="h4" fontWeight="bold" color="#f58220">
-          Order Status History
+          Status History
         </Typography>
       </Box>
 
@@ -273,9 +285,7 @@ export default function OrderTrackingPage() {
                             })()
                           : "-"}
                       </TableCell>
-                      <TableCell>
-                        {formatDate(row.created_time) || "-"}
-                      </TableCell>
+                      <TableCell>{formatDateTime(row.created_time)}</TableCell>
                       <TableCell>{row.created_by || "-"}</TableCell>
                       <TableCell>{formatDate(row.eta) || "-"}</TableCell>
                       <TableCell>{formatDate(row.etd) || "-"}</TableCell>
