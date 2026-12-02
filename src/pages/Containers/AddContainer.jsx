@@ -403,7 +403,6 @@ const ContainerModule = ({ propContainers = [] }) => {
           setTempData={setTempData}
           jobStatusOptions={jobStatusOptions}
           isEtaStatusBackward={isBackwardEtaStatus}
-          places={places}
           saving={savingQuick}
           onSave={handleQuickSave}
           onClose={handleQuickCancel}

@@ -25,6 +25,7 @@ import {
   InputAdornment,
   ToggleButton,
   ToggleButtonGroup,
+  MenuItem,
   useMediaQuery,
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
@@ -51,14 +52,21 @@ export default function CrudPage({
   loading: externalLoading,
   onDelete,
   onReloadZoho,
+  canFullSync = false,
+  onSyncRow,
+  lastSync,
   typeField = "type",
   enableImportFromDoc = false,
   onImportComplete,
+  extraFilter,
 }) {
   const isControlled = externalRows !== undefined;
   const [internalRows, setInternalRows] = useState([]);
   const [internalLoading, setInternalLoading] = useState(false);
   const [zohoSyncing, setZohoSyncing] = useState(false);
+  const [syncConfirmMode, setSyncConfirmMode] = useState(null);
+  const [rowSyncingId, setRowSyncingId] = useState(null);
+
   const fullScreenImportModal = useMediaQuery("(max-width:600px)");
 
   const rows = isControlled ? externalRows : internalRows;
@@ -69,6 +77,7 @@ export default function CrudPage({
 
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [extraFilterValue, setExtraFilterValue] = useState("all");
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
@@ -246,10 +255,17 @@ export default function CrudPage({
     navigate(`/${title.toLowerCase()}/${row.zoho_id}/edit`);
 
   const loadZoho = async () => {
+    const mode = syncConfirmMode;
+    setSyncConfirmMode(null);
     setZohoSyncing(true);
     try {
-      await onReloadZoho();
-      showToast("Zoho customers synced successfully!", "success");
+      await onReloadZoho(mode);
+      showToast(
+        mode === "full"
+          ? "Full Zoho sync completed!"
+          : "Recent Zoho customers synced!",
+        "success",
+      );
     } catch (err) {
       console.error("Failed to sync Zoho data:", err);
       showToast(
@@ -258,6 +274,21 @@ export default function CrudPage({
       );
     } finally {
       setZohoSyncing(false);
+    }
+  };
+
+  const handleSyncRow = async (row) => {
+    setRowSyncingId(row.zoho_id);
+    try {
+      await onSyncRow(row.zoho_id);
+      showToast("Customer synced from Zoho!", "success");
+    } catch (err) {
+      showToast(
+        `Failed to sync: ${err.response?.data?.error || err.message}`,
+        "error",
+      );
+    } finally {
+      setRowSyncingId(null);
     }
   };
 
@@ -309,6 +340,12 @@ export default function CrudPage({
       );
     }
 
+    if (extraFilter && extraFilterValue !== "all") {
+      result = result.filter(
+        (row) => String(row[extraFilter.key] ?? "") === extraFilterValue,
+      );
+    }
+
     const term = searchTerm.trim().toLowerCase();
     if (term) {
       result = result.filter((row) =>
@@ -321,7 +358,15 @@ export default function CrudPage({
     }
 
     return result;
-  }, [rows, typeFilter, searchTerm, columns, typeField]);
+  }, [
+    rows,
+    typeFilter,
+    extraFilter,
+    extraFilterValue,
+    searchTerm,
+    columns,
+    typeField,
+  ]);
 
   const paginatedRows = filteredRows.slice(
     page * rowsPerPage,
@@ -372,7 +417,7 @@ export default function CrudPage({
                   <SyncIcon />
                 )
               }
-              onClick={loadZoho}
+              onClick={() => setSyncConfirmMode("recent")}
               disabled={zohoSyncing}
               sx={{
                 borderColor: TEAL,
@@ -382,6 +427,23 @@ export default function CrudPage({
               }}
             >
               Sync Zoho
+            </Button>
+          )}
+          {onReloadZoho && canFullSync && (
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<SyncIcon />}
+              onClick={() => setSyncConfirmMode("full")}
+              disabled={zohoSyncing}
+              sx={{
+                borderColor: "#c62828",
+                color: "#c62828",
+                fontWeight: 600,
+                "&:hover": { borderColor: "#c62828", bgcolor: "#fdecea" },
+              }}
+            >
+              Full Sync
             </Button>
           )}
 
@@ -400,6 +462,28 @@ export default function CrudPage({
           </Button>
         </Stack>
       </Box>
+
+      {onReloadZoho && (
+        <Typography
+          variant="body2"
+          sx={{ display: "block", mb: 2, color: "#333", fontWeight: 500 }}
+        >
+          {lastSync ? (
+            <>
+              Last synced:{" "}
+              <Box component="span" sx={{ fontWeight: 700, color: TEAL }}>
+                {new Date(lastSync.synced_at).toLocaleString()}
+              </Box>{" "}
+              by{" "}
+              <Box component="span" sx={{ fontWeight: 700, color: ORANGE }}>
+                {lastSync.synced_by || "Unknown"}
+              </Box>
+            </>
+          ) : (
+            "Not synced yet"
+          )}
+        </Typography>
+      )}
 
       <Box
         sx={{
@@ -426,58 +510,86 @@ export default function CrudPage({
           }}
         />
 
-        <ToggleButtonGroup
-          value={typeFilter}
-          exclusive
-          onChange={handleTypeFilterChange}
-          size="small"
+        <Stack
+          direction="row"
+          spacing={1.5}
+          alignItems="center"
+          flexWrap="wrap"
+          useFlexGap
         >
-          <ToggleButton
-            value="all"
-            sx={{
-              textTransform: "none",
-              fontWeight: 600,
-              "&.Mui-selected": {
-                bgcolor: TEAL,
-                color: "white",
-                "&:hover": { bgcolor: "#155f55" },
-              },
-              px: 2,
-            }}
+          {extraFilter && (
+            <TextField
+              select
+              size="small"
+              label={extraFilter.label}
+              value={extraFilterValue}
+              onChange={(e) => {
+                setExtraFilterValue(e.target.value);
+                setPage(0);
+              }}
+              sx={{ minWidth: 180, bgcolor: "white" }}
+            >
+              <MenuItem value="all">All</MenuItem>
+              {extraFilter.options.map((o) => (
+                <MenuItem key={o} value={o}>
+                  {o}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
+          <ToggleButtonGroup
+            value={typeFilter}
+            exclusive
+            onChange={handleTypeFilterChange}
+            size="small"
           >
-            All
-          </ToggleButton>
-          <ToggleButton
-            value="sender"
-            sx={{
-              textTransform: "none",
-              fontWeight: 600,
-              "&.Mui-selected": {
-                bgcolor: TEAL,
-                color: "white",
-                "&:hover": { bgcolor: "#155f55" },
-              },
-              px: 2,
-            }}
-          >
-            Sender
-          </ToggleButton>
-          <ToggleButton
-            value="receiver"
-            sx={{
-              textTransform: "none",
-              fontWeight: 600,
-              "&.Mui-selected": {
-                bgcolor: TEAL,
-                color: "white",
-                "&:hover": { bgcolor: "#155f55" },
-              },
-              px: 2,
-            }}
-          >
-            Receiver
-          </ToggleButton>
-        </ToggleButtonGroup>
+            <ToggleButton
+              value="all"
+              sx={{
+                textTransform: "none",
+                fontWeight: 600,
+                "&.Mui-selected": {
+                  bgcolor: TEAL,
+                  color: "white",
+                  "&:hover": { bgcolor: "#155f55" },
+                },
+                px: 2,
+              }}
+            >
+              All
+            </ToggleButton>
+            <ToggleButton
+              value="sender"
+              sx={{
+                textTransform: "none",
+                fontWeight: 600,
+                "&.Mui-selected": {
+                  bgcolor: TEAL,
+                  color: "white",
+                  "&:hover": { bgcolor: "#155f55" },
+                },
+                px: 2,
+              }}
+            >
+              Sender
+            </ToggleButton>
+            <ToggleButton
+              value="receiver"
+              sx={{
+                textTransform: "none",
+                fontWeight: 600,
+                "&.Mui-selected": {
+                  bgcolor: TEAL,
+                  color: "white",
+                  "&:hover": { bgcolor: "#155f55" },
+                },
+                px: 2,
+              }}
+            >
+              Receiver
+            </ToggleButton>
+          </ToggleButtonGroup>
+        </Stack>
       </Box>
 
       <Paper
@@ -541,19 +653,23 @@ export default function CrudPage({
                   >
                     {columns.map((c) => (
                       <TableCell key={c.key}>
-                        <Tooltip title={displayValue(row[c.key])}>
-                          <span
-                            style={{
-                              display: "block",
-                              maxWidth: 220,
-                              whiteSpace: "nowrap",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                            }}
-                          >
-                            {displayValue(row[c.key])}
-                          </span>
-                        </Tooltip>
+                        {c.render ? (
+                          c.render(row)
+                        ) : (
+                          <Tooltip title={displayValue(row[c.key])}>
+                            <span
+                              style={{
+                                display: "block",
+                                maxWidth: 220,
+                                whiteSpace: "nowrap",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                              }}
+                            >
+                              {displayValue(row[c.key])}
+                            </span>
+                          </Tooltip>
+                        )}
                       </TableCell>
                     ))}
                     <TableCell align="right">
@@ -562,6 +678,33 @@ export default function CrudPage({
                         spacing={0.5}
                         justifyContent="flex-end"
                       >
+                        {onSyncRow && (
+                          <Tooltip title="Sync from Zoho">
+                            <span>
+                              <IconButton
+                                size="small"
+                                onClick={() => handleSyncRow(row)}
+                                disabled={
+                                  rowSyncingId === row.zoho_id ||
+                                  String(row.zoho_id).startsWith("LOCAL-")
+                                }
+                                sx={{
+                                  color: TEAL,
+                                  "&:hover": { bgcolor: "#e6f4f1" },
+                                }}
+                              >
+                                {rowSyncingId === row.zoho_id ? (
+                                  <CircularProgress
+                                    size={16}
+                                    sx={{ color: TEAL }}
+                                  />
+                                ) : (
+                                  <SyncIcon fontSize="small" />
+                                )}
+                              </IconButton>
+                            </span>
+                          </Tooltip>
+                        )}
                         <Tooltip title="Edit">
                           <IconButton
                             size="small"
@@ -924,6 +1067,35 @@ export default function CrudPage({
             sx={{ bgcolor: "#c62828", "&:hover": { bgcolor: "#a31f1f" } }}
           >
             Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog
+        open={syncConfirmMode !== null}
+        onClose={() => setSyncConfirmMode(null)}
+        PaperProps={{ sx: { borderRadius: 2, minWidth: 360 } }}
+      >
+        <DialogTitle sx={{ fontWeight: 700 }}>
+          {syncConfirmMode === "full" ? "Confirm Full Sync" : "Confirm Sync"}
+        </DialogTitle>
+        <DialogContent>
+          {syncConfirmMode === "full"
+            ? "This will fetch all customers from Zoho Books and may take several minutes. Continue?"
+            : "This will fetch recently added or updated customers from Zoho Books. Continue?"}
+        </DialogContent>
+        <DialogActions sx={{ p: 2 }}>
+          <Button
+            onClick={() => setSyncConfirmMode(null)}
+            sx={{ color: "#666" }}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            onClick={loadZoho}
+            sx={{ bgcolor: TEAL, "&:hover": { bgcolor: "#155f55" } }}
+          >
+            Sync
           </Button>
         </DialogActions>
       </Dialog>

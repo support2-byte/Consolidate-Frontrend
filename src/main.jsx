@@ -37,7 +37,6 @@ import BarcodePrintTest from "./pages/SystemData/BarcodePrintTest";
 import StatusesPage from "./pages/SystemData/NewEtaSetup";
 import BugReportPage from "./pages/SystemData/BugReport";
 import UsersManagement from "./pages/Admin/UserModule";
-import PermissionEditor from "./pages/Admin/PermissionEditor";
 import Unauthorized from "./pages/Unauthorized";
 import { LoadingProvider } from "./context/LoadingContext";
 import OrderTrackingPage from "./pages/OrderTrackingPage";
@@ -393,16 +392,6 @@ const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
-      // {
-      //   path: "permissions",
-      //   element: (
-      //     <ProtectedRoute
-      //       permission={{ module: "permissions", action: "view" }}
-      //     >
-      //       <PermissionEditor />
-      //     </ProtectedRoute>
-      //   ),
-      // },
       {
         path: "admin",
         element: <Outlet />,

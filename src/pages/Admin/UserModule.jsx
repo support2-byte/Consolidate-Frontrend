@@ -252,6 +252,7 @@ const ROLE_COLOR = {
   admin: "warning",
   manager: "error",
   staff: "info",
+  accounts: "secondary",
   viewer: "default",
   user: "default",
 };

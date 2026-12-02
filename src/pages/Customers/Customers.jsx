@@ -1,39 +1,134 @@
-import { useContext } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
+import { Chip } from "@mui/material";
 import CrudPage from "../../components/CrudPage";
 import { AppContext } from "../../context/AppContext";
 import { api } from "../../api";
+import { useAuth } from "../../context/AuthContext";
+
+const KYC_LABELS = {
+  approved: "Verified",
+  rejected: "Rejected",
+  pending: "Pending Review",
+};
+const NOT_SUBMITTED = "Not Submitted";
+
+const KYC_CHIP_STYLES = {
+  Verified: { color: "#1a7a6e", bgcolor: "#e6f3f1" },
+  Rejected: { color: "#c0392b", bgcolor: "#fbebea" },
+  "Pending Review": { color: "#e07b2a", bgcolor: "#fdf1e6" },
+  [NOT_SUBMITTED]: { color: "#666", bgcolor: "#eeeeee" },
+};
 
 export default function Customers() {
-  const { customers, customersLoading, setCustomers, refreshCustomers } =
-    useContext(AppContext);
+  const { isAdmin, isSuperAdmin } = useAuth();
+  const { customers, customersLoading, setCustomers } = useContext(AppContext);
+
+  const [lastSync, setLastSync] = useState(null);
+  const [kycStatusMap, setKycStatusMap] = useState({});
+
+  const loadLastSync = async () => {
+    try {
+      const { data } = await api.get("/api/customers/last-sync");
+      setLastSync(data);
+    } catch {
+      setLastSync(null);
+    }
+  };
+
+  const loadKycStatusMap = async () => {
+    try {
+      const { data } = await api.get("/api/kyc/customer-status-map");
+      if (data?.success) setKycStatusMap(data.statusMap || {});
+    } catch (err) {
+      // Non-critical: the page still works, the column just shows "Not Submitted"
+      console.error("Failed to load KYC status map", err);
+    }
+  };
+
+  useEffect(() => {
+    loadLastSync();
+    loadKycStatusMap();
+  }, []);
+
+  // Merge KYC status into rows on the frontend only (nothing is saved to the customers table)
+  const rowsWithKyc = useMemo(() => {
+    if (!Array.isArray(customers)) return customers;
+    return customers.map((c) => ({
+      ...c,
+      kyc_status: KYC_LABELS[kycStatusMap[c.zoho_id]] || NOT_SUBMITTED,
+    }));
+  }, [customers, kycStatusMap]);
 
   const handleDelete = async (zohoId) => {
     await api.delete(`/api/customers/${zohoId}`);
     setCustomers((prev) => prev.filter((c) => c.zoho_id !== zohoId));
   };
 
-  const handleReloadZoho = async () => {
-    await api.get("/api/customers/customerpanel?limit=5000");
-    await refreshCustomers();
+  const handleReloadZoho = async (mode = "recent") => {
+    const { data } = await api.get(
+      `/api/customers/customerpanel?limit=5000&mode=${mode}`,
+    );
+    setCustomers(data);
+    await loadLastSync();
+    await loadKycStatusMap();
   };
+
+  const handleSyncRow = async (zohoId) => {
+    const { data } = await api.post(`/api/customers/${zohoId}/sync`);
+    setCustomers((prev) => prev.map((c) => (c.zoho_id === zohoId ? data : c)));
+  };
+
+  const handleImportComplete = async () => {
+    const { data } = await api.get("/api/customers?limit=5000");
+    setCustomers(data);
+  };
+
+  const columns = useMemo(
+    () => [
+      { key: "zoho_id", label: "Zoho ID" },
+      { key: "email", label: "Email" },
+      { key: "contact_name", label: "Company" },
+      { key: "created_by", label: "Created By" },
+      { key: "modified_by", label: "Modified By" },
+      { key: "status", label: "Status" },
+      {
+        key: "kyc_status",
+        label: "KYC Status",
+        render: (row) => (
+          <Chip
+            label={row.kyc_status}
+            size="small"
+            sx={{ fontWeight: 600, ...KYC_CHIP_STYLES[row.kyc_status] }}
+          />
+        ),
+      },
+    ],
+    [],
+  );
+
+  const kycFilter = useMemo(
+    () => ({
+      key: "kyc_status",
+      label: "KYC Status",
+      options: [...Object.values(KYC_LABELS), NOT_SUBMITTED],
+    }),
+    [],
+  );
 
   return (
     <CrudPage
       title="Customers"
-      rows={customers}
+      rows={rowsWithKyc}
       loading={customersLoading}
       onDelete={handleDelete}
       onReloadZoho={handleReloadZoho}
+      onSyncRow={handleSyncRow}
+      lastSync={lastSync}
+      canFullSync={isAdmin() || isSuperAdmin()}
       enableImportFromDoc
-      onImportComplete={refreshCustomers}
-      columns={[
-        { key: "zoho_id", label: "Zoho ID" },
-        { key: "email", label: "Email" },
-        { key: "contact_name", label: "Company" },
-        { key: "created_by", label: "Created By" },
-        { key: "modified_by", label: "Modified By" },
-        { key: "status", label: "Status" },
-      ]}
+      onImportComplete={handleImportComplete}
+      columns={columns}
+      extraFilter={kycFilter}
     />
   );
 }

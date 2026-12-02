@@ -9,6 +9,7 @@ import {
   Skeleton,
   Alert,
   Button,
+  Link,
   Table,
   TableBody,
   TableCell,
@@ -60,6 +61,26 @@ const formatDate = (dateStr) => {
     day: "numeric",
   });
 };
+
+const CardLink = ({ to, children }) =>
+  to ? (
+    <Box
+      component="a"
+      href={to}
+      target="_blank"
+      rel="noopener noreferrer"
+      sx={{
+        display: "block",
+        height: "100%",
+        textDecoration: "none",
+        color: "inherit",
+      }}
+    >
+      {children}
+    </Box>
+  ) : (
+    children
+  );
 
 const DashboardCharts = () => {
   const navigate = useNavigate();
@@ -144,24 +165,28 @@ const DashboardCharts = () => {
       value: counts.orders,
       icon: <Package size={22} />,
       color: "#f58220",
+      to: "/orders",
     },
     {
       label: "Total Containers",
       value: counts.containers,
       icon: <Truck size={22} />,
       color: "#3b82f6",
+      to: "/containers",
     },
     {
       label: "Total Consignments",
       value: counts.consignments,
       icon: <Ship size={22} />,
       color: "#8b5cf6",
+      to: "/consignments",
     },
     {
       label: "Customers",
       value: counts.customers,
       icon: <Users size={22} />,
       color: "#10b981",
+      to: "/customers",
     },
     {
       label: "Senders",
@@ -205,50 +230,52 @@ const DashboardCharts = () => {
       <Grid container spacing={2} sx={{ mb: 3 }}>
         {topCounts.map((item, idx) => (
           <Grid size={{ xs: 6, sm: 4, md: 2 }} key={idx}>
-            <StyledCard
-              sx={{
-                bgcolor: `${item.color}08`,
-                borderLeft: `5px solid ${item.color}`,
-              }}
-            >
-              <CardContent
-                sx={{ p: { xs: 1.5, sm: 2 }, "&:last-child": { pb: 1.5 } }}
+            <CardLink to={item.to}>
+              <StyledCard
+                sx={{
+                  bgcolor: `${item.color}08`,
+                  borderLeft: `5px solid ${item.color}`,
+                }}
               >
-                <Box
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                  }}
+                <CardContent
+                  sx={{ p: { xs: 1.5, sm: 2 }, "&:last-child": { pb: 1.5 } }}
                 >
-                  <Box sx={{ minWidth: 0, flex: 1 }}>
-                    <Typography
-                      variant="body2"
-                      color="text.secondary"
-                      fontSize="0.75rem"
-                      sx={{
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      {item.label}
-                    </Typography>
-                    <Typography
-                      variant="h5"
-                      fontWeight="800"
-                      mt={0.5}
-                      fontSize="1.5rem"
-                    >
-                      {item.value.toLocaleString()}
-                    </Typography>
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        fontSize="0.75rem"
+                        sx={{
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
+                        {item.label}
+                      </Typography>
+                      <Typography
+                        variant="h5"
+                        fontWeight="800"
+                        mt={0.5}
+                        fontSize="1.5rem"
+                      >
+                        {item.value.toLocaleString()}
+                      </Typography>
+                    </Box>
+                    <Box sx={{ color: item.color, opacity: 0.8, ml: 1 }}>
+                      {item.icon}
+                    </Box>
                   </Box>
-                  <Box sx={{ color: item.color, opacity: 0.8, ml: 1 }}>
-                    {item.icon}
-                  </Box>
-                </Box>
-              </CardContent>
-            </StyledCard>
+                </CardContent>
+              </StyledCard>
+            </CardLink>
           </Grid>
         ))}
       </Grid>
@@ -280,40 +307,44 @@ const DashboardCharts = () => {
                 flexShrink: 0,
               }}
             >
-              <StyledCard sx={{ position: "relative", overflow: "hidden" }}>
-                <Box
-                  sx={{
-                    position: "absolute",
-                    top: -10,
-                    right: -10,
-                    width: 60,
-                    height: 60,
-                    borderRadius: "50%",
-                    bgcolor: `${color}25`,
-                  }}
-                />
-                <CardContent sx={{ pt: 2, position: "relative" }}>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
+              <CardLink
+                to={`/orders?status=${encodeURIComponent(status.order_status)}`}
+              >
+                <StyledCard sx={{ position: "relative", overflow: "hidden" }}>
+                  <Box
                     sx={{
-                      fontSize: "0.7rem",
-                      lineHeight: 1.3,
-                      display: "block",
-                      fontWeight: 600,
+                      position: "absolute",
+                      top: -10,
+                      right: -10,
+                      width: 60,
+                      height: 60,
+                      borderRadius: "50%",
+                      bgcolor: `${color}25`,
                     }}
-                  >
-                    {status.order_status}
-                  </Typography>
-                  <Typography
-                    variant="h6"
-                    fontWeight="700"
-                    sx={{ color, mt: 1, fontSize: "1.4rem" }}
-                  >
-                    {count}
-                  </Typography>
-                </CardContent>
-              </StyledCard>
+                  />
+                  <CardContent sx={{ pt: 2, position: "relative" }}>
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{
+                        fontSize: "0.7rem",
+                        lineHeight: 1.3,
+                        display: "block",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {status.order_status}
+                    </Typography>
+                    <Typography
+                      variant="h6"
+                      fontWeight="700"
+                      sx={{ color, mt: 1, fontSize: "1.4rem" }}
+                    >
+                      {count}
+                    </Typography>
+                  </CardContent>
+                </StyledCard>
+              </CardLink>
             </Box>
           );
         })}
@@ -344,10 +375,10 @@ const DashboardCharts = () => {
                 <TableHead>
                   <TableRow>
                     <TableCell sx={{ fontWeight: 700, fontSize: "0.75rem" }}>
-                      Ref
+                      Form No
                     </TableCell>
                     <TableCell sx={{ fontWeight: 700, fontSize: "0.75rem" }}>
-                      Item Ref
+                      Item
                     </TableCell>
                     <TableCell
                       sx={{
@@ -382,12 +413,31 @@ const DashboardCharts = () => {
                       <TableCell
                         sx={{ fontSize: "0.8rem", fontFamily: "monospace" }}
                       >
-                        {order.rgl_booking_number || "—"}
+                        {order.rgl_booking_number ? (
+                          <Link
+                            href={`/orders?search=${encodeURIComponent(order.rgl_booking_number)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            underline="hover"
+                            sx={{ fontWeight: 600, color: "#0d6c6a" }}
+                          >
+                            {order.rgl_booking_number}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
                       </TableCell>
                       <TableCell
-                        sx={{ fontSize: "0.8rem", fontFamily: "monospace" }}
+                        sx={{
+                          fontSize: "0.8rem",
+                          maxWidth: 180,
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                        title={order.item_name || ""}
                       >
-                        {order.item_ref || "—"}
+                        {order.item_name || "—"}
                       </TableCell>
                       <TableCell
                         sx={{
@@ -506,7 +556,19 @@ const DashboardCharts = () => {
                       <TableCell
                         sx={{ fontSize: "0.8rem", fontFamily: "monospace" }}
                       >
-                        {cons.consignment_number}
+                        {cons.consignment_number ? (
+                          <Link
+                            href={`/consignments/${cons.id}/view`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            underline="hover"
+                            sx={{ fontWeight: 600, color: "#0d6c6a" }}
+                          >
+                            {cons.consignment_number}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
                       </TableCell>
                       <TableCell sx={{ fontSize: "0.8rem" }}>
                         {cons.consignee}

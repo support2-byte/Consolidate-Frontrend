@@ -949,6 +949,9 @@ const LoadingBtn = ({
 const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
   const context = useAuth();
   const canViewJobDetails = context.isSuperAdmin() || context.isAdmin();
+  const canViewFinance = canViewJobDetails || context.isAccounts();
+  const canViewFinanceTotals = canViewJobDetails;
+  const canPrintDocs = !context.isAccounts();
   const theme = useTheme();
   const [tab, setTab] = useState("details");
   const [shipmentSearch, setShipmentSearch] = useState("");
@@ -1997,8 +2000,7 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
 
   const fetchBilling = useCallback(
     async (sync = false) => {
-      if (!canViewJobDetails || mode !== "edit" || !effectiveConsignmentId)
-        return;
+      if (!canViewFinance || mode !== "edit" || !effectiveConsignmentId) return;
       const base = `/api/zoho-invoice/consignment/${effectiveConsignmentId}/billing`;
       try {
         if (sync) setBillingSyncing(true);
@@ -2016,12 +2018,12 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
         setBillingSyncing(false);
       }
     },
-    [canViewJobDetails, mode, effectiveConsignmentId],
+    [canViewFinance, mode, effectiveConsignmentId],
   );
 
   useEffect(() => {
-    if (tab === "billing" && canViewJobDetails) fetchBilling();
-  }, [tab, canViewJobDetails, fetchBilling]);
+    if (tab === "billing" && canViewFinance) fetchBilling();
+  }, [tab, canViewFinance, fetchBilling]);
 
   const PrettyList = ({ receivers, title }) => {
     return (
@@ -4835,35 +4837,37 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                       : []),
                   ];
                 })}
-                <TableRow sx={{ bgcolor: FIN.tealLight }}>
-                  <TableCell
-                    colSpan={6}
-                    align="right"
-                    sx={{ fontWeight: 700, color: FIN.tealDark }}
-                  >
-                    Grand Total
-                  </TableCell>
-                  <TableCell />
-                  <TableCell
-                    align="right"
-                    sx={{ fontWeight: 700, color: FIN.tealDark }}
-                  >
-                    {fmtMoney(grandPaid, "AED")}
-                  </TableCell>
-                  <TableCell
-                    align="right"
-                    sx={{ fontWeight: 700, color: FIN.tealDark }}
-                  >
-                    {fmtMoney(grandBalance, "AED")}
-                  </TableCell>
-                  <TableCell
-                    align="right"
-                    sx={{ fontWeight: 700, color: FIN.tealDark }}
-                  >
-                    {fmtMoney(grandTotal, "AED")}
-                  </TableCell>
-                  <TableCell />
-                </TableRow>
+                {canViewFinanceTotals && (
+                  <TableRow sx={{ bgcolor: FIN.tealLight }}>
+                    <TableCell
+                      colSpan={6}
+                      align="right"
+                      sx={{ fontWeight: 700, color: FIN.tealDark }}
+                    >
+                      Grand Total
+                    </TableCell>
+                    <TableCell />
+                    <TableCell
+                      align="right"
+                      sx={{ fontWeight: 700, color: FIN.tealDark }}
+                    >
+                      {fmtMoney(grandPaid, "AED")}
+                    </TableCell>
+                    <TableCell
+                      align="right"
+                      sx={{ fontWeight: 700, color: FIN.tealDark }}
+                    >
+                      {fmtMoney(grandBalance, "AED")}
+                    </TableCell>
+                    <TableCell
+                      align="right"
+                      sx={{ fontWeight: 700, color: FIN.tealDark }}
+                    >
+                      {fmtMoney(grandTotal, "AED")}
+                    </TableCell>
+                    <TableCell />
+                  </TableRow>
+                )}
               </>
             )}
           </TableBody>
@@ -5264,26 +5268,28 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                     )}
                   </Stack>
                 </Box>
-                <LoadingBtn
-                  variant="outlined"
-                  startIcon={<DescriptionIcon />}
-                  loading={busyAction === "note-pdf"}
-                  onClick={() =>
-                    runAction("note-pdf", async () => {
-                      docModeRef.current = "preview";
-                      await generateConsignmentNotePDFWithCanvas(
-                        values,
-                        includedOrders,
-                      );
-                    })
-                  }
-                  disabled={
-                    saving || !!busyAction || !values.consignment_number
-                  }
-                  sx={outlineBtn}
-                >
-                  Consignment Note PDF
-                </LoadingBtn>
+                {canPrintDocs && (
+                  <LoadingBtn
+                    variant="outlined"
+                    startIcon={<DescriptionIcon />}
+                    loading={busyAction === "note-pdf"}
+                    onClick={() =>
+                      runAction("note-pdf", async () => {
+                        docModeRef.current = "preview";
+                        await generateConsignmentNotePDFWithCanvas(
+                          values,
+                          includedOrders,
+                        );
+                      })
+                    }
+                    disabled={
+                      saving || !!busyAction || !values.consignment_number
+                    }
+                    sx={outlineBtn}
+                  >
+                    Consignment Note PDF
+                  </LoadingBtn>
+                )}
               </Box>
 
               <Tabs
@@ -5330,13 +5336,15 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                     new Set(flatShipments.map((s) => s.shippingDetailId)).size,
                   )}
                 />
-                {canViewJobDetails && (
+                {canViewFinance && (
                   <Tab value="billing" label={tabLabel("💰 Finance")} />
                 )}
-                <Tab
-                  value="documents"
-                  label={tabLabel("📄 Documents", documents.length)}
-                />
+                {canPrintDocs && (
+                  <Tab
+                    value="documents"
+                    label={tabLabel("📄 Documents", documents.length)}
+                  />
+                )}
                 <Tab
                   value="attachments"
                   label={tabLabel("📎 Attachments", attachments.length)}
@@ -6159,7 +6167,7 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                     </TableContainer>
                   </>
                 )}
-                {tab === "billing" && canViewJobDetails && (
+                {tab === "billing" && canViewFinance && (
                   <>
                     {mode !== "edit" ? (
                       <Typography color="text.secondary">
@@ -6249,11 +6257,11 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                                 without an exchange rate. Click "Sync Zoho" to
                                 load it.
                               </Alert>
-                            ) : (
+                            ) : canViewFinanceTotals ? (
                               financeCards()
-                            )}
+                            ) : null}
 
-                            <Divider />
+                            {canViewFinanceTotals && <Divider />}
 
                             <Box
                               sx={{
@@ -6407,7 +6415,7 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                     </TableContainer>
                   </>
                 )}
-                {tab === "documents" && (
+                {tab === "documents" && canPrintDocs && (
                   <Box
                     sx={{
                       display: "grid",

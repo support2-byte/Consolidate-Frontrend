@@ -117,7 +117,7 @@ const ContainerTableRow = ({
             <ListItemIcon>
               <UpdateIcon fontSize="small" sx={{ color: "#0d6c6a" }} />
             </ListItemIcon>
-            <ListItemText>Update Status, ETA &amp; Location</ListItemText>
+            <ListItemText>Update ETA Status &amp; ETA</ListItemText>
           </MenuItem>
           <MenuItem
             onClick={() => {
