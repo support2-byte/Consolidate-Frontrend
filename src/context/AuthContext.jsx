@@ -62,10 +62,6 @@ export function AuthProvider({ children }) {
     loadSession();
   }, [loadSession]);
 
-  // The server ends the session after 30 minutes of inactivity. The api
-  // interceptor fires this on the first 401. Clearing the user makes
-  // ProtectedRoute redirect to /login (no page reload) and remember the URL, so
-  // logging in again returns the user to the same page.
   useEffect(() => {
     const handleExpired = () => {
       if (!userRef.current) return;
@@ -124,8 +120,10 @@ export function AuthProvider({ children }) {
   const hasRole = useCallback(
     (roles) => {
       if (!user?.roleName) return false;
-      const required = Array.isArray(roles) ? roles : [roles];
-      return required.includes(user.roleName);
+      const required = (Array.isArray(roles) ? roles : [roles]).map((r) =>
+        String(r).toLowerCase(),
+      );
+      return required.includes(String(user.roleName).toLowerCase());
     },
     [user],
   );
@@ -134,6 +132,7 @@ export function AuthProvider({ children }) {
   const isAdmin = useCallback(() => hasRole("admin"), [hasRole]);
   const isManager = useCallback(() => hasRole("manager"), [hasRole]);
   const isStaff = useCallback(() => hasRole("staff"), [hasRole]);
+  const isAccounts = useCallback(() => hasRole("accounts"), [hasRole]);
 
   const refreshSession = useCallback(() => loadSession(), [loadSession]);
 
@@ -165,6 +164,7 @@ export function AuthProvider({ children }) {
     isAdmin,
     isManager,
     isStaff,
+    isAccounts,
     refreshSession,
     refreshUserOnly,
   };

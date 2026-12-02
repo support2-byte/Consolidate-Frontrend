@@ -48,6 +48,8 @@ import {
   Update as UpdateIcon,
   Edit as EditIcon,
   Visibility as VisibilityIcon,
+  ContentCopy as ContentCopyIcon,
+  Check as CheckIcon,
 } from "@mui/icons-material";
 import { TimerReset } from "lucide-react";
 import dayjs from "dayjs";
@@ -96,12 +98,269 @@ const StyledTableHeadCell = styled(TableCell)(({ theme }) => ({
   borderBottom: `2px solid ${theme.palette.primary.dark}`,
 }));
 
+const HOVER_STATUS_COLORS = {
+  "Ready for Loading": { bg: "#f3e5f5", text: "#7b1fa2" },
+  "Loaded Into Container": { bg: "#e0f2f1", text: "#00695c" },
+  "Shipment Processing": { bg: "#fff3e0", text: "#ef6c00" },
+  "In Transit": { bg: "#e1f5fe", text: "#0277bd" },
+  "Under Processing": { bg: "#fff3e0", text: "#f57c00" },
+  "Arrived at Sort Facility": { bg: "#f1f8e9", text: "#689f38" },
+  "Ready for Delivery": { bg: "#fce4ec", text: "#c2185b" },
+  "Shipment Delivered": { bg: "#e8f5e8", text: "#2e7d32" },
+  default: { bg: "#eeeeee", text: "#555555" },
+};
+
+const hoverTooltipProps = {
+  tooltip: {
+    sx: {
+      bgcolor: "transparent",
+      p: 0,
+      maxWidth: "none",
+      boxShadow: "none",
+    },
+  },
+};
+
+const HoverCard = ({ title, count, children }) => (
+  <Card
+    variant="outlined"
+    sx={{
+      p: 2,
+      borderRadius: 2,
+      borderColor: "divider",
+      bgcolor: "#fafafa",
+      width: 380,
+      boxShadow: 6,
+      color: "text.primary",
+    }}
+  >
+    <Stack
+      direction="row"
+      justifyContent="space-between"
+      alignItems="center"
+      sx={{ pb: 1, mb: 1.5, borderBottom: "1px solid", borderColor: "divider" }}
+    >
+      <Typography
+        variant="subtitle2"
+        sx={{ fontWeight: "bold", color: "#f58220" }}
+      >
+        {title}
+      </Typography>
+      <Chip
+        label={`(${count})`}
+        size="small"
+        color="primary"
+        variant="outlined"
+        sx={{ fontSize: "0.7rem", height: 20, "& .MuiChip-label": { px: 0.5 } }}
+      />
+    </Stack>
+    <Stack spacing={1} sx={{ maxHeight: 320, overflow: "auto" }}>
+      {children}
+    </Stack>
+  </Card>
+);
+
+const hoverRowSx = {
+  p: 1.25,
+  borderRadius: 1.5,
+  border: "1px solid",
+  borderColor: "grey.200",
+  bgcolor: "#fff",
+};
+
+const CopyBtn = ({ text }) => {
+  const [done, setDone] = useState(false);
+  return (
+    <IconButton
+      size="small"
+      sx={{ p: 0.25 }}
+      onClick={(e) => {
+        e.stopPropagation();
+        navigator.clipboard
+          ?.writeText(String(text))
+          .then(() => {
+            setDone(true);
+            setTimeout(() => setDone(false), 1500);
+          })
+          .catch(() => {});
+      }}
+    >
+      {done ? (
+        <CheckIcon sx={{ fontSize: 14 }} color="success" />
+      ) : (
+        <ContentCopyIcon sx={{ fontSize: 14 }} />
+      )}
+    </IconButton>
+  );
+};
+
+const ContainersHover = ({ containers }) => {
+  const list = (Array.isArray(containers) ? containers : [])
+    .map((c) => c?.containerNo || c?.container_number)
+    .filter(Boolean);
+  return (
+    <HoverCard title="Containers" count={list.length}>
+      {list.length === 0 ? (
+        <Typography variant="body2" color="text.secondary">
+          No containers
+        </Typography>
+      ) : (
+        list.map((no) => (
+          <Box key={no} sx={hoverRowSx}>
+            <Stack direction="row" alignItems="center" spacing={0.5}>
+              <Typography variant="body2" fontWeight="bold">
+                {no}
+              </Typography>
+              <CopyBtn text={no} />
+            </Stack>
+          </Box>
+        ))
+      )}
+    </HoverCard>
+  );
+};
+
+const EtaBadge = ({ eta, render }) => (
+  <Typography
+    component="span"
+    sx={{ fontSize: 14, fontWeight: 700, color: "text.primary" }}
+  >
+    {eta ? render(eta) : "N/A"}
+  </Typography>
+);
+
+const OrdersHover = ({ forms, items }) => {
+  const [copied, setCopied] = useState(null);
+  const list = Array.isArray(items) ? items : [];
+  const groups = new Map();
+  (Array.isArray(forms) ? forms : []).forEach((f) => groups.set(f, []));
+  list.forEach((it) => {
+    const k = it.formNo || "No form no";
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(it);
+  });
+  return (
+    <HoverCard title="Orders" count={groups.size}>
+      {groups.size === 0 ? (
+        <Typography variant="body2" color="text.secondary">
+          No orders
+        </Typography>
+      ) : (
+        [...groups.entries()].map(([form, its]) => (
+          <Box key={form} sx={hoverRowSx}>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              display="block"
+            >
+              Form No
+            </Typography>
+            <Stack
+              direction="row"
+              alignItems="center"
+              spacing={0.5}
+              sx={{ mb: 0.5 }}
+            >
+              <Typography variant="body2" fontWeight="bold">
+                {form}
+              </Typography>
+              {form !== "No form no" && (
+                <IconButton
+                  size="small"
+                  sx={{ p: 0.25 }}
+                  onClick={() => {
+                    navigator.clipboard
+                      ?.writeText(form)
+                      .then(() => {
+                        setCopied(form);
+                        setTimeout(() => setCopied(null), 1500);
+                      })
+                      .catch(() => {});
+                  }}
+                >
+                  {copied === form ? (
+                    <CheckIcon sx={{ fontSize: 14 }} color="success" />
+                  ) : (
+                    <ContentCopyIcon sx={{ fontSize: 14 }} />
+                  )}
+                </IconButton>
+              )}
+            </Stack>
+            {its.map((it, i) => (
+              <Typography
+                key={it.id ?? i}
+                variant="caption"
+                color="text.secondary"
+                display="block"
+              >
+                • {it.category || "Unknown"}
+                {it.subcategory ? ` - ${it.subcategory}` : ""}
+              </Typography>
+            ))}
+          </Box>
+        ))
+      )}
+    </HoverCard>
+  );
+};
+
+const ItemsHover = ({ items }) => {
+  const list = Array.isArray(items) ? items : [];
+  return (
+    <HoverCard title="Items" count={list.length}>
+      {list.length === 0 ? (
+        <Typography variant="body2" color="text.secondary">
+          No items
+        </Typography>
+      ) : (
+        list.map((it, i) => {
+          const c =
+            HOVER_STATUS_COLORS[it.status] || HOVER_STATUS_COLORS.default;
+          return (
+            <Box key={it.id ?? i} sx={hoverRowSx}>
+              <Stack direction="row" alignItems="center" spacing={1}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    display="block"
+                  >
+                    Form No: {it.formNo || "N/A"}
+                  </Typography>
+                  <Typography variant="body2" fontWeight="bold">
+                    {it.category || "Unknown"}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {it.subcategory || "No subcategory"}
+                  </Typography>
+                </Box>
+                <Chip
+                  label={it.status || "N/A"}
+                  size="small"
+                  sx={{
+                    height: 20,
+                    fontSize: "0.65rem",
+                    bgcolor: c.bg,
+                    color: c.text,
+                  }}
+                />
+              </Stack>
+            </Box>
+          );
+        })
+      )}
+    </HoverCard>
+  );
+};
+
 export default function Consignments() {
   const navigate = useNavigate();
   const { statuses } = useContext(AppContext);
   const { isLoading, setIsLoading } = useLoading();
-  const { isSuperAdmin, isAdmin } = useAuth();
+  const { isSuperAdmin, isAdmin, isAccounts } = useAuth();
   const canGrantAccess = isSuperAdmin() || isAdmin();
+  // Accounts is view-only: no add / edit / status update
+  const readOnlyRole = isAccounts();
   const [accessOpen, setAccessOpen] = useState(false);
   const [consignments, setConsignments] = useState([]);
   const [orderBy, setOrderBy] = useState("created_at");
@@ -259,6 +518,7 @@ export default function Consignments() {
   };
 
   const handleStatusUpdate = (consignment) => {
+    if (readOnlyRole) return;
     if (isLockedStatus(consignment.status)) {
       setSnackbar({
         open: true,
@@ -391,14 +651,16 @@ export default function Consignments() {
               Edit Access{selected.length ? ` (${selected.length})` : ""}
             </Button>
           )}
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => navigate("/consignments/add")}
-            sx={{ bgcolor: "#0d6c6a", "&:hover": { bgcolor: "#0a5a59" } }}
-          >
-            New Consignment
-          </Button>
+          {!readOnlyRole && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={() => navigate("/consignments/add")}
+              sx={{ bgcolor: "#0d6c6a", "&:hover": { bgcolor: "#0a5a59" } }}
+            >
+              New Consignment
+            </Button>
+          )}
         </Stack>
       </Stack>
 
@@ -551,7 +813,30 @@ export default function Consignments() {
                     </TableCell>
                   )}
                   <TableCell sx={{ fontSize: 12, wordBreak: "break-word" }}>
-                    {row.consignment_number || "N/A"}
+                    <Tooltip
+                      title={<ContainersHover containers={row.containers} />}
+                      slotProps={hoverTooltipProps}
+                    >
+                      <Box
+                        component="span"
+                        onClick={() => {
+                          if (!row.consignment_number) return;
+                          navigator.clipboard
+                            ?.writeText(row.consignment_number)
+                            .then(() =>
+                              setSnackbar({
+                                open: true,
+                                message: `Copied: ${row.consignment_number}`,
+                                severity: "success",
+                              }),
+                            )
+                            .catch(() => {});
+                        }}
+                        sx={{ cursor: "copy", fontWeight: 600 }}
+                      >
+                        {row.consignment_number || "N/A"}
+                      </Box>
+                    </Tooltip>
                   </TableCell>
                   <TableCell sx={{ fontSize: 12, wordBreak: "break-word" }}>
                     {row.shipperName?.substring(0, 20) ||
@@ -564,7 +849,7 @@ export default function Consignments() {
                       "N/A"}
                   </TableCell>
                   <TableCell sx={{ fontSize: 12 }}>
-                    {renderDate(row.eta)}
+                    <EtaBadge eta={row.eta} render={renderDate} />
                   </TableCell>
                   <TableCell sx={{ fontSize: 12 }}>
                     {renderDate(row.created_at)}
@@ -573,10 +858,29 @@ export default function Consignments() {
                     {row.gross_weight || 0} kg
                   </TableCell>
                   <TableCell sx={{ fontSize: 12 }}>
-                    {row.total_orders ?? 0}
+                    <Tooltip
+                      title={
+                        <OrdersHover
+                          forms={row.order_forms}
+                          items={row.items}
+                        />
+                      }
+                      slotProps={hoverTooltipProps}
+                    >
+                      <span style={{ cursor: "help" }}>
+                        {row.total_orders ?? 0}
+                      </span>
+                    </Tooltip>
                   </TableCell>
                   <TableCell sx={{ fontSize: 12 }}>
-                    {row.delivered_items ?? 0}/{row.total_items ?? 0}
+                    <Tooltip
+                      title={<ItemsHover items={row.items} />}
+                      slotProps={hoverTooltipProps}
+                    >
+                      <span style={{ cursor: "help" }}>
+                        {row.delivered_items ?? 0}/{row.total_items ?? 0}
+                      </span>
+                    </Tooltip>
                   </TableCell>
                   <TableCell>{renderStatus(row.status)}</TableCell>
                   <TableCell>
@@ -589,50 +893,54 @@ export default function Consignments() {
                           <VisibilityIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                      <Tooltip
-                        title={
-                          row.can_edit === false
-                            ? "Locked since In Transit - ask an admin for edit access"
-                            : "Edit - Access Granted"
-                        }
-                      >
-                        <span>
-                          <IconButton
-                            size="small"
-                            disabled={row.can_edit === false}
-                            onClick={() => handleEdit(row.id)}
+                      {!readOnlyRole && (
+                        <>
+                          <Tooltip
+                            title={
+                              row.can_edit === false
+                                ? "Locked since In Transit - ask an admin for edit access"
+                                : "Edit - Access Granted"
+                            }
                           >
-                            {row.can_edit === false ? (
-                              <LockOutlinedIcon fontSize="small" />
-                            ) : (
-                              <EditIcon fontSize="small" />
-                            )}
-                          </IconButton>
-                        </span>
-                      </Tooltip>
-                      <Tooltip
-                        title={
-                          isLockedStatus(row.status)
-                            ? `Locked - consignment is ${row.status}`
-                            : "Update Status"
-                        }
-                      >
-                        <IconButton
-                          size="small"
-                          onClick={() => handleStatusUpdate(row)}
-                          sx={
-                            isLockedStatus(row.status)
-                              ? { color: "text.disabled" }
-                              : undefined
-                          }
-                        >
-                          {isLockedStatus(row.status) ? (
-                            <LockOutlinedIcon fontSize="small" />
-                          ) : (
-                            <TimerReset fontSize="small" />
-                          )}
-                        </IconButton>
-                      </Tooltip>
+                            <span>
+                              <IconButton
+                                size="small"
+                                disabled={row.can_edit === false}
+                                onClick={() => handleEdit(row.id)}
+                              >
+                                {row.can_edit === false ? (
+                                  <LockOutlinedIcon fontSize="small" />
+                                ) : (
+                                  <EditIcon fontSize="small" />
+                                )}
+                              </IconButton>
+                            </span>
+                          </Tooltip>
+                          <Tooltip
+                            title={
+                              isLockedStatus(row.status)
+                                ? `Locked - consignment is ${row.status}`
+                                : "Update Status"
+                            }
+                          >
+                            <IconButton
+                              size="small"
+                              onClick={() => handleStatusUpdate(row)}
+                              sx={
+                                isLockedStatus(row.status)
+                                  ? { color: "text.disabled" }
+                                  : undefined
+                              }
+                            >
+                              {isLockedStatus(row.status) ? (
+                                <LockOutlinedIcon fontSize="small" />
+                              ) : (
+                                <TimerReset fontSize="small" />
+                              )}
+                            </IconButton>
+                          </Tooltip>
+                        </>
+                      )}
                     </Stack>
                   </TableCell>
                 </StyledTableRow>

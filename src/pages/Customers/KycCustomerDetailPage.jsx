@@ -31,6 +31,40 @@ const TEAL = "#1a7a6e";
 const ORANGE = "#e07b2a";
 const RED = "#c0392b";
 
+function SignatureImage({ url }) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <Typography variant="body2" sx={{ color: RED }}>
+        Signature could not be loaded.{" "}
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          Open in new tab
+        </a>
+      </Typography>
+    );
+  }
+
+  return (
+    <Box
+      component="img"
+      src={url}
+      alt="Customer signature"
+      onError={() => setFailed(true)}
+      sx={{
+        display: "block",
+        maxWidth: 320,
+        maxHeight: 140,
+        objectFit: "contain",
+        bgcolor: "#fff",
+        border: "1px solid #e5e7eb",
+        borderRadius: 1,
+        p: 1,
+      }}
+    />
+  );
+}
+
 const formatDate = (value) => {
   if (!value) return "—";
   return new Date(value).toLocaleString();
@@ -640,17 +674,7 @@ export default function KycCustomerDetailPage() {
                             >
                               <b>Signature</b>
                             </Typography>
-                            <Button
-                              size="small"
-                              variant="outlined"
-                              component="a"
-                              href={submission.signature_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              sx={{ borderColor: ORANGE, color: ORANGE }}
-                            >
-                              View Signature
-                            </Button>
+                            <SignatureImage url={submission.signature_url} />
                           </Box>
                         )}
 

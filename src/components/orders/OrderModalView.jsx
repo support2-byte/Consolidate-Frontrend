@@ -309,8 +309,10 @@ const OrderModalView = ({
   const [assignmentError, setAssignmentError] = useState(null);
   const [assignments, setAssignments] = useState({});
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
-  const { isSuperAdmin, isAdmin, isManager } = useAuth();
-  const canViewJobDetails = isSuperAdmin() || isAdmin();
+  const { isSuperAdmin, isAdmin, isManager, isAccounts } = useAuth();
+  const isReadOnlyRole = isAccounts();
+  const canViewJobDetails = isSuperAdmin() || isAdmin() || isAccounts();
+  const canViewFinanceTotals = isSuperAdmin() || isAdmin();
   const canApprove = isSuperAdmin() || isAdmin() || isManager();
   const [billing, setBilling] = useState(null);
   const [billingLoading, setBillingLoading] = useState(false);
@@ -977,7 +979,6 @@ const OrderModalView = ({
       }
     }
 
-    // ── Transport / third party / drop-off ──────────────────
     kv("TRANSPORT DETAILS", [
       ["Transport Type", order.transport_type],
       ["Third Party Transport", order.third_party_transport],
@@ -1081,7 +1082,7 @@ const OrderModalView = ({
       );
     }
 
-    if (canViewJobDetails && billing) {
+    if (canViewFinanceTotals && billing) {
       const billsList = (billing.vendorBills || []).filter(
         (d) => d.status !== "void",
       );
@@ -3425,35 +3426,37 @@ const OrderModalView = ({
                       : []),
                   ];
                 })}
-                <TableRow sx={{ bgcolor: T.tealLight }}>
-                  <TableCell
-                    colSpan={6}
-                    align="right"
-                    sx={{ fontWeight: 700, color: T.tealDark }}
-                  >
-                    Grand Total
-                  </TableCell>
-                  <TableCell />
-                  <TableCell
-                    align="right"
-                    sx={{ fontWeight: 700, color: T.tealDark }}
-                  >
-                    {fmtMoney(grandPaid, "AED")}
-                  </TableCell>
-                  <TableCell
-                    align="right"
-                    sx={{ fontWeight: 700, color: T.tealDark }}
-                  >
-                    {fmtMoney(grandBalance, "AED")}
-                  </TableCell>
-                  <TableCell
-                    align="right"
-                    sx={{ fontWeight: 700, color: T.tealDark }}
-                  >
-                    {fmtMoney(grandTotal, "AED")}
-                  </TableCell>
-                  <TableCell />
-                </TableRow>
+                {canViewFinanceTotals && (
+                  <TableRow sx={{ bgcolor: T.tealLight }}>
+                    <TableCell
+                      colSpan={6}
+                      align="right"
+                      sx={{ fontWeight: 700, color: T.tealDark }}
+                    >
+                      Grand Total
+                    </TableCell>
+                    <TableCell />
+                    <TableCell
+                      align="right"
+                      sx={{ fontWeight: 700, color: T.tealDark }}
+                    >
+                      {fmtMoney(grandPaid, "AED")}
+                    </TableCell>
+                    <TableCell
+                      align="right"
+                      sx={{ fontWeight: 700, color: T.tealDark }}
+                    >
+                      {fmtMoney(grandBalance, "AED")}
+                    </TableCell>
+                    <TableCell
+                      align="right"
+                      sx={{ fontWeight: 700, color: T.tealDark }}
+                    >
+                      {fmtMoney(grandTotal, "AED")}
+                    </TableCell>
+                    <TableCell />
+                  </TableRow>
+                )}
               </>
             )}
           </TableBody>
@@ -3489,7 +3492,7 @@ const OrderModalView = ({
             Some documents have no exchange rate yet. Click "Sync Zoho" to load
             it.
           </Alert>
-        ) : (
+        ) : canViewFinanceTotals ? (
           <Box
             sx={{
               display: "grid",
@@ -3543,9 +3546,9 @@ const OrderModalView = ({
               sub={`${margin} Margin`}
             />
           </Box>
-        )}
+        ) : null}
 
-        <Divider />
+        {canViewFinanceTotals && <Divider />}
 
         <Box
           sx={{
@@ -3586,6 +3589,8 @@ const OrderModalView = ({
   };
 
   const lastSync = getLastSync();
+  // Tab positions shift when Files is hidden (Accounts)
+  const financeTabIndex = isReadOnlyRole ? 5 : 6;
 
   const tabs = [
     {
@@ -3608,10 +3613,14 @@ const OrderModalView = ({
       label: "Transport",
       icon: <DriveEtaIcon sx={{ fontSize: 18, color: T.teal }} />,
     },
-    {
-      label: "Files",
-      icon: <AttachFileIcon sx={{ fontSize: 18, color: T.teal }} />,
-    },
+    ...(isReadOnlyRole
+      ? []
+      : [
+          {
+            label: "Files",
+            icon: <AttachFileIcon sx={{ fontSize: 18, color: T.teal }} />,
+          },
+        ]),
     ...(canViewJobDetails
       ? [
           {
@@ -3962,151 +3971,159 @@ const OrderModalView = ({
                 </Stack>
               </TabPanel>
 
-              <TabPanel value={tabValue} index={5}>
-                <Grid container spacing={2.5}>
-                  <Grid item xs={12} md={6}>
-                    <Paper
-                      variant="outlined"
-                      sx={{ borderRadius: 2.5, overflow: "hidden" }}
-                    >
-                      <Box
-                        sx={{
-                          px: 2.5,
-                          py: 1.5,
-                          bgcolor: T.tealLight,
-                          borderBottom: `1px solid ${T.tealMid}`,
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 1,
-                        }}
+              {!isReadOnlyRole && (
+                <TabPanel value={tabValue} index={5}>
+                  <Grid container spacing={2.5}>
+                    <Grid item xs={12} md={6}>
+                      <Paper
+                        variant="outlined"
+                        sx={{ borderRadius: 2.5, overflow: "hidden" }}
                       >
-                        <AttachFileIcon sx={{ color: T.teal, fontSize: 18 }} />
-                        <Typography fontWeight={700} color={T.tealDark}>
-                          Attachments
-                        </Typography>
-                        <Chip
-                          size="small"
-                          label={selectedOrder?.attachments?.length || 0}
+                        <Box
                           sx={{
-                            bgcolor: T.tealMid,
-                            color: T.tealDark,
-                            fontWeight: 700,
+                            px: 2.5,
+                            py: 1.5,
+                            bgcolor: T.tealLight,
+                            borderBottom: `1px solid ${T.tealMid}`,
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 1,
                           }}
-                        />
-                      </Box>
-                      {renderFiles(selectedOrder?.attachments)}
-                    </Paper>
-                  </Grid>
-                  <Grid item xs={12} md={6}>
-                    <Paper
-                      variant="outlined"
-                      sx={{ borderRadius: 2.5, overflow: "hidden" }}
-                    >
-                      <Box
-                        sx={{
-                          px: 2.5,
-                          py: 1.5,
-                          bgcolor: T.tealLight,
-                          borderBottom: `1px solid ${T.tealMid}`,
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 1,
-                        }}
-                      >
-                        <AttachFileIcon sx={{ color: T.teal, fontSize: 18 }} />
-                        <Typography fontWeight={700} color={T.tealDark}>
-                          Gatepass
-                        </Typography>
-                        <Chip
-                          size="small"
-                          label={allGatepasses.length}
-                          sx={{
-                            bgcolor: T.tealMid,
-                            color: T.tealDark,
-                            fontWeight: 700,
-                          }}
-                        />
-                      </Box>
-                      {renderFiles(allGatepasses)}
-                    </Paper>
-                  </Grid>
-                  <Grid item xs={12}>
-                    <Paper
-                      variant="outlined"
-                      sx={{ borderRadius: 2.5, overflow: "hidden" }}
-                    >
-                      <Box
-                        sx={{
-                          px: 2.5,
-                          py: 1.5,
-                          bgcolor: T.tealLight,
-                          borderBottom: `1px solid ${T.tealMid}`,
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 1,
-                        }}
-                      >
-                        <PictureAsPdfIcon
-                          sx={{ color: T.teal, fontSize: 18 }}
-                        />
-                        <Typography fontWeight={700} color={T.tealDark}>
-                          House Bill of Lading (HBL)
-                        </Typography>
-                      </Box>
-                      <Stack
-                        direction="row"
-                        spacing={1.5}
-                        alignItems="center"
-                        sx={{ p: 2 }}
-                      >
-                        <Select
-                          size="small"
-                          displayEmpty
-                          value={hblCompanyId}
-                          onChange={(e) => setHblCompanyId(e.target.value)}
-                          sx={{ minWidth: 220 }}
                         >
-                          <MenuItem value="" disabled>
-                            Select company
-                          </MenuItem>
-                          {[...(companies || [])].reverse().map((c) => (
-                            <MenuItem key={c.id} value={c.id}>
-                              {c.company}
-                            </MenuItem>
-                          ))}
-                        </Select>
-                        <Button
+                          <AttachFileIcon
+                            sx={{ color: T.teal, fontSize: 18 }}
+                          />
+                          <Typography fontWeight={700} color={T.tealDark}>
+                            Attachments
+                          </Typography>
+                          <Chip
+                            size="small"
+                            label={selectedOrder?.attachments?.length || 0}
+                            sx={{
+                              bgcolor: T.tealMid,
+                              color: T.tealDark,
+                              fontWeight: 700,
+                            }}
+                          />
+                        </Box>
+                        {renderFiles(selectedOrder?.attachments)}
+                      </Paper>
+                    </Grid>
+                    <Grid item xs={12} md={6}>
+                      <Paper
+                        variant="outlined"
+                        sx={{ borderRadius: 2.5, overflow: "hidden" }}
+                      >
+                        <Box
+                          sx={{
+                            px: 2.5,
+                            py: 1.5,
+                            bgcolor: T.tealLight,
+                            borderBottom: `1px solid ${T.tealMid}`,
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 1,
+                          }}
+                        >
+                          <AttachFileIcon
+                            sx={{ color: T.teal, fontSize: 18 }}
+                          />
+                          <Typography fontWeight={700} color={T.tealDark}>
+                            Gatepass
+                          </Typography>
+                          <Chip
+                            size="small"
+                            label={allGatepasses.length}
+                            sx={{
+                              bgcolor: T.tealMid,
+                              color: T.tealDark,
+                              fontWeight: 700,
+                            }}
+                          />
+                        </Box>
+                        {renderFiles(allGatepasses)}
+                      </Paper>
+                    </Grid>
+                    {!isReadOnlyRole && (
+                      <Grid item xs={12}>
+                        <Paper
                           variant="outlined"
-                          size="small"
-                          disabled={!hblCompanyId || hblLoading}
-                          onClick={handleOpenHbl}
-                          startIcon={
-                            hblLoading ? (
-                              <CircularProgress size={14} color="inherit" />
-                            ) : (
-                              <VisibilityIcon />
-                            )
-                          }
-                          sx={{ borderColor: T.teal, color: T.teal }}
+                          sx={{ borderRadius: 2.5, overflow: "hidden" }}
                         >
-                          Preview
-                        </Button>
-                      </Stack>
-                      <Box sx={{ px: 2, pb: 2 }}>
-                        <RichTextEditor
-                          label="Custom text (optional)"
-                          helperText="Appears under the goods description, above the container list, on every page of the HBL"
-                          value={hblCustomText}
-                          onChange={setHblCustomText}
-                        />
-                      </Box>
-                    </Paper>
+                          <Box
+                            sx={{
+                              px: 2.5,
+                              py: 1.5,
+                              bgcolor: T.tealLight,
+                              borderBottom: `1px solid ${T.tealMid}`,
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 1,
+                            }}
+                          >
+                            <PictureAsPdfIcon
+                              sx={{ color: T.teal, fontSize: 18 }}
+                            />
+                            <Typography fontWeight={700} color={T.tealDark}>
+                              House Bill of Lading (HBL)
+                            </Typography>
+                          </Box>
+                          <Stack
+                            direction="row"
+                            spacing={1.5}
+                            alignItems="center"
+                            sx={{ p: 2 }}
+                          >
+                            <Select
+                              size="small"
+                              displayEmpty
+                              value={hblCompanyId}
+                              onChange={(e) => setHblCompanyId(e.target.value)}
+                              sx={{ minWidth: 220 }}
+                            >
+                              <MenuItem value="" disabled>
+                                Select company
+                              </MenuItem>
+                              {[...(companies || [])].reverse().map((c) => (
+                                <MenuItem key={c.id} value={c.id}>
+                                  {c.company}
+                                </MenuItem>
+                              ))}
+                            </Select>
+                            <Button
+                              variant="outlined"
+                              size="small"
+                              disabled={!hblCompanyId || hblLoading}
+                              onClick={handleOpenHbl}
+                              startIcon={
+                                hblLoading ? (
+                                  <CircularProgress size={14} color="inherit" />
+                                ) : (
+                                  <VisibilityIcon />
+                                )
+                              }
+                              sx={{ borderColor: T.teal, color: T.teal }}
+                            >
+                              Preview
+                            </Button>
+                          </Stack>
+                          <Box sx={{ px: 2, pb: 2 }}>
+                            <RichTextEditor
+                              label="Custom text (optional)"
+                              helperText="Appears under the goods description, above the container list, on every page of the HBL"
+                              value={hblCustomText}
+                              onChange={setHblCustomText}
+                            />
+                          </Box>
+                        </Paper>
+                      </Grid>
+                    )}
                   </Grid>
-                </Grid>
-              </TabPanel>
+                </TabPanel>
+              )}
 
               {canViewJobDetails && (
-                <TabPanel value={tabValue} index={6}>
+                <TabPanel value={tabValue} index={financeTabIndex}>
                   <Card
                     variant="outlined"
                     sx={{
@@ -4208,40 +4225,44 @@ const OrderModalView = ({
           >
             Close
           </Button>
-          <Button
-            onClick={handleGeneratePDF}
-            variant="outlined"
-            disabled={!selectedOrder || isGeneratingPDF}
-            startIcon={
-              isGeneratingPDF ? (
-                <CircularProgress size={16} color="inherit" />
-              ) : (
-                <PictureAsPdfIcon />
-              )
-            }
-            sx={{
-              borderRadius: 2,
-              borderColor: T.teal,
-              color: T.teal,
-              "&:hover": { bgcolor: T.tealLight, borderColor: T.tealDark },
-            }}
-          >
-            {isGeneratingPDF ? "Generating…" : "Export PDF"}
-          </Button>
-          <Button
-            onClick={() => handleEdit(selectedOrder?.id)}
-            variant="contained"
-            disabled={!selectedOrder}
-            startIcon={<EditIcon />}
-            sx={{
-              borderRadius: 2,
-              bgcolor: T.teal,
-              "&:hover": { bgcolor: T.tealDark },
-              boxShadow: "none",
-            }}
-          >
-            Edit Order
-          </Button>
+          {!isReadOnlyRole && (
+            <>
+              <Button
+                onClick={handleGeneratePDF}
+                variant="outlined"
+                disabled={!selectedOrder || isGeneratingPDF}
+                startIcon={
+                  isGeneratingPDF ? (
+                    <CircularProgress size={16} color="inherit" />
+                  ) : (
+                    <PictureAsPdfIcon />
+                  )
+                }
+                sx={{
+                  borderRadius: 2,
+                  borderColor: T.teal,
+                  color: T.teal,
+                  "&:hover": { bgcolor: T.tealLight, borderColor: T.tealDark },
+                }}
+              >
+                {isGeneratingPDF ? "Generating…" : "Export PDF"}
+              </Button>
+              <Button
+                onClick={() => handleEdit(selectedOrder?.id)}
+                variant="contained"
+                disabled={!selectedOrder}
+                startIcon={<EditIcon />}
+                sx={{
+                  borderRadius: 2,
+                  bgcolor: T.teal,
+                  "&:hover": { bgcolor: T.tealDark },
+                  boxShadow: "none",
+                }}
+              >
+                Edit Order
+              </Button>
+            </>
+          )}
         </DialogActions>
       </Dialog>
       <Dialog
