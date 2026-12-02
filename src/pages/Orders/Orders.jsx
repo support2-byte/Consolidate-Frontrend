@@ -69,7 +69,6 @@ import SearchIcon from "@mui/icons-material/Search";
 import { useNavigate } from "react-router-dom";
 import OrderModalView from "../../components/orders/OrderModalView";
 import AssignModal from "./AssignContainer";
-import logoRickmers from "../../assets/RICKMERS-LOGO.jpg";
 import { api } from "../../api";
 import { Description } from "@mui/icons-material";
 import { AppContext } from "../../context/AppContext";
@@ -85,11 +84,7 @@ import Menu from "@mui/material/Menu";
 import { toast } from "react-toastify";
 import { OrderConfirmation } from "../../documents/orderConfirmationGenerator";
 import OrderConfirmationEmailModal from "../../components/orders/OrderConfirmationModal";
-import {
-  MasterBillOfLading,
-  WharfageConsignmentNote,
-  RickmersBillOfLading,
-} from "../../documents/mblGenerator";
+import { WharfageConsignmentNote } from "../../documents/mblGenerator";
 import { HouseBillOfLading } from "../../documents/hblGenerator";
 import RichTextEditor from "../../components/RichTextEditor";
 
@@ -191,8 +186,6 @@ const statusPulse = keyframes`
   100% { box-shadow: 0 0 0 0 var(--pulse-b); }
 `;
 
-// Collection progress of an order: package counts, collected vs left.
-// Same maths as the Collections modal (collected = max(order total, sum of items)).
 const getCollectionProgress = (order) => {
   const rows = (order?.receivers || []).flatMap((r) =>
     (r.shippingdetails || r.shippingDetails || []).map((d) => {
@@ -434,7 +427,6 @@ const CollectionHover = ({ progress }) => (
   </Card>
 );
 
-// Pulsing ring around the status chip (ring colour follows the chip colour)
 const PartialPulse = ({ status, progress, children }) => {
   const colors = getStatusColors(status);
   const ring = STATUS_COLORS[status] ? colors.text : colors.bg;
@@ -506,6 +498,25 @@ const StatusChip = ({ status, height, size, eta }) => {
   );
 };
 
+const formatAddress = (v) => {
+  if (!v) return "";
+  let obj = null;
+  if (typeof v === "object") obj = v;
+  else {
+    const s = String(v).trim();
+    if (!s.startsWith("{")) return s;
+    try {
+      obj = JSON.parse(s);
+    } catch {
+      return s;
+    }
+  }
+  return [obj.address, obj.street2, obj.city, obj.state, obj.zip, obj.country]
+    .map((x) => String(x ?? "").trim())
+    .filter(Boolean)
+    .join(", ");
+};
+
 const OrdersList = () => {
   const navigate = useNavigate();
   const theme = useTheme();
@@ -513,7 +524,6 @@ const OrdersList = () => {
   const { places, statuses, companies, customers } = useContext(AppContext);
   const { isLoading, setIsLoading } = useLoading();
   const { isAccounts } = useAuth();
-  // Accounts is view-only: no status update, collections, docs, edit, assign
   const readOnlyRole = isAccounts();
   const [rawOrders, setOrders] = useState([]);
   const [total, setTotal] = useState(0);
@@ -1122,7 +1132,6 @@ const OrdersList = () => {
     setSyncRunning(true);
     setSyncResult(null);
     try {
-      // Keep every A/B part of a form number inside the same request.
       const byBase = new Map();
       syncRows.forEach((r) => {
         const b = baseOfOrderNo(r.orderNo);
@@ -1210,7 +1219,13 @@ const OrdersList = () => {
         ...data,
         sender_name: data.sender?.name || data.sender_name || "",
         sender_contact: data.sender?.contact || data.sender_contact || "",
-        sender_address: data.sender?.address || data.sender_address || "",
+        sender_address: formatAddress(
+          data.sender?.address || data.sender_address || "",
+        ),
+        receivers: data.receivers?.map((r) => ({
+          ...r,
+          receiverAddress: formatAddress(r.receiverAddress),
+        })),
         sender_email: data.sender?.email || data.sender_email || "",
         sender_ref: data.sender?.ref || data.sender_ref || "",
         sender_cnic: data.sender?.cnic || data.sender_cnic || "",
@@ -1266,6 +1281,20 @@ const OrdersList = () => {
     if (!placeId) return "-";
     const place = filterPlaces.find((p) => p.value === placeId.toString());
     return place ? place.label : placeId;
+  };
+
+  const getPlacePort = (placeId) => {
+    if (!placeId) return "-";
+    const key = String(placeId).trim().toLowerCase();
+    const place = (places || []).find(
+      (p) =>
+        String(p.id) === String(placeId) ||
+        String(p.name || "")
+          .trim()
+          .toLowerCase() === key,
+    );
+    if (!place) return placeId;
+    return place.port?.trim() || place.name;
   };
 
   const handleReceiverAction = (receiver) => {
@@ -1594,13 +1623,11 @@ const OrdersList = () => {
         return;
       }
 
-      // Oldest -> latest
       listed.sort(
         (a, b) =>
           new Date(a.created_at) - new Date(b.created_at) || a.id - b.id,
       );
 
-      // 2) Load order details + pdf-data in batches of 5 orders
       const loaded = [];
       let failed = 0;
       let partial = 0;
@@ -1628,7 +1655,6 @@ const OrdersList = () => {
         results.forEach((r) => (r ? loaded.push(r) : failed++));
       }
 
-      // 3) Build the three sheets
       const ordersRows = [];
       const itemsRows = [];
       const assignmentRows = [];
@@ -1689,7 +1715,6 @@ const OrdersList = () => {
             orderQty += qty;
             orderWeight += weight;
 
-            // Assignments: prefer history rows from pdf-data, fall back to order details
             const dContainers = dItem.containerDetails || [];
             const assignments = pItem.containerAssignments?.length
               ? pItem.containerAssignments
@@ -1815,7 +1840,6 @@ const OrdersList = () => {
         });
       });
 
-      // 4) Build workbook (title row + dark header row)
       const TITLE = "Royal Gulf Shipping and Logistics (Consolidate)";
       const titleStyle = {
         font: { bold: true, sz: 16, color: { rgb: "0D6C6A" } },
@@ -4780,9 +4804,13 @@ const OrdersList = () => {
   };
 
   const BRANDABLE_DOCUMENT_GENERATORS = {
-    "WHARFAGE - CONSIGNMENT NOTE.pdf": WharfageConsignmentNote,
+    "WHARFAGE - CONSIGNMENT NOTE.pdf": (d, c, o) =>
+      WharfageConsignmentNote(d, c, {
+        ...o,
+        placeLabel: (x) => (x ? getPlacePort(x) : x),
+      }),
     "House Bill of Lading (HBL).pdf": (d, c, o) =>
-      HouseBillOfLading(d, c, getPlaceName, o),
+      HouseBillOfLading(d, c, getPlacePort, o),
     "3rd Party Shipper Undertaking for ANF.pdf": PartyShipperUndertakingForANF,
     "3rd Party Shipper Indemnity for each order format.pdf":
       PartyShipperIndemnityForEachOrderFormat,
@@ -4826,7 +4854,7 @@ const OrdersList = () => {
     activeDocKey,
     activeOrderData,
     activeCompany,
-    filterPlaces,
+    places,
     mblVariant,
     hblCustomText,
   ]);
@@ -4862,14 +4890,12 @@ const OrdersList = () => {
   const etaInvalid =
     !!selectedEta && (selectedEta < etaRange.min || selectedEta > etaRange.max);
 
-  // item status is forward-only: earlier statuses are disabled
   const statusRankMap = buildStatusRankMap(statuses);
   const currentItemStatus =
     selectedContainerDetail?.item_status ||
     selectedReceiverForUpdateDetails?.status ||
     "";
 
-  // Which update actions apply depends on what was actually changed
   const baseEta = toDateInput(getCurrentEta());
   const statusChanged =
     !!selectedStatus && selectedStatus !== currentItemStatus;
@@ -6046,7 +6072,7 @@ const OrdersList = () => {
           open={openOrderConfirmEmail}
           onClose={() => setOpenOrderConfirmEmail(false)}
           companies={companies}
-          getPlaceName={getPlaceName}
+          getPlaceName={getPlacePort}
         />
         <Dialog
           open={openSync}

@@ -306,7 +306,9 @@ const kg = (n) =>
 const emptyDoc = (title) =>
   `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${title}</title></head><body><p style="font-family:Arial;font-weight:bold;">No consignment is linked to this order yet.</p></body></html>`;
 
-export const WharfageConsignmentNote = (orderData) => {
+export const WharfageConsignmentNote = (orderData, _company, opts = {}) => {
+  // Customer-facing: places are shown as ports when a resolver is supplied.
+  const place = opts?.placeLabel || ((x) => x);
   const list = orderData?.mblList || [];
   if (!list.length) return emptyDoc("Wharfage Consignment Note");
   const today = new Date()
@@ -361,11 +363,11 @@ export const WharfageConsignmentNote = (orderData) => {
         <div><strong>VESSEL:</strong> ${v(c.vessel_name)}</div>
         <div><strong>Voyage:</strong> ${v(c.voyage)}</div>
         <div><strong>SHIPPING LINE:</strong> ${v(c.shipping_line_name)}</div>
-        <div><strong>Dest:</strong> ${v(c.destination)}</div>
+        <div><strong>Dest:</strong> ${v(place(c.destination))}</div>
         <div><strong>Shipper:</strong> ${v(c.shipper)}</div>
         <div><strong>BOOKING NO:</strong> ${v(forms)}</div>
         <div><strong>Comm:</strong> ${v(comm)}</div>
-        <div><strong>Origin:</strong> ${v(c.origin)}</div>
+        <div><strong>Origin:</strong> ${v(place(c.origin))}</div>
         <div><strong>GROSS Wt:</strong> <span class="underline">${kg(gross)} KGS</span><br><strong>NET Wt:</strong> <span class="underline">${kg(net)} KGS</span></div>
         <div><strong>Status:</strong> ${v(status)}</div>
         <div><strong class="underline">TRUCK NO</strong> ${v((d.trucks || []).join(", "))}</div>
