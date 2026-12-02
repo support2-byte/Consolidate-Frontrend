@@ -699,18 +699,11 @@ export const useContainerData = (propContainers = []) => {
     async (cid) => {
       if (savingQuick) return;
       const t = uiState.tempData;
-      if (!t.status || !t.location) {
-        showToast("Status and Location are required", "error");
-        return;
-      }
-      // ETA status + ETA date are frozen once Delivered / Cancelled;
-      // physical status + location can still be saved.
       const etaLocked = isLockedStatus(t.current_status);
       const newEtaStatus =
         t.jobStatus && t.jobStatus !== "Available" ? t.jobStatus : null;
       const statusChanged = !!newEtaStatus && newEtaStatus !== t.current_status;
-      // a manual ETA only counts when the ETA status itself is not changing
-      // (a new ETA status calculates its own ETA)
+
       const etaChanged =
         !etaLocked && !statusChanged && !!t.eta && t.eta !== t.etaOriginal;
 
@@ -727,8 +720,6 @@ export const useContainerData = (propContainers = []) => {
       try {
         const res = await api.put(`/api/containers/status/${cid}`, {
           current_status: t.current_status,
-          derived_status: t.status,
-          location: t.location,
           container_status: etaLocked ? null : newEtaStatus,
           eta: etaChanged ? t.eta : undefined,
         });
@@ -748,7 +739,6 @@ export const useContainerData = (propContainers = []) => {
                 : "Update not allowed"),
             "warning",
           );
-          // out-of-range ETA: keep the row open so it can be corrected
           if (data.code !== "ETA_OUT_OF_RANGE" && data.code !== "ETA_INVALID") {
             uiDispatch(uiActions.cancelQuickEdit());
             await fetchContainers();

@@ -15,12 +15,9 @@ import {
   Typography,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
-import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
-import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
-import { CONTAINER_STATUS_OPTIONS } from "../../constants/containers";
 import {
   isLockedStatus,
   containerEtaLockedMessage,
@@ -84,7 +81,6 @@ const ContainerQuickUpdateModal = ({
   setTempData,
   jobStatusOptions = [],
   isEtaStatusBackward = () => false,
-  places = [],
   saving = false,
   onSave,
   onClose,
@@ -120,23 +116,10 @@ const ContainerQuickUpdateModal = ({
           : `Forward only, up to ${limits.max} (30 days).`;
 
   const dirty =
-    tempData.status !== (container.current_status || "") ||
-    tempData.location !== (container.location || "") ||
     (selectedEtaStatus || "") !== (hasEtaStatus ? currentEtaStatus : "") ||
     (etaEdited && !etaStatusChanged);
 
-  const canSave =
-    !saving && dirty && !etaInvalid && !!tempData.status && !!tempData.location;
-
-  const locationNames = places.map((p) => p.name);
-  const locationOptions =
-    tempData.location && !locationNames.includes(tempData.location)
-      ? [tempData.location, ...locationNames]
-      : locationNames;
-  const statusOptions =
-    tempData.status && !CONTAINER_STATUS_OPTIONS.includes(tempData.status)
-      ? [tempData.status, ...CONTAINER_STATUS_OPTIONS]
-      : CONTAINER_STATUS_OPTIONS;
+  const canSave = !saving && dirty && !etaInvalid;
 
   return (
     <Dialog
@@ -165,7 +148,7 @@ const ContainerQuickUpdateModal = ({
           <CloseIcon fontSize="small" />
         </IconButton>
         <Typography variant="overline" sx={{ opacity: 0.8, lineHeight: 1 }}>
-          Quick update
+          Update ETA
         </Typography>
         <Typography variant="h5" sx={{ fontWeight: 800, letterSpacing: 0.5 }}>
           {container.container_number}
@@ -198,59 +181,9 @@ const ContainerQuickUpdateModal = ({
             icon={<LockOutlinedIcon fontSize="inherit" />}
             sx={{ borderRadius: 2 }}
           >
-            {containerEtaLockedMessage(currentEtaStatus)} You can still update
-            the physical status and location.
+            {containerEtaLockedMessage(currentEtaStatus)}
           </Alert>
         )}
-
-        <Section
-          icon={<Inventory2OutlinedIcon fontSize="small" />}
-          title="Status & location"
-          subtitle="Where the container physically is"
-        >
-          <Box sx={{ display: "grid", gap: 2 }}>
-            <TextField
-              select
-              size="small"
-              label="Status"
-              value={tempData.status || ""}
-              onChange={(e) =>
-                setTempData((p) => ({ ...p, status: e.target.value }))
-              }
-              fullWidth
-            >
-              {statusOptions.map((s) => (
-                <MenuItem key={s} value={s}>
-                  {s}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              select
-              size="small"
-              label="Location"
-              value={tempData.location || ""}
-              onChange={(e) =>
-                setTempData((p) => ({ ...p, location: e.target.value }))
-              }
-              InputProps={{
-                startAdornment: (
-                  <PlaceOutlinedIcon
-                    fontSize="small"
-                    sx={{ mr: 1, color: "text.secondary" }}
-                  />
-                ),
-              }}
-              fullWidth
-            >
-              {locationOptions.map((n) => (
-                <MenuItem key={n} value={n}>
-                  {n}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Box>
-        </Section>
 
         <Section
           icon={<LocalShippingOutlinedIcon fontSize="small" />}

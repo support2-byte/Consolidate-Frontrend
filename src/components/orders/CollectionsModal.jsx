@@ -23,7 +23,10 @@ import {
   Tooltip,
   LinearProgress,
   CircularProgress,
+  Alert,
 } from "@mui/material";
+import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
+import ReportProblemIcon from "@mui/icons-material/ReportProblemOutlined";
 import { useNavigate } from "react-router-dom";
 import CloseIcon from "@mui/icons-material/Close";
 import AddIcon from "@mui/icons-material/Add";
@@ -141,13 +144,6 @@ const itemReleaseState = (
     : { ok: true };
 };
 
-const PART_STATUS = {
-  paid: { label: "Paid", bg: "#e8f5e9", color: "#2e7d32" },
-  partially_paid: { label: "Partially paid", bg: "#fff8e1", color: "#b26a00" },
-  unpaid: { label: "Unpaid", bg: "#fff3e0", color: "#ef6c00" },
-  no_invoice: { label: "No invoice", bg: "#eceff1", color: "#546e7a" },
-};
-
 const MARK_OK_STATUSES = ["Ready for Delivery", "Shipment Delivered"];
 const remainingOf = (i) =>
   Math.max(0, parseInt(i?.remainingQty ?? i?.totalNumber ?? 0, 10) || 0);
@@ -185,16 +181,20 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
   const [lastSync, setLastSync] = useState(null);
   const [billingInvoices, setBillingInvoices] = useState([]);
   const [receiverParts, setReceiverParts] = useState({});
-  const [markOpen, setMarkOpen] = useState(false);
-  const [markBusy, setMarkBusy] = useState(false);
+  const [confirm, setConfirm] = useState(null); // { mode: "create" | "full" }
+  const [remarks, setRemarks] = useState("");
+  const [confirmBusy, setConfirmBusy] = useState(false);
   const isPaid = (receiverId) => payments?.[receiverId] === "paid";
   const isApproved = (receiverId) => approvals?.[receiverId]?.approved === true;
   const canRelease = (receiverId) =>
     isPaid(receiverId) || isApproved(receiverId);
   const isPerPart = (receiverId) =>
     (receiverParts?.[receiverId] || []).some((p) => p.part);
-  const itemRelease = (receiverId, item, strict = false) =>
-    itemReleaseState(
+  const isPartial = (receiverId) => payments?.[receiverId] === "partially_paid";
+  const needsApproval = (receiverId) =>
+    isPartial(receiverId) && !isApproved(receiverId);
+  const itemRelease = (receiverId, item, strict = false) => {
+    const st = itemReleaseState(
       receiverParts?.[receiverId] || [],
       (item?.containerDetails || []).map((cd) => cd.consignment_number),
       {
@@ -203,11 +203,17 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
         strict,
       },
     );
+    // partially paid receivers can be selected, but need approval to save
+    if (!st.ok && !strict && isPartial(receiverId))
+      return { ok: true, needsApproval: true };
+    return st;
+  };
   // can anything be collected for this receiver at all?
   const receiverHasReleasable = (r) =>
-    isPerPart(r.id)
+    isPartial(r.id) ||
+    (isPerPart(r.id)
       ? (r.shippingdetails || []).some((i) => itemRelease(r.id, i).ok)
-      : canRelease(r.id);
+      : canRelease(r.id));
 
   const getDriverTrucks = (driver) =>
     driverTrucks.filter((t) => t.driver_id === driver.id);
@@ -328,11 +334,17 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
 
   const markStates = receivers.map((r) => {
     const open = (r.shippingdetails || []).filter((i) => remainingOf(i) > 0);
-    const paid =
-      open.length > 0 && open.every((i) => itemRelease(r.id, i, true).ok);
+    const releasable =
+      open.length > 0 && open.every((i) => itemRelease(r.id, i).ok);
     const statusOk =
       open.length > 0 && open.every((i) => MARK_OK_STATUSES.includes(i.status));
-    return { r, open, paid, statusOk, eligible: paid && statusOk };
+    return {
+      r,
+      open,
+      releasable,
+      statusOk,
+      eligible: releasable && statusOk,
+    };
   });
   const markEligible = markStates.filter((m) => m.eligible);
   const markQty = markEligible.reduce(
@@ -343,24 +355,105 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
     if (payments === null) return "Checking payment status…";
     if (remainingQty === 0) return "Everything is already collected";
     if (markEligible.length > 0) return "";
-    if (!markStates.some((m) => m.paid)) return "Payment is not paid yet";
+    if (!markStates.some((m) => m.releasable)) return "Payment is not paid yet";
     return "Items must be Ready for Delivery or Shipment Delivered";
   })();
 
-  const handleMarkCollected = async () => {
-    setMarkBusy(true);
+  const openCreateConfirm = () => {
+    const items = collections.map((c) =>
+      Object.entries(c.items).filter(
+        ([, v]) => v.checked && Number(v.qtyDelivered) > 0,
+      ),
+    );
+    if (!items.some((arr) => arr.length > 0)) {
+      toast.error(
+        "Select at least one item with a delivered quantity greater than 0.",
+      );
+      return;
+    }
+    if (collections.some((c) => !c.receiverId)) {
+      toast.error("Select a receiver for every collection.");
+      return;
+    }
+    setRemarks("");
+    setConfirm({ mode: "create" });
+  };
+
+  const openFullConfirm = () => {
+    setRemarks("");
+    setConfirm({ mode: "full" });
+  };
+
+  // what the open confirmation is about
+  const confirmRows = !confirm
+    ? []
+    : confirm.mode === "full"
+      ? markEligible.map((m) => ({
+          id: m.r.id,
+          name: m.r.receiver_name || "Unnamed Receiver",
+          lines: m.open.length,
+          qty: m.open.reduce((a, i) => a + remainingOf(i), 0),
+        }))
+      : collections
+          .filter((c) => c.receiverId)
+          .map((c) => {
+            const picked = Object.values(c.items).filter(
+              (v) => v.checked && Number(v.qtyDelivered) > 0,
+            );
+            return {
+              id: c.receiverId,
+              name:
+                receivers.find((r) => r.id === c.receiverId)?.receiver_name ||
+                "Unnamed Receiver",
+              lines: picked.length,
+              qty: picked.reduce((a, v) => a + Number(v.qtyDelivered), 0),
+            };
+          });
+  const approvalIds = [
+    ...new Set(confirmRows.map((r) => r.id).filter(needsApproval)),
+  ];
+
+  const runConfirm = async () => {
+    setConfirmBusy(true);
+    try {
+      if (approvalIds.length) {
+        if (!canApprove) {
+          toast.error("An admin or manager must approve this release first.");
+          return;
+        }
+        for (const rid of approvalIds) {
+          const { data } = await api.patch(
+            `/api/zoho-invoice/order/${order.id}/receiver/${rid}/payment-approval`,
+            { approved: true, remarks: remarks.trim() || undefined },
+          );
+          setApprovals((prev) => ({ ...prev, [rid]: data.approval }));
+        }
+      }
+      const ok =
+        confirm.mode === "full"
+          ? await handleMarkCollected(remarks.trim())
+          : await handleSave(remarks.trim());
+      if (ok) setConfirm(null);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to approve release.");
+    } finally {
+      setConfirmBusy(false);
+    }
+  };
+
+  const handleMarkCollected = async (note) => {
     try {
       await api.post(`/api/orders/${order.id}/collections/mark-collected`, {
         receiverIds: markEligible.map((m) => m.r.id),
+        remarks: note || null,
       });
-      toast.success("Marked as collected");
-      setMarkOpen(false);
+      toast.success("Marked as fully collected");
       setHistoryExpanded(true);
       onSave?.();
+      return true;
     } catch (err) {
       toast.error(err?.response?.data?.error || "Failed to mark as collected");
-    } finally {
-      setMarkBusy(false);
+      return false;
     }
   };
 
@@ -553,18 +646,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
     );
   };
 
-  const handleSave = async () => {
-    const items = collections.map((c) =>
-      Object.entries(c.items).filter(
-        ([, v]) => v.checked && Number(v.qtyDelivered) > 0,
-      ),
-    );
-    if (!items.some((arr) => arr.length > 0)) {
-      toast.error(
-        "Select at least one item with a delivered quantity greater than 0.",
-      );
-      return;
-    }
+  const handleSave = async (note) => {
     const blockedPick = collections.flatMap((c) => {
       const rec = receivers.find((r) => r.id === c.receiverId);
       return Object.entries(c.items || {})
@@ -577,7 +659,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
     });
     if (blockedPick.length) {
       toast.error(`Not cleared for release: ${blockedPick.join(", ")}`);
-      return;
+      return false;
     }
 
     const formData = new FormData();
@@ -596,6 +678,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
         deliveryDate: c.deliveryDate,
         status: c.status,
         paymentApproved: c.paymentApproved,
+        remarks: note || null,
         items: Object.entries(c.items)
           .filter(([, v]) => v.checked && Number(v.qtyDelivered) > 0)
           .map(([itemRef, v]) => ({
@@ -652,8 +735,10 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
       setCollections([emptyCollection(1)]);
       setHistoryExpanded(true);
       onSave?.();
+      return true;
     } catch (err) {
       toast.error(err?.response?.data?.error || "Failed to save collections");
+      return false;
     } finally {
       setSaving(false);
     }
@@ -901,26 +986,28 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
               ? "Everything on this order has been collected."
               : `${remainingQty.toLocaleString()} pkgs still to be collected`}
           </Typography>
-          <Tooltip title={markDisabledReason}>
-            <span>
-              {/* <Button
-                size="small"
-                variant="outlined"
-                startIcon={<CheckCircleIcon fontSize="small" />}
-                disabled={!!markDisabledReason}
-                onClick={() => setMarkOpen(true)}
-                sx={{
-                  mt: 1.25,
-                  borderColor: "#0d6c6a",
-                  color: "#0d6c6a",
-                  textTransform: "none",
-                  fontWeight: 700,
-                }}
-              >
-                Mark as Collected
-              </Button> */}
-            </span>
-          </Tooltip>
+          {remainingQty > 0 && (
+            <Tooltip title={markDisabledReason}>
+              <span>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  startIcon={<CheckCircleIcon fontSize="small" />}
+                  disabled={!!markDisabledReason}
+                  onClick={openFullConfirm}
+                  sx={{
+                    mt: 1.25,
+                    borderColor: "#0d6c6a",
+                    color: "#0d6c6a",
+                    textTransform: "none",
+                    fontWeight: 700,
+                  }}
+                >
+                  Fully Collected
+                </Button>
+              </span>
+            </Tooltip>
+          )}
         </Box>
 
         <Box
@@ -1047,9 +1134,6 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
             const ap = approvals?.[r.id];
             const paid = isPaid(r.id);
             const approved = isApproved(r.id);
-            const parts = receiverParts?.[r.id] || [];
-            const perPart = parts.some((p) => p.part);
-            const partsPaid = parts.filter((p) => p.status === "paid").length;
             const approverName = ap?.approvedByName || ap?.approvedByEmail;
             return (
               <Stack
@@ -1075,57 +1159,22 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                       display="block"
                       sx={{
                         fontWeight: 600,
-                        color: receiverHasReleasable(r) ? "#2e7d32" : "#c62828",
+                        color:
+                          isPartial(r.id) && !approved
+                            ? "#b26a00"
+                            : receiverHasReleasable(r)
+                              ? "#2e7d32"
+                              : "#c62828",
                       }}
                     >
-                      {perPart
-                        ? approved
-                          ? "Cleared for release · approved without payment"
-                          : partsPaid === parts.length
-                            ? "Cleared for release · all parts paid"
-                            : partsPaid > 0
-                              ? "Partly cleared · only paid parts can be collected"
-                              : "Not cleared for release · payment or approval required"
+                      {approved && !paid
+                        ? "Cleared for release · approved without payment"
                         : paid
                           ? "Cleared for release · payment received"
-                          : approved
-                            ? "Cleared for release · approved without payment"
+                          : isPartial(r.id)
+                            ? "Partially paid · approval needed to create a collection"
                             : "Not cleared for release · payment or approval required"}
                     </Typography>
-                  )}
-                  {perPart && (
-                    <Stack direction="row" flexWrap="wrap" gap={0.5} mt={0.5}>
-                      {parts.map((p) => {
-                        const st =
-                          PART_STATUS[p.status] || PART_STATUS.no_invoice;
-                        return (
-                          <Tooltip
-                            key={p.part}
-                            title={
-                              (p.invoices || []).length
-                                ? `Invoices: ${p.invoices.join(", ")}`
-                                : "No invoice"
-                            }
-                          >
-                            <Chip
-                              size="small"
-                              label={`Part ${p.part || "–"} · ${st.label}${
-                                (p.consignments || []).length
-                                  ? ` · ${p.consignments.join(", ")}`
-                                  : ""
-                              }`}
-                              sx={{
-                                height: 20,
-                                fontSize: "0.65rem",
-                                fontWeight: 700,
-                                bgcolor: st.bg,
-                                color: st.color,
-                              }}
-                            />
-                          </Tooltip>
-                        );
-                      })}
-                    </Stack>
                   )}
                   {approved && !paid && (
                     <Typography
@@ -1144,21 +1193,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                     </Typography>
                   )}
                 </Box>
-                {perPart ? (
-                  <Chip
-                    size="small"
-                    label={`${partsPaid}/${parts.length} parts paid`}
-                    sx={{
-                      fontWeight: 700,
-                      fontSize: "0.7rem",
-                      bgcolor:
-                        partsPaid === parts.length ? "#e8f5e9" : "#fff8e1",
-                      color: partsPaid === parts.length ? "#2e7d32" : "#b26a00",
-                    }}
-                  />
-                ) : (
-                  renderPayChip(r.id)
-                )}
+                {renderPayChip(r.id)}
               </Stack>
             );
           })}
@@ -1438,9 +1473,9 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                             {r.receiver_name || "Unnamed Receiver"}
                             {payments &&
                               !isPaid(r.id) &&
-                              (isPerPart(r.id)
-                                ? !receiverHasReleasable(r) &&
-                                  " — Payment pending"
+                              !isApproved(r.id) &&
+                              (isPartial(r.id)
+                                ? " — Partially paid (needs approval)"
                                 : " — Payment pending")}
                           </MenuItem>
                         ))}
@@ -1719,6 +1754,15 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                                 {rel.reason}
                               </Typography>
                             )}
+                            {rel.needsApproval && (
+                              <Typography
+                                variant="caption"
+                                display="block"
+                                sx={{ color: "#b26a00", fontWeight: 600 }}
+                              >
+                                Partially paid · needs approval
+                              </Typography>
+                            )}
                           </Box>
                           <Typography variant="body2">
                             {item.status === "Shipment Delivered"
@@ -1908,7 +1952,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
         <Button onClick={onClose}>Cancel</Button>
         <Button
           variant="contained"
-          onClick={handleSave}
+          onClick={openCreateConfirm}
           disabled={saving}
           sx={{ bgcolor: "#f58220", "&:hover": { bgcolor: "#d96f10" } }}
         >
@@ -1916,73 +1960,123 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
         </Button>
       </DialogActions>
       <Dialog
-        open={markOpen}
-        onClose={() => !markBusy && setMarkOpen(false)}
+        open={!!confirm}
+        onClose={() => !confirmBusy && setConfirm(null)}
         maxWidth="xs"
         fullWidth
       >
-        <DialogTitle>Mark as Collected</DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" sx={{ mb: 1.5 }}>
-            This creates a collection that marks the full remaining quantity of
-            every item as collected. No gatepass is generated.
-          </Typography>
-          <Stack spacing={0.75} sx={{ mb: 1.5 }}>
-            {markEligible.map((m) => (
-              <Typography key={m.r.id} variant="body2">
-                <strong>{m.r.receiver_name || "Unnamed Receiver"}</strong> —{" "}
-                {m.open.length} item(s),{" "}
-                {m.open
-                  .reduce((a, i) => a + remainingOf(i), 0)
-                  .toLocaleString()}{" "}
-                pkgs
-              </Typography>
-            ))}
-            {markStates
-              .filter((m) => !m.eligible && m.open.length > 0)
-              .map((m) => (
-                <Typography
-                  key={m.r.id}
-                  variant="caption"
-                  color="text.secondary"
-                  display="block"
-                >
-                  Skipped: {m.r.receiver_name || "Unnamed Receiver"} (
-                  {m.paid ? "not Ready for Delivery / Delivered" : "not paid"})
-                </Typography>
-              ))}
-          </Stack>
-          <Typography variant="body2">
-            RFD Date:{" "}
-            <strong>
-              {rfdDate ? dayjs(rfdDate).format("MMM DD, YYYY") : "—"}
-            </strong>
-          </Typography>
-          {rfdOverdueDays && (
-            <Typography
-              variant="caption"
-              display="block"
-              sx={{ color: "error.main", fontWeight: 600, mt: 0.25 }}
+        <DialogTitle sx={{ pb: 1 }}>
+          <Stack direction="row" spacing={1.5} alignItems="center">
+            <Box
+              sx={{
+                width: 36,
+                height: 36,
+                borderRadius: "50%",
+                display: "grid",
+                placeItems: "center",
+                bgcolor: approvalIds.length ? "#fff8e1" : "#e0f2f1",
+                color: approvalIds.length ? "#b26a00" : "#0d6c6a",
+              }}
             >
-              Overdue by {rfdOverdueDays}{" "}
-              {rfdOverdueDays === 1 ? "day" : "days"} · late charges may apply
-            </Typography>
-          )}
-          <Typography variant="body2" sx={{ mt: 1.5 }}>
-            Total: <strong>{markQty.toLocaleString()} pkgs</strong>
+              {approvalIds.length ? <ReportProblemIcon /> : <CheckCircleIcon />}
+            </Box>
+            <Box>
+              <Typography variant="h6" lineHeight={1.2}>
+                {confirm?.mode === "full"
+                  ? "Mark as fully collected?"
+                  : "Create collection?"}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Order #{order.booking_ref}
+              </Typography>
+            </Box>
+          </Stack>
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+            {confirm?.mode === "full"
+              ? "The full remaining quantity of every item below will be recorded as collected. No gatepass is generated."
+              : "These items will be recorded as collected and stock will be reduced. This can't be undone from here."}
           </Typography>
+
+          <Stack
+            spacing={0.75}
+            sx={{
+              mb: 1.5,
+              p: 1.5,
+              borderRadius: 1.5,
+              bgcolor: "#f5fbfa",
+              border: "1px solid #cfe9e7",
+            }}
+          >
+            {confirmRows.map((row, i) => (
+              <Stack
+                key={`${row.id}-${i}`}
+                direction="row"
+                justifyContent="space-between"
+              >
+                <Typography variant="body2" fontWeight={600} noWrap>
+                  {row.name}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {row.lines} item(s) · {row.qty.toLocaleString()} pkgs
+                </Typography>
+              </Stack>
+            ))}
+          </Stack>
+
+          {approvalIds.length > 0 && (
+            <Alert
+              severity="warning"
+              icon={<VerifiedUserIcon fontSize="small" />}
+              sx={{ mb: 1.5 }}
+            >
+              {approvalIds
+                .map(
+                  (id) =>
+                    receivers.find((r) => r.id === id)?.receiver_name ||
+                    "A receiver",
+                )
+                .join(", ")}{" "}
+              {approvalIds.length > 1 ? "have" : "has"} only partially paid.
+              {canApprove
+                ? " Confirming will approve release for the unpaid balance and record you as the approver."
+                : " An admin or manager must approve this release before it can go ahead."}
+            </Alert>
+          )}
+
+          <TextField
+            fullWidth
+            multiline
+            minRows={3}
+            size="small"
+            label="Remarks (optional)"
+            placeholder="e.g. Client paid the rest in cash, approved by phone"
+            value={remarks}
+            onChange={(e) => setRemarks(e.target.value)}
+            inputProps={{ maxLength: 500 }}
+            helperText={`${remarks.length}/500 · saved with this record`}
+          />
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setMarkOpen(false)} disabled={markBusy}>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setConfirm(null)} disabled={confirmBusy}>
             Cancel
           </Button>
           <Button
             variant="contained"
-            onClick={handleMarkCollected}
-            disabled={markBusy || markEligible.length === 0}
+            onClick={runConfirm}
+            disabled={
+              confirmBusy ||
+              confirmRows.length === 0 ||
+              (approvalIds.length > 0 && !canApprove)
+            }
             sx={{ bgcolor: "#0d6c6a", "&:hover": { bgcolor: "#0a5250" } }}
           >
-            {markBusy ? "Saving..." : "Confirm"}
+            {confirmBusy
+              ? "Saving..."
+              : approvalIds.length
+                ? "Approve & Confirm"
+                : "Confirm"}
           </Button>
         </DialogActions>
       </Dialog>

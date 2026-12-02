@@ -40,6 +40,7 @@ import {
   useTheme,
   Autocomplete,
   FormControlLabel,
+  LinearProgress,
 } from "@mui/material";
 import XLSX from "xlsx-js-style";
 import Avatar from "@mui/material/Avatar";
@@ -56,13 +57,14 @@ import Tooltip from "@mui/material/Tooltip";
 import List from "@mui/material/List";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import CargoIcon from "@mui/icons-material/LocalShipping";
-import { styled } from "@mui/material/styles";
+import { styled, keyframes } from "@mui/material/styles";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import AddIcon from "@mui/icons-material/Add";
 import PrintIcon from "@mui/icons-material/Print";
 import DownloadIcon from "@mui/icons-material/Download";
 import RefreshIcon from "@mui/icons-material/Close";
 import UpdateIcon from "@mui/icons-material/Update";
+import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import SearchIcon from "@mui/icons-material/Search";
 import { useNavigate } from "react-router-dom";
 import OrderModalView from "../../components/orders/OrderModalView";
@@ -76,6 +78,7 @@ import {
   isBackwardStatus,
 } from "../../constants/lockedStatuses";
 import { useLoading } from "../../context/LoadingContext";
+import { useAuth } from "../../context/AuthContext";
 import CollectionsModal from "../../components/orders/CollectionsModal";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import Menu from "@mui/material/Menu";
@@ -175,6 +178,271 @@ const fmtEtaDMY = (v) => {
         .replace(/ /g, "-");
 };
 
+const etaLabelFor = (status) =>
+  status === "Ready for Delivery"
+    ? "RFD"
+    : status === "Shipment Delivered"
+      ? "Delivered"
+      : "ETA";
+
+const statusPulse = keyframes`
+  0%   { box-shadow: 0 0 0 0 var(--pulse-a); }
+  70%  { box-shadow: 0 0 0 5px var(--pulse-b); }
+  100% { box-shadow: 0 0 0 0 var(--pulse-b); }
+`;
+
+// Collection progress of an order: package counts, collected vs left.
+// Same maths as the Collections modal (collected = max(order total, sum of items)).
+const getCollectionProgress = (order) => {
+  const rows = (order?.receivers || []).flatMap((r) =>
+    (r.shippingdetails || r.shippingDetails || []).map((d) => {
+      const total = Number(d.totalNumber) || 0;
+      const delivered = Math.min(Number(d.deliveredQty) || 0, total);
+      const cds = d.containerDetails || [];
+      const assigned = cds.reduce(
+        (s, cd) => s + (Number(cd.assign_total_box) || 0),
+        0,
+      );
+      return {
+        key: d.id ?? d.itemRef,
+        receiver: r.receiverName || "",
+        category: d.category || "Unknown",
+        subcategory: d.subcategory || "",
+        status: d.status || "",
+        total,
+        delivered,
+        left: total - delivered,
+        containers: cds.length,
+        notShipped: Math.max(0, total - assigned),
+      };
+    }),
+  );
+  const total = rows.reduce((s, i) => s + i.total, 0);
+  const itemsDelivered = rows.reduce((s, i) => s + i.delivered, 0);
+  const collected = Math.min(
+    Math.max(Number(order?.order_qty_delivered) || 0, itemsDelivered),
+    total,
+  );
+  return {
+    rows,
+    total,
+    collected,
+    left: Math.max(0, total - collected),
+    pct: total > 0 ? Math.round((collected / total) * 100) : 0,
+    isPartial: total > 0 && collected > 0 && collected < total,
+  };
+};
+
+const ProgressBar = ({ value, color = "#0d6c6a", height = 8 }) => (
+  <LinearProgress
+    variant="determinate"
+    value={value}
+    sx={{
+      height,
+      borderRadius: height / 2,
+      bgcolor: "#e3ecea",
+      "& .MuiLinearProgress-bar": {
+        borderRadius: height / 2,
+        bgcolor: color,
+      },
+    }}
+  />
+);
+
+const CollectionHover = ({ progress }) => (
+  <Card
+    variant="outlined"
+    sx={{
+      p: 2,
+      borderRadius: 2,
+      borderColor: "divider",
+      bgcolor: "#fafafa",
+      width: 420,
+      boxShadow: 6,
+      color: "text.primary",
+    }}
+  >
+    <Stack
+      direction="row"
+      justifyContent="space-between"
+      alignItems="center"
+      sx={{ pb: 1, mb: 1.5, borderBottom: "1px solid", borderColor: "divider" }}
+    >
+      <Typography
+        variant="subtitle2"
+        sx={{ fontWeight: "bold", color: "#f58220" }}
+      >
+        Collection Progress
+      </Typography>
+      <Chip
+        label="Partially collected"
+        size="small"
+        sx={{
+          height: 20,
+          fontSize: "0.65rem",
+          fontWeight: 700,
+          bgcolor: "#fff4e8",
+          color: "#d96f10",
+        }}
+      />
+    </Stack>
+
+    <Box sx={{ p: 1.5, borderRadius: 1.5, bgcolor: "#eef6f5", mb: 1.5 }}>
+      <Stack
+        direction="row"
+        justifyContent="space-between"
+        alignItems="baseline"
+      >
+        <Typography variant="body2" fontWeight={800} sx={{ color: "#0d6c6a" }}>
+          {progress.collected.toLocaleString()} collected
+        </Typography>
+        <Typography variant="body2" fontWeight={800} sx={{ color: "#d96f10" }}>
+          {progress.left.toLocaleString()} left
+        </Typography>
+      </Stack>
+      <Box sx={{ my: 0.75 }}>
+        <ProgressBar value={progress.pct} height={10} />
+      </Box>
+      <Typography variant="caption" color="text.secondary">
+        {progress.pct}% of {progress.total.toLocaleString()} packages collected
+      </Typography>
+    </Box>
+
+    <Typography
+      variant="caption"
+      sx={{
+        fontWeight: 800,
+        letterSpacing: 0.6,
+        textTransform: "uppercase",
+        color: "text.secondary",
+      }}
+    >
+      By item
+    </Typography>
+    <Stack spacing={1} sx={{ mt: 0.75, maxHeight: 280, overflow: "auto" }}>
+      {progress.rows.map((it, i) => {
+        const pct =
+          it.total > 0 ? Math.round((it.delivered / it.total) * 100) : 0;
+        const c = getStatusColors(it.status);
+        const done = it.left === 0;
+        return (
+          <Box
+            key={it.key ?? i}
+            sx={{
+              p: 1.25,
+              borderRadius: 1.5,
+              border: "1px solid",
+              borderColor: "grey.200",
+              bgcolor: "#fff",
+            }}
+          >
+            <Stack direction="row" alignItems="center" spacing={1}>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  noWrap
+                  display="block"
+                >
+                  {it.receiver}
+                </Typography>
+                <Typography variant="body2" fontWeight="bold">
+                  {it.category}
+                  {it.subcategory ? ` - ${it.subcategory}` : ""}
+                </Typography>
+              </Box>
+              <Chip
+                label={it.status || "N/A"}
+                size="small"
+                sx={{
+                  height: 18,
+                  fontSize: "0.6rem",
+                  bgcolor: c.bg,
+                  color: c.text,
+                }}
+              />
+            </Stack>
+            <Box sx={{ my: 0.75 }}>
+              <ProgressBar
+                value={pct}
+                height={6}
+                color={done ? "#16a34a" : "#0d6c6a"}
+              />
+            </Box>
+            <Stack direction="row" justifyContent="space-between">
+              <Typography variant="caption" fontWeight={700}>
+                {it.delivered.toLocaleString()} / {it.total.toLocaleString()}{" "}
+                collected
+              </Typography>
+              <Typography
+                variant="caption"
+                fontWeight={700}
+                sx={{ color: done ? "#16a34a" : "#d96f10" }}
+              >
+                {done ? "Fully collected" : `${it.left.toLocaleString()} left`}
+              </Typography>
+            </Stack>
+            {(it.containers > 1 || it.notShipped > 0) && (
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                display="block"
+                sx={{ mt: 0.25 }}
+              >
+                {it.containers > 1
+                  ? `Split across ${it.containers} containers`
+                  : ""}
+                {it.containers > 1 && it.notShipped > 0 ? " · " : ""}
+                {it.notShipped > 0
+                  ? `${it.notShipped.toLocaleString()} not yet shipped`
+                  : ""}
+              </Typography>
+            )}
+          </Box>
+        );
+      })}
+    </Stack>
+  </Card>
+);
+
+// Pulsing ring around the status chip (ring colour follows the chip colour)
+const PartialPulse = ({ status, progress, children }) => {
+  const colors = getStatusColors(status);
+  const ring = STATUS_COLORS[status] ? colors.text : colors.bg;
+  return (
+    <Tooltip
+      title={<CollectionHover progress={progress} />}
+      placement="left"
+      slotProps={{
+        tooltip: {
+          sx: {
+            bgcolor: "transparent",
+            p: 0,
+            maxWidth: "none",
+            boxShadow: "none",
+          },
+        },
+      }}
+    >
+      <Box
+        component="span"
+        sx={{
+          display: "inline-block",
+          borderRadius: "16px",
+          ml: 2,
+          cursor: "help",
+          "--pulse-a": `${ring}aa`,
+          "--pulse-b": `${ring}00`,
+          animation: `${statusPulse} 1.6s ease-out infinite`,
+          "& > .MuiChip-root": { marginLeft: 0 },
+        }}
+      >
+        {children}
+      </Box>
+    </Tooltip>
+  );
+};
+
 const StatusChip = ({ status, height, size, eta }) => {
   const colors = getStatusColors(status);
   return (
@@ -215,6 +483,9 @@ const OrdersList = () => {
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const { places, statuses, companies, customers } = useContext(AppContext);
   const { isLoading, setIsLoading } = useLoading();
+  const { isAccounts } = useAuth();
+  // Accounts is view-only: no status update, collections, docs, edit, assign
+  const readOnlyRole = isAccounts();
   const [rawOrders, setOrders] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
@@ -315,6 +586,7 @@ const OrdersList = () => {
   const [selectedEta, setSelectedEta] = useState("");
   const [selectedCid, setSelectedCid] = useState("");
   const [etaSaving, setEtaSaving] = useState(false);
+  const [updateMenuAnchor, setUpdateMenuAnchor] = useState(null);
 
   const [openCollectionsModal, setOpenCollectionsModal] = useState(false);
   const [collectionsOrder, setCollectionsOrder] = useState(null);
@@ -391,6 +663,7 @@ const OrdersList = () => {
   };
 
   const handleStatusUpdate = (orderId, order) => {
+    if (readOnlyRole) return;
     setSelectedCid("");
     setSelectedOrderForUpdate(orderId);
     setSelectedReceiverForUpdateDetails(null);
@@ -553,6 +826,62 @@ const OrdersList = () => {
       });
     } finally {
       setEtaSaving(false);
+    }
+  };
+
+  const handleUpdateStatusAndEta = async () => {
+    if (selectedItemDelivered) return;
+    if (
+      !selectedOrderForUpdate ||
+      !selectedReceiverForUpdate ||
+      !selectedReceiverForUpdateDetails?.itemRef ||
+      !selectedStatus ||
+      !selectedEta
+    ) {
+      setSnackbar({
+        open: true,
+        message: "Select an item, a status and an ETA first",
+        severity: "warning",
+      });
+      return;
+    }
+    const itemRef = selectedReceiverForUpdateDetails.itemRef;
+    setIsLoading(true);
+    let statusDone = false;
+    try {
+      await api.put(
+        `/api/orders/${selectedOrderForUpdate.id}/receivers/${selectedReceiverForUpdate.id}/items/${itemRef}/status`,
+        {
+          status: selectedStatus,
+          itemRefs: [itemRef],
+          cid: selectedCid || null,
+        },
+      );
+      statusDone = true;
+      await api.put(
+        `/api/orders/${selectedOrderForUpdate.id}/items/${itemRef}/eta`,
+        { eta: selectedEta, cid: selectedCid || null },
+      );
+      setSnackbar({
+        open: true,
+        message: `Status updated to "${selectedStatus}" and ETA updated!`,
+        severity: "success",
+      });
+    } catch (err) {
+      const msg =
+        err.response?.data?.details ||
+        err.response?.data?.message ||
+        "Failed to update";
+      setSnackbar({
+        open: true,
+        message: statusDone ? `Status updated, but ETA failed: ${msg}` : msg,
+        severity: statusDone ? "warning" : "error",
+      });
+      console.error("Error updating status + ETA:", err);
+    } finally {
+      setIsLoading(false);
+      handleCloseStatusDialog();
+      fetchOrders();
     }
   };
 
@@ -2019,7 +2348,7 @@ const OrdersList = () => {
                                   </Tooltip>
                                 </Box>
                                 <Chip
-                                  label={`ETA: ${fmtEtaDMY(c.eta || item.trackingEta) || "N/A"}`}
+                                  label={`${etaLabelFor(c.item_status || item.status)}: ${fmtEtaDMY(c.eta || item.trackingEta) || "N/A"}`}
                                   size="small"
                                   sx={{
                                     height: 18,
@@ -4511,6 +4840,35 @@ const OrdersList = () => {
     selectedReceiverForUpdateDetails?.status ||
     "";
 
+  // Which update actions apply depends on what was actually changed
+  const baseEta = toDateInput(getCurrentEta());
+  const statusChanged =
+    !!selectedStatus && selectedStatus !== currentItemStatus;
+  const etaChanged = !!selectedEta && selectedEta !== baseEta;
+  const canStatus = !needsCid && !selectedItemDelivered && statusChanged;
+  const canBoth = canStatus && etaChanged && !etaInvalid;
+  const canEta =
+    !needsCid &&
+    !!selectedReceiverForUpdateDetails &&
+    etaChanged &&
+    !statusChanged &&
+    !etaInvalid;
+  const updateOptions = [
+    {
+      key: "both",
+      label: "Status + ETA",
+      enabled: canBoth,
+      run: handleUpdateStatusAndEta,
+    },
+    {
+      key: "status",
+      label: "Status",
+      enabled: canStatus,
+      run: handleConfirmStatusUpdate,
+    },
+    { key: "eta", label: "ETA", enabled: canEta, run: handleUpdateEta },
+  ].sort((x, y) => Number(y.enabled) - Number(x.enabled));
+
   if (isLoading) {
     return (
       <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: "#fafafa" }}>
@@ -4875,87 +5233,89 @@ const OrdersList = () => {
           <Typography variant="h4" fontWeight="bold" color="#f58220">
             Orders List
           </Typography>
-          <Stack direction="row" spacing={2}>
-            <Button
-              variant="contained"
-              disabled={numSelected === 0}
-              onClick={() => setOpenAssignModal(true)}
-              startIcon={<AddIcon />}
-              sx={{
-                borderRadius: 2,
-                backgroundColor: "#0d6c6a",
-                color: "#fff",
-                "&:hover": { backgroundColor: "#0d6c6a" },
-              }}
-            >
-              Add Selected to Container ({numSelected})
-            </Button>
-            <Button
-              variant="contained"
-              disabled={numSelected === 0 || loadingContainers}
-              onClick={() => handleOpenDirectAssign(selectedOrders)}
-              startIcon={<AssignmentIcon />}
-              sx={{
-                borderRadius: 2,
-                backgroundColor: "#f58220",
-                color: "#fff",
-                "&:hover": { backgroundColor: "#f58220" },
-              }}
-            >
-              Direct Assign Containers ({numSelected})
-            </Button>
-            <Button
-              variant="outlined"
-              startIcon={<DownloadIcon />}
-              onClick={exportOrders}
-              disabled={isLoading || exporting || total === 0}
-              sx={{
-                borderRadius: 2,
-                borderColor: "#0d6c6a",
-                color: "#0d6c6a",
-                "&:hover": {
-                  borderColor: "#0d6c6a",
+          {!readOnlyRole && (
+            <Stack direction="row" spacing={2}>
+              <Button
+                variant="contained"
+                disabled={numSelected === 0}
+                onClick={() => setOpenAssignModal(true)}
+                startIcon={<AddIcon />}
+                sx={{
+                  borderRadius: 2,
                   backgroundColor: "#0d6c6a",
                   color: "#fff",
-                },
-              }}
-            >
-              {exporting ? (
-                <CircularProgress size={20} color="inherit" />
-              ) : null}
-              Export Orders
-            </Button>
-            <Button
-              variant="outlined"
-              onClick={() => setOpenOrderConfirmEmail(true)}
-              startIcon={<DescriptionIcon />}
-              sx={{
-                borderRadius: 2,
-                borderColor: "#f58220",
-                color: "#f58220",
-                "&:hover": {
-                  borderColor: "#f58220",
+                  "&:hover": { backgroundColor: "#0d6c6a" },
+                }}
+              >
+                Add Selected to Container ({numSelected})
+              </Button>
+              <Button
+                variant="contained"
+                disabled={numSelected === 0 || loadingContainers}
+                onClick={() => handleOpenDirectAssign(selectedOrders)}
+                startIcon={<AssignmentIcon />}
+                sx={{
+                  borderRadius: 2,
                   backgroundColor: "#f58220",
                   color: "#fff",
-                },
-              }}
-            >
-              Booking Confirmation
-            </Button>
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={() => navigate("/orders/add")}
-              sx={{
-                borderRadius: 2,
-                backgroundColor: "#0d6c6a",
-                color: "#fff",
-                "&:hover": { backgroundColor: "#0d6c6a" },
-              }}
-            >
-              New Order
-            </Button>
-          </Stack>
+                  "&:hover": { backgroundColor: "#f58220" },
+                }}
+              >
+                Direct Assign Containers ({numSelected})
+              </Button>
+              <Button
+                variant="outlined"
+                startIcon={<DownloadIcon />}
+                onClick={exportOrders}
+                disabled={isLoading || exporting || total === 0}
+                sx={{
+                  borderRadius: 2,
+                  borderColor: "#0d6c6a",
+                  color: "#0d6c6a",
+                  "&:hover": {
+                    borderColor: "#0d6c6a",
+                    backgroundColor: "#0d6c6a",
+                    color: "#fff",
+                  },
+                }}
+              >
+                {exporting ? (
+                  <CircularProgress size={20} color="inherit" />
+                ) : null}
+                Export Orders
+              </Button>
+              <Button
+                variant="outlined"
+                onClick={() => setOpenOrderConfirmEmail(true)}
+                startIcon={<DescriptionIcon />}
+                sx={{
+                  borderRadius: 2,
+                  borderColor: "#f58220",
+                  color: "#f58220",
+                  "&:hover": {
+                    borderColor: "#f58220",
+                    backgroundColor: "#f58220",
+                    color: "#fff",
+                  },
+                }}
+              >
+                Booking Confirmation
+              </Button>
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={() => navigate("/orders/add")}
+                sx={{
+                  borderRadius: 2,
+                  backgroundColor: "#0d6c6a",
+                  color: "#fff",
+                  "&:hover": { backgroundColor: "#0d6c6a" },
+                }}
+              >
+                New Order
+              </Button>
+            </Stack>
+          )}
         </Stack>
         <Stack direction="row" spacing={2} mb={3} alignItems="center">
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -5158,22 +5518,24 @@ const OrdersList = () => {
               />
             )}
           </Box>
-          <Button
-            variant="outlined"
-            startIcon={<UpdateIcon />}
-            onClick={() => setOpenSync(true)}
-            sx={{
-              height: 40,
-              borderRadius: 2,
-              textTransform: "none",
-              fontWeight: 700,
-              borderColor: "#f58220",
-              color: "#f58220",
-              "&:hover": { borderColor: "#f58220", bgcolor: "#fff4e8" },
-            }}
-          >
-            Sync Tracking IDs
-          </Button>
+          {!readOnlyRole && (
+            <Button
+              variant="outlined"
+              startIcon={<UpdateIcon />}
+              onClick={() => setOpenSync(true)}
+              sx={{
+                height: 40,
+                borderRadius: 2,
+                textTransform: "none",
+                fontWeight: 700,
+                borderColor: "#f58220",
+                color: "#f58220",
+                "&:hover": { borderColor: "#f58220", bgcolor: "#fff4e8" },
+              }}
+            >
+              Sync Tracking IDs
+            </Button>
+          )}
         </Stack>
 
         <TablePagination
@@ -5351,6 +5713,7 @@ const OrdersList = () => {
                   count: leastStatusRemaining,
                   eta: leastStatusEta,
                 } = getLeastStatus(productsSummary, statuses);
+                const collection = getCollectionProgress(order);
 
                 return (
                   <StyledTableRow
@@ -5363,13 +5726,15 @@ const OrdersList = () => {
                       padding="checkbox"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <Checkbox
-                        checked={isItemSelected}
-                        onChange={() => handleClick(order.id)}
-                        inputProps={{
-                          "aria-labelledby": `enhanced-table-checkbox-${order.id}`,
-                        }}
-                      />
+                      {!readOnlyRole && (
+                        <Checkbox
+                          checked={isItemSelected}
+                          onChange={() => handleClick(order.id)}
+                          inputProps={{
+                            "aria-labelledby": `enhanced-table-checkbox-${order.id}`,
+                          }}
+                        />
+                      )}
                     </StyledTableCell>
 
                     <StyledTableCell>
@@ -5526,12 +5891,26 @@ const OrdersList = () => {
                       </Typography>
                     </StyledTableCell>
                     <StyledTableCell sx={{ fontWeight: "bold" }}>
-                      <StatusChip
-                        size="large"
-                        height={24}
-                        status={leastStatusLabel}
-                        eta={fmtEtaDMY(leastStatusEta)}
-                      />
+                      {collection.isPartial ? (
+                        <PartialPulse
+                          status={leastStatusLabel}
+                          progress={collection}
+                        >
+                          <StatusChip
+                            size="large"
+                            height={24}
+                            status={leastStatusLabel}
+                            eta={fmtEtaDMY(leastStatusEta)}
+                          />
+                        </PartialPulse>
+                      ) : (
+                        <StatusChip
+                          size="large"
+                          height={24}
+                          status={leastStatusLabel}
+                          eta={fmtEtaDMY(leastStatusEta)}
+                        />
+                      )}
                       {leastStatusRemaining - 1 > 0 && (
                         <Typography
                           component="span"
@@ -6038,6 +6417,23 @@ const OrdersList = () => {
                   />
                 </Grid>
               </Grid>
+              <Alert
+                severity={canBoth || canStatus || canEta ? "success" : "info"}
+                variant="outlined"
+                sx={{ borderRadius: 2, py: 0.25 }}
+              >
+                {canBoth || (canStatus && etaChanged)
+                  ? `Update will change the status to "${selectedStatus}" and the ETA to ${fmtEtaDMY(selectedEta)}.`
+                  : canStatus
+                    ? `Update will change only the status to "${selectedStatus}". The ETA stays ${fmtEtaDMY(baseEta) || "as is"}.`
+                    : canEta
+                      ? `Update will change only the ETA to ${fmtEtaDMY(selectedEta)}. The status stays "${currentItemStatus || "as is"}".`
+                      : needsCid
+                        ? "Select a container first."
+                        : selectedItemDelivered
+                          ? "This item is delivered, only a notification can be sent."
+                          : "Change the status and/or ETA to enable Update."}
+              </Alert>
             </Stack>
           </DialogContent>
           <DialogActions
@@ -6067,13 +6463,36 @@ const OrdersList = () => {
               Notify
             </Button>
             <Button
-              onClick={handleConfirmStatusUpdate}
-              disabled={isLoading || needsCid || selectedItemDelivered}
+              onClick={(e) => setUpdateMenuAnchor(e.currentTarget)}
+              disabled={
+                isLoading || etaSaving || !updateOptions.some((o) => o.enabled)
+              }
               variant="contained"
+              endIcon={<KeyboardArrowDownIcon />}
               sx={{ bgcolor: "#0d6c6a", "&:hover": { bgcolor: "#0a5250" } }}
             >
-              Update Status
+              Update
             </Button>
+            <Menu
+              anchorEl={updateMenuAnchor}
+              open={!!updateMenuAnchor}
+              onClose={() => setUpdateMenuAnchor(null)}
+              anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+              transformOrigin={{ vertical: "top", horizontal: "right" }}
+            >
+              {updateOptions.map((o) => (
+                <MenuItem
+                  key={o.key}
+                  disabled={!o.enabled}
+                  onClick={() => {
+                    setUpdateMenuAnchor(null);
+                    o.run();
+                  }}
+                >
+                  {o.label}
+                </MenuItem>
+              ))}
+            </Menu>
           </DialogActions>
         </Dialog>
         <Menu
@@ -6082,24 +6501,28 @@ const OrdersList = () => {
           anchorReference="anchorPosition"
           anchorPosition={menuPosition}
         >
-          <MenuItem
-            onClick={() => {
-              handleStatusUpdate(actionMenuOrder);
-              handleCloseActionMenu();
-            }}
-          >
-            <UpdateIcon fontSize="small" sx={{ mr: 1.5 }} />
-            Update Status
-          </MenuItem>
-          <MenuItem
-            onClick={() => {
-              handleDocuments(actionMenuOrder.id);
-              handleCloseActionMenu();
-            }}
-          >
-            <DescriptionIcon fontSize="small" sx={{ mr: 1.5 }} />
-            Documents
-          </MenuItem>
+          {!readOnlyRole && [
+            <MenuItem
+              key="status"
+              onClick={() => {
+                handleStatusUpdate(actionMenuOrder);
+                handleCloseActionMenu();
+              }}
+            >
+              <UpdateIcon fontSize="small" sx={{ mr: 1.5 }} />
+              Update Status
+            </MenuItem>,
+            <MenuItem
+              key="docs"
+              onClick={() => {
+                handleDocuments(actionMenuOrder.id);
+                handleCloseActionMenu();
+              }}
+            >
+              <DescriptionIcon fontSize="small" sx={{ mr: 1.5 }} />
+              Documents
+            </MenuItem>,
+          ]}
           <MenuItem
             onClick={() => {
               handleView(actionMenuOrder.id);
@@ -6109,35 +6532,41 @@ const OrdersList = () => {
             <VisibilityIcon fontSize="small" sx={{ mr: 1.5 }} />
             View Details
           </MenuItem>
-          <MenuItem
-            onClick={() => {
-              handleEdit(actionMenuOrder.id);
-              handleCloseActionMenu();
-            }}
-          >
-            <EditIcon fontSize="small" sx={{ mr: 1.5 }} />
-            Edit
-          </MenuItem>
-          <MenuItem
-            onClick={async () => {
-              const orderToOpen = actionMenuOrder;
-              handleCloseActionMenu();
-              try {
-                const { data } = await api.get(`/api/orders/${orderToOpen.id}`);
-                setCollectionsOrder(data);
-                setOpenCollectionsModal(true);
-              } catch (err) {
-                setSnackbar({
-                  open: true,
-                  message: "Failed to load order for collections",
-                  severity: "error",
-                });
-              }
-            }}
-          >
-            <CargoIcon fontSize="small" sx={{ mr: 1.5 }} />
-            Add Collections
-          </MenuItem>
+          {!readOnlyRole && [
+            <MenuItem
+              key="edit"
+              onClick={() => {
+                handleEdit(actionMenuOrder.id);
+                handleCloseActionMenu();
+              }}
+            >
+              <EditIcon fontSize="small" sx={{ mr: 1.5 }} />
+              Edit
+            </MenuItem>,
+            <MenuItem
+              key="collections"
+              onClick={async () => {
+                const orderToOpen = actionMenuOrder;
+                handleCloseActionMenu();
+                try {
+                  const { data } = await api.get(
+                    `/api/orders/${orderToOpen.id}`,
+                  );
+                  setCollectionsOrder(data);
+                  setOpenCollectionsModal(true);
+                } catch (err) {
+                  setSnackbar({
+                    open: true,
+                    message: "Failed to load order for collections",
+                    severity: "error",
+                  });
+                }
+              }}
+            >
+              <CargoIcon fontSize="small" sx={{ mr: 1.5 }} />
+              Add Collections
+            </MenuItem>,
+          ]}
         </Menu>
       </Paper>
     </>

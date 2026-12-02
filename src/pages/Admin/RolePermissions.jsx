@@ -18,6 +18,11 @@ import {
   Badge,
   Tooltip,
   alpha,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
 } from "@mui/material";
 import {
   ExpandMore as ExpandMoreIcon,
@@ -27,6 +32,7 @@ import {
   CancelOutlined as CancelIcon,
   Save as SaveIcon,
   SupervisorAccount as RoleIcon,
+  Add as AddIcon,
 } from "@mui/icons-material";
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../api";
@@ -37,6 +43,7 @@ const ROLE_COLOR = {
   admin: "warning",
   manager: "error",
   staff: "info",
+  accounts: "secondary",
   viewer: "default",
   user: "default",
 };
@@ -96,6 +103,11 @@ export default function RolePermissions() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+
+  const [roleDialogOpen, setRoleDialogOpen] = useState(false);
+  const [newRoleName, setNewRoleName] = useState("");
+  const [newRoleDesc, setNewRoleDesc] = useState("");
+  const [creatingRole, setCreatingRole] = useState(false);
 
   useEffect(() => {
     const loadInitialData = async () => {
@@ -185,6 +197,46 @@ export default function RolePermissions() {
     }
   };
 
+  const closeRoleDialog = () => {
+    if (creatingRole) return;
+    setRoleDialogOpen(false);
+    setNewRoleName("");
+    setNewRoleDesc("");
+  };
+
+  const handleCreateRole = async (e) => {
+    e.preventDefault();
+    const name = newRoleName.trim();
+    if (name.length < 2) return toast.error("Role name is required");
+    setCreatingRole(true);
+    try {
+      const res = await api.post("/auth/roles", {
+        name,
+        description: newRoleDesc.trim() || undefined,
+      });
+      const created = res.data?.data;
+      if (created) {
+        setRoles((prev) =>
+          [...prev, created].sort((a, b) => a.name.localeCompare(b.name)),
+        );
+        setSelectedRole(created);
+      }
+      toast.success(`Role "${created?.name || name}" created`);
+      setRoleDialogOpen(false);
+      setNewRoleName("");
+      setNewRoleDesc("");
+    } catch (err) {
+      const code = err.response?.data?.error;
+      toast.error(
+        code === "ROLE_EXISTS"
+          ? "A role with this name already exists"
+          : err.response?.data?.message || "Failed to create role",
+      );
+    } finally {
+      setCreatingRole(false);
+    }
+  };
+
   const totalGranted = useMemo(
     () => Object.values(selected).reduce((acc, set) => acc + set.size, 0),
     [selected],
@@ -214,24 +266,41 @@ export default function RolePermissions() {
           </Typography>
         </Box>
 
-        {selectedRole && (
-          <Button
-            variant="contained"
-            startIcon={<SaveIcon />}
-            onClick={handleSave}
-            disabled={saving || loading || !canEdit || !dirty}
-            sx={{
-              borderRadius: 2,
-              px: 2.5,
-              fontWeight: 600,
-              textTransform: "none",
-              boxShadow: "none",
-              "&:hover": { boxShadow: "none" },
-            }}
-          >
-            {saving ? "Saving…" : "Save Changes"}
-          </Button>
-        )}
+        <Stack direction="row" spacing={1.5}>
+          {canEdit && (
+            <Button
+              variant="outlined"
+              startIcon={<AddIcon />}
+              onClick={() => setRoleDialogOpen(true)}
+              sx={{
+                borderRadius: 2,
+                px: 2.5,
+                fontWeight: 600,
+                textTransform: "none",
+              }}
+            >
+              Add Role
+            </Button>
+          )}
+          {selectedRole && (
+            <Button
+              variant="contained"
+              startIcon={<SaveIcon />}
+              onClick={handleSave}
+              disabled={saving || loading || !canEdit || !dirty}
+              sx={{
+                borderRadius: 2,
+                px: 2.5,
+                fontWeight: 600,
+                textTransform: "none",
+                boxShadow: "none",
+                "&:hover": { boxShadow: "none" },
+              }}
+            >
+              {saving ? "Saving…" : "Save Changes"}
+            </Button>
+          )}
+        </Stack>
       </Stack>
 
       <Paper
@@ -484,6 +553,64 @@ export default function RolePermissions() {
           </Paper>
         </>
       )}
+
+      <Dialog
+        open={roleDialogOpen}
+        onClose={closeRoleDialog}
+        maxWidth="xs"
+        fullWidth
+        PaperProps={{ sx: { borderRadius: 3 } }}
+      >
+        <form onSubmit={handleCreateRole}>
+          <DialogTitle sx={{ fontWeight: 700 }}>Add Role</DialogTitle>
+          <DialogContent>
+            <Stack spacing={2} sx={{ mt: 1 }}>
+              <TextField
+                autoFocus
+                required
+                label="Role name"
+                placeholder="e.g. Accounts"
+                value={newRoleName}
+                onChange={(e) => setNewRoleName(e.target.value)}
+                disabled={creatingRole}
+                helperText="Saved in lowercase. Letters, numbers, spaces, - and _ only."
+                fullWidth
+              />
+              <TextField
+                label="Description (optional)"
+                value={newRoleDesc}
+                onChange={(e) => setNewRoleDesc(e.target.value)}
+                disabled={creatingRole}
+                multiline
+                minRows={2}
+                fullWidth
+              />
+            </Stack>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+            <Button
+              onClick={closeRoleDialog}
+              disabled={creatingRole}
+              sx={{ borderRadius: 2, textTransform: "none", fontWeight: 600 }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={creatingRole || newRoleName.trim().length < 2}
+              sx={{
+                borderRadius: 2,
+                textTransform: "none",
+                fontWeight: 600,
+                boxShadow: "none",
+              }}
+            >
+              {creatingRole ? "Creating…" : "Create Role"}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
 
       {!selectedRole && (
         <Paper
