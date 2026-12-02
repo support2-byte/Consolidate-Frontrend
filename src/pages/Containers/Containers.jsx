@@ -1370,10 +1370,10 @@ const ContainerModule = ({
                   variant="outlined"
                   sx={{ bgcolor: "white" }}
                 >
-                  <InputLabel>Derived Status</InputLabel>
+                  <InputLabel>Physical Status</InputLabel>
                   <Select
                     name="derived_status"
-                    label="Derived Status"
+                    label="Physical Status"
                     value={formData.derived_status || ""}
                     onChange={handleFormChange}
                   >

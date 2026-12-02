@@ -208,6 +208,16 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
       return { ok: true, needsApproval: true };
     return st;
   };
+  // "Fully Collected" is stricter: partially paid receivers must be approved first
+  const fullRelease = (receiverId, item) =>
+    itemReleaseState(
+      receiverParts?.[receiverId] || [],
+      (item?.containerDetails || []).map((cd) => cd.consignment_number),
+      {
+        approved: isApproved(receiverId),
+        receiverPaid: isPaid(receiverId),
+      },
+    );
   // can anything be collected for this receiver at all?
   const receiverHasReleasable = (r) =>
     isPartial(r.id) ||
@@ -335,7 +345,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
   const markStates = receivers.map((r) => {
     const open = (r.shippingdetails || []).filter((i) => remainingOf(i) > 0);
     const releasable =
-      open.length > 0 && open.every((i) => itemRelease(r.id, i).ok);
+      open.length > 0 && open.every((i) => fullRelease(r.id, i).ok);
     const statusOk =
       open.length > 0 && open.every((i) => MARK_OK_STATUSES.includes(i.status));
     return {
@@ -355,7 +365,8 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
     if (payments === null) return "Checking payment status…";
     if (remainingQty === 0) return "Everything is already collected";
     if (markEligible.length > 0) return "";
-    if (!markStates.some((m) => m.releasable)) return "Payment is not paid yet";
+    if (!markStates.some((m) => m.releasable))
+      return "Needs full payment or manager approval";
     return "Items must be Ready for Delivery or Shipment Delivered";
   })();
 
@@ -375,7 +386,6 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
       toast.error("Select a receiver for every collection.");
       return;
     }
-    setRemarks("");
     setConfirm({ mode: "create" });
   };
 
@@ -424,7 +434,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
         for (const rid of approvalIds) {
           const { data } = await api.patch(
             `/api/zoho-invoice/order/${order.id}/receiver/${rid}/payment-approval`,
-            { approved: true, remarks: remarks.trim() || undefined },
+            { approved: true },
           );
           setApprovals((prev) => ({ ...prev, [rid]: data.approval }));
         }
@@ -432,7 +442,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
       const ok =
         confirm.mode === "full"
           ? await handleMarkCollected(remarks.trim())
-          : await handleSave(remarks.trim());
+          : await handleSave();
       if (ok) setConfirm(null);
     } catch (err) {
       toast.error(err?.response?.data?.message || "Failed to approve release.");
@@ -488,11 +498,26 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
       );
     if (st === "partially_paid")
       return (
-        <Chip
-          {...base}
-          label={`Partially paid · ${Number(m?.balance || 0).toLocaleString()} due`}
-          sx={{ ...base.sx, bgcolor: "#fff8e1", color: "#b26a00" }}
-        />
+        <Stack alignItems="flex-end" spacing={0.25}>
+          <Chip
+            {...base}
+            label="Partially paid"
+            sx={{ ...base.sx, bgcolor: "#fff8e1", color: "#b26a00" }}
+          />
+          <Typography
+            variant="caption"
+            sx={{ color: "text.secondary", whiteSpace: "nowrap" }}
+          >
+            Total{" "}
+            <strong style={{ color: "#1f2937" }}>
+              AED {Number(m?.total || 0).toLocaleString()}
+            </strong>
+            {" · "}Due{" "}
+            <strong style={{ color: "#c62828" }}>
+              AED {Number(m?.balance || 0).toLocaleString()}
+            </strong>
+          </Typography>
+        </Stack>
       );
     if (st === "unpaid")
       return (
@@ -2045,18 +2070,20 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
             </Alert>
           )}
 
-          <TextField
-            fullWidth
-            multiline
-            minRows={3}
-            size="small"
-            label="Remarks (optional)"
-            placeholder="e.g. Client paid the rest in cash, approved by phone"
-            value={remarks}
-            onChange={(e) => setRemarks(e.target.value)}
-            inputProps={{ maxLength: 500 }}
-            helperText={`${remarks.length}/500 · saved with this record`}
-          />
+          {confirm?.mode === "full" && (
+            <TextField
+              fullWidth
+              multiline
+              minRows={3}
+              size="small"
+              label="Remarks (optional)"
+              placeholder="e.g. Client collected everything in one trip"
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              inputProps={{ maxLength: 500 }}
+              helperText={`${remarks.length}/500 · saved with this record`}
+            />
+          )}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setConfirm(null)} disabled={confirmBusy}>

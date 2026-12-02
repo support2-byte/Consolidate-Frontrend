@@ -762,7 +762,9 @@ export default function Consignments() {
               <StyledTableHeadCell sx={{ width: 160 }}>
                 Consignee
               </StyledTableHeadCell>
-              <StyledTableHeadCell sx={{ width: 110 }}>ETA</StyledTableHeadCell>
+              <StyledTableHeadCell sx={{ width: 110 }}>
+                Arrival Date
+              </StyledTableHeadCell>
               <StyledTableHeadCell sx={{ width: 110 }}>
                 Created
               </StyledTableHeadCell>

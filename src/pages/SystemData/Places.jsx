@@ -1,4 +1,11 @@
-import React, { useEffect, useRef, useReducer, useContext } from "react";
+import React, {
+  useEffect,
+  useRef,
+  useReducer,
+  useContext,
+  useState,
+  useMemo,
+} from "react";
 import {
   Box,
   Typography,
@@ -25,6 +32,7 @@ import {
   IconButton,
   Grid,
   Stack,
+  Switch,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
@@ -52,6 +60,7 @@ const initialState = {
     country: "",
     latitude: "",
     longitude: "",
+    status: true,
   },
 };
 
@@ -74,6 +83,7 @@ const reducer = (state, action) => {
               country: action.payload.country || "",
               latitude: action.payload.latitude || "",
               longitude: action.payload.longitude || "",
+              status: action.payload.status !== false,
             }
           : initialState.formData,
       };
@@ -107,6 +117,40 @@ const Places = () => {
   const { places, fetchPlaces, placesLoading } = useContext(AppContext);
   const [state, dispatch] = useReducer(reducer, initialState);
   const timeoutRef = useRef(null);
+
+  const [countryFilter, setCountryFilter] = useState(null);
+  const [portFilter, setPortFilter] = useState(null);
+
+  const countryOptions = useMemo(
+    () =>
+      [...new Set(places.map((p) => p.country).filter(Boolean))].sort((a, b) =>
+        a.localeCompare(b),
+      ),
+    [places],
+  );
+
+  const portOptions = useMemo(
+    () =>
+      [
+        ...new Set(
+          places
+            .filter((p) => !countryFilter || p.country === countryFilter)
+            .map((p) => p.port)
+            .filter(Boolean),
+        ),
+      ].sort((a, b) => a.localeCompare(b)),
+    [places, countryFilter],
+  );
+
+  const filteredPlaces = useMemo(
+    () =>
+      places.filter(
+        (p) =>
+          (!countryFilter || p.country === countryFilter) &&
+          (!portFilter || p.port === portFilter),
+      ),
+    [places, countryFilter, portFilter],
+  );
 
   const safeInputValue = state.inputValue || "";
 
@@ -191,6 +235,7 @@ const Places = () => {
         country: state.formData.country,
         latitude: parseFloat(state.formData.latitude) || null,
         longitude: parseFloat(state.formData.longitude) || null,
+        status: state.formData.status,
       };
 
       let response;
@@ -240,6 +285,32 @@ const Places = () => {
     } catch (err) {
       console.error("Error deleting place:", err);
       toast.error(err.message || "Failed to delete place.");
+    }
+  };
+
+  const handleToggleStatus = async (place) => {
+    const nextStatus = place.status === false;
+    try {
+      const response = await api.put(`api/options/places/${place.id}`, {
+        name: place.name,
+        port: place.port,
+        is_loading: place.is_loading,
+        is_destination: place.is_destination,
+        country: place.country,
+        latitude: place.latitude,
+        longitude: place.longitude,
+        status: nextStatus,
+      });
+      if (response.status >= 400) {
+        throw new Error(response.data?.error || "Failed to update status");
+      }
+      await fetchPlaces();
+      toast.success(
+        `Place ${nextStatus ? "activated" : "deactivated"} successfully!`,
+      );
+    } catch (err) {
+      console.error("Error updating place status:", err);
+      toast.error(err.message || "Failed to update status.");
     }
   };
 
@@ -309,6 +380,42 @@ const Places = () => {
         </Grid>
       </Grid>
 
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 2 }}>
+        <Autocomplete
+          size="small"
+          sx={{ minWidth: 220 }}
+          options={countryOptions}
+          value={countryFilter}
+          onChange={(_, value) => {
+            setCountryFilter(value);
+            setPortFilter(null);
+          }}
+          renderInput={(params) => (
+            <TextField {...params} label="Filter by Country" />
+          )}
+        />
+        <Autocomplete
+          size="small"
+          sx={{ minWidth: 220 }}
+          options={portOptions}
+          value={portFilter}
+          onChange={(_, value) => setPortFilter(value)}
+          renderInput={(params) => (
+            <TextField {...params} label="Filter by Port" />
+          )}
+        />
+        {(countryFilter || portFilter) && (
+          <Button
+            onClick={() => {
+              setCountryFilter(null);
+              setPortFilter(null);
+            }}
+          >
+            Clear Filters
+          </Button>
+        )}
+      </Stack>
+
       <Paper
         elevation={2}
         sx={{ width: "100%", overflowX: "auto", position: "relative" }}
@@ -331,13 +438,13 @@ const Places = () => {
           <TableHead sx={{ bgcolor: "primary.main" }}>
             <TableRow>
               {[
-                "ID",
                 "Name",
                 "Port",
                 "Type",
                 "Country",
                 "Latitude",
                 "Longitude",
+                "Status",
                 "Actions",
               ].map((head) => (
                 <TableCell
@@ -350,18 +457,27 @@ const Places = () => {
             </TableRow>
           </TableHead>
           <TableBody>
-            {places.length === 0 && !placesLoading ? (
+            {filteredPlaces.length === 0 && !placesLoading ? (
               <TableRow>
-                <TableCell colSpan={7}>{renderEmptyState()}</TableCell>
+                <TableCell colSpan={8}>
+                  {places.length === 0 ? (
+                    renderEmptyState()
+                  ) : (
+                    <Box sx={{ textAlign: "center", py: 4 }}>
+                      <Typography variant="body1" color="textSecondary">
+                        No places match the selected filters.
+                      </Typography>
+                    </Box>
+                  )}
+                </TableCell>
               </TableRow>
             ) : (
-              places.map((place) => (
+              filteredPlaces.map((place) => (
                 <TableRow
                   key={place.id}
                   hover
                   sx={{ "&:last-child td, &:last-child th": { border: 0 } }}
                 >
-                  <TableCell>{place.id}</TableCell>
                   <TableCell>
                     <Typography variant="body2" fontWeight="500">
                       {place.name}
@@ -382,6 +498,21 @@ const Places = () => {
                   <TableCell>{place.country || "N/A"}</TableCell>
                   <TableCell>{place.latitude || "N/A"}</TableCell>
                   <TableCell>{place.longitude || "N/A"}</TableCell>
+                  <TableCell>
+                    <Stack direction="row" alignItems="center" spacing={1}>
+                      <Switch
+                        size="small"
+                        checked={place.status !== false}
+                        onChange={() => handleToggleStatus(place)}
+                      />
+                      <Chip
+                        label={place.status !== false ? "Active" : "Inactive"}
+                        size="small"
+                        color={place.status !== false ? "success" : "default"}
+                        variant="outlined"
+                      />
+                    </Stack>
+                  </TableCell>
                   <TableCell>
                     <Tooltip title="Edit">
                       <IconButton
@@ -590,6 +721,21 @@ const Places = () => {
             </Grid>
             <Grid item size={6}>
               <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={state.formData.status}
+                      onChange={(e) =>
+                        dispatch({
+                          type: "UPDATE_FORM",
+                          payload: { status: e.target.checked },
+                        })
+                      }
+                    />
+                  }
+                  label={state.formData.status ? "Active" : "Inactive"}
+                />
+
                 <FormControlLabel
                   control={
                     <Checkbox
