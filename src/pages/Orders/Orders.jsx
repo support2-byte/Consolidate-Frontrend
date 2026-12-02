@@ -203,8 +203,23 @@ const getCollectionProgress = (order) => {
         (s, cd) => s + (Number(cd.assign_total_box) || 0),
         0,
       );
+      const dates = [
+        ...new Set(
+          (r.collections || [])
+            .filter((c) =>
+              (c.items || []).some(
+                (ci) =>
+                  (ci.orderItemId != null && ci.orderItemId === d.id) ||
+                  (ci.itemRef && ci.itemRef === d.itemRef),
+              ),
+            )
+            .map((c) => c.deliveryDate)
+            .filter(Boolean),
+        ),
+      ].sort();
       return {
         key: d.id ?? d.itemRef,
+        dates,
         receiver: r.receiverName || "",
         category: d.category || "Unknown",
         subcategory: d.subcategory || "",
@@ -351,16 +366,30 @@ const CollectionHover = ({ progress }) => (
                   {it.subcategory ? ` - ${it.subcategory}` : ""}
                 </Typography>
               </Box>
-              <Chip
-                label={it.status || "N/A"}
-                size="small"
-                sx={{
-                  height: 18,
-                  fontSize: "0.6rem",
-                  bgcolor: c.bg,
-                  color: c.text,
-                }}
-              />
+              <Box sx={{ textAlign: "right" }}>
+                <Chip
+                  label={it.status || "N/A"}
+                  size="small"
+                  sx={{
+                    height: 18,
+                    fontSize: "0.6rem",
+                    bgcolor: c.bg,
+                    color: c.text,
+                  }}
+                />
+                {it.dates.map((dt) => (
+                  <Typography
+                    key={dt}
+                    variant="caption"
+                    color="text.secondary"
+                    fontWeight={600}
+                    display="block"
+                    sx={{ lineHeight: 1.4, mt: 0.25 }}
+                  >
+                    {fmtEtaDMY(dt)}
+                  </Typography>
+                ))}
+              </Box>
             </Stack>
             <Box sx={{ my: 0.75 }}>
               <ProgressBar

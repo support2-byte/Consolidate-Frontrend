@@ -2368,6 +2368,18 @@ const OrderModalView = ({
     );
   };
 
+  const byLine = (c) => {
+    const who =
+      c.createdByName && c.createdBy && c.createdByName !== c.createdBy
+        ? `${c.createdByName} (${c.createdBy})`
+        : c.createdByName || c.createdBy;
+    if (!who) return null;
+    const at = c.createdAt ? dayjs(c.createdAt) : null;
+    return at?.isValid()
+      ? `${who} · ${at.format("DD MMM YYYY, hh:mm A")}`
+      : who;
+  };
+
   const renderCollections = () => {
     const receivers = selectedOrder?.receivers || [];
     const hasAny = receivers.some((r) => r.collections?.length > 0);
@@ -2441,6 +2453,12 @@ const OrderModalView = ({
                             ["Phone Number", c.clientReceiverMobile],
                             ["Vehicle Plate No", c.plateNo],
                             ["Remarks", c.remarks],
+                            [
+                              c.collectionMethod === "Marked as Collected"
+                                ? "Marked Collected By"
+                                : "Collection Created By",
+                              byLine(c),
+                            ],
                             [
                               "Delivery Date",
                               c.deliveryDate
