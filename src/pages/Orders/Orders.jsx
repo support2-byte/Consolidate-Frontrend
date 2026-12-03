@@ -41,6 +41,8 @@ import {
   Autocomplete,
   FormControlLabel,
   LinearProgress,
+  Switch,
+  Badge,
 } from "@mui/material";
 import XLSX from "xlsx-js-style";
 import Avatar from "@mui/material/Avatar";
@@ -66,6 +68,7 @@ import RefreshIcon from "@mui/icons-material/Close";
 import UpdateIcon from "@mui/icons-material/Update";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import SearchIcon from "@mui/icons-material/Search";
+import FilterListIcon from "@mui/icons-material/FilterList";
 import { useNavigate } from "react-router-dom";
 import OrderModalView from "../../components/orders/OrderModalView";
 import AssignModal from "./AssignContainer";
@@ -427,42 +430,158 @@ const CollectionHover = ({ progress }) => (
   </Card>
 );
 
-const PartialPulse = ({ status, progress, children }) => {
+const PartialPulse = ({ status, children }) => {
   const colors = getStatusColors(status);
   const ring = STATUS_COLORS[status] ? colors.text : colors.bg;
   return (
-    <Tooltip
-      title={<CollectionHover progress={progress} />}
-      placement="left"
-      slotProps={{
-        tooltip: {
-          sx: {
-            bgcolor: "transparent",
-            p: 0,
-            maxWidth: "none",
-            boxShadow: "none",
-          },
-        },
+    <Box
+      component="span"
+      sx={{
+        display: "inline-block",
+        borderRadius: "16px",
+        ml: 2,
+        cursor: "help",
+        "--pulse-a": `${ring}aa`,
+        "--pulse-b": `${ring}00`,
+        animation: `${statusPulse} 1.6s ease-out infinite`,
+        "& > .MuiChip-root": { marginLeft: 0 },
       }}
     >
-      <Box
-        component="span"
-        sx={{
-          display: "inline-block",
-          borderRadius: "16px",
-          ml: 2,
-          cursor: "help",
-          "--pulse-a": `${ring}aa`,
-          "--pulse-b": `${ring}00`,
-          animation: `${statusPulse} 1.6s ease-out infinite`,
-          "& > .MuiChip-root": { marginLeft: 0 },
-        }}
-      >
-        {children}
-      </Box>
-    </Tooltip>
+      {children}
+    </Box>
   );
 };
+
+// Items (status + date) on top, collection progress below for partial orders
+const ItemsStatusHover = ({ items }) => (
+  <Card
+    variant="outlined"
+    sx={{
+      p: 2,
+      borderRadius: 2,
+      borderColor: "divider",
+      bgcolor: "#fafafa",
+      width: 420,
+      boxShadow: 6,
+      color: "text.primary",
+    }}
+  >
+    <Typography
+      variant="subtitle2"
+      sx={{
+        fontWeight: "bold",
+        color: "#f58220",
+        pb: 1,
+        mb: 1.5,
+        borderBottom: "1px solid",
+        borderColor: "divider",
+      }}
+    >
+      Items ({items.length})
+    </Typography>
+    <Stack spacing={1} sx={{ maxHeight: 260, overflow: "auto" }}>
+      {items.map((it, i) => {
+        const lines = it.containerLines.length
+          ? it.containerLines
+          : [
+              {
+                key: "x",
+                no: null,
+                status: it.shippingDetailStatus,
+                eta: it.eta,
+              },
+            ];
+        return (
+          <Box
+            key={it.key ?? i}
+            sx={{
+              p: 1.25,
+              borderRadius: 1.5,
+              border: "1px solid",
+              borderColor: "grey.200",
+              bgcolor: "#fff",
+            }}
+          >
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              noWrap
+              display="block"
+            >
+              {it.receiver}
+            </Typography>
+            <Typography variant="body2" fontWeight="bold" sx={{ mb: 0.5 }}>
+              {it.category}
+              {it.subcategory ? ` - ${it.subcategory}` : ""}
+            </Typography>
+            {lines.map((ln) => {
+              const c = getStatusColors(ln.status);
+              return (
+                <Stack
+                  key={ln.key}
+                  direction="row"
+                  alignItems="center"
+                  justifyContent="space-between"
+                  spacing={1}
+                  sx={{ mt: 0.25 }}
+                >
+                  <Stack direction="row" alignItems="center" spacing={0.75}>
+                    <Chip
+                      label={ln.status || "N/A"}
+                      size="small"
+                      sx={{
+                        height: 18,
+                        fontSize: "0.6rem",
+                        bgcolor: c.bg,
+                        color: c.text,
+                      }}
+                    />
+                    {ln.no && (
+                      <Typography variant="caption" color="text.secondary">
+                        {ln.no}
+                      </Typography>
+                    )}
+                  </Stack>
+                  {ln.eta && fmtEtaDMY(ln.eta) && (
+                    <Typography variant="caption" fontWeight={700}>
+                      {etaLabelFor(ln.status)}: {fmtEtaDMY(ln.eta)}
+                    </Typography>
+                  )}
+                </Stack>
+              );
+            })}
+          </Box>
+        );
+      })}
+    </Stack>
+  </Card>
+);
+
+const StatusHover = ({ items, progress, children }) => (
+  <Tooltip
+    placement="left"
+    title={
+      <Stack spacing={1}>
+        <ItemsStatusHover items={items} />
+        {progress && <CollectionHover progress={progress} />}
+      </Stack>
+    }
+    slotProps={{
+      tooltip: {
+        sx: {
+          bgcolor: "transparent",
+          p: 0,
+          maxWidth: "none",
+          boxShadow: "none",
+        },
+      },
+    }}
+  >
+    <Box component="span" sx={{ display: "inline-block", cursor: "help" }}>
+      {children}
+    </Box>
+  </Tooltip>
+);
 
 const StatusChip = ({ status, height, size, eta }) => {
   const colors = getStatusColors(status);
@@ -588,6 +707,7 @@ const OrdersList = () => {
     status: "",
     partial: false,
     noTracking: false,
+    multipleContainers: false,
     search: new URLSearchParams(window.location.search).get("search") || "",
   });
   const [snackbar, setSnackbar] = useState({
@@ -602,8 +722,22 @@ const OrdersList = () => {
   const [modalLoading, setModalLoading] = useState(false);
   const [modalError, setModalError] = useState(null);
   const [exporting, setExporting] = useState(false);
+  const [exportMenuAnchor, setExportMenuAnchor] = useState(null);
+  // true when the table currently shows a filtered/searched result
+  const [hasActiveFilter, setHasActiveFilter] = useState(false);
   const [tempOrderId, setTempOrderId] = useState(null);
   const [selectedOrders, setSelectedOrders] = useState([]);
+  // Header "select all" = every order matching the current filters (all pages)
+  const [selectAllFiltered, setSelectAllFiltered] = useState(false);
+  const selectAllFilteredRef = useRef(false);
+  // Filters used by the last table load, so an export matches what is on screen
+  const lastQueryRef = useRef({
+    status: "",
+    search: "",
+    partial: false,
+    noTracking: false,
+    multipleContainers: false,
+  });
   const [openAssignModal, setOpenAssignModal] = useState(false);
   const [containers, setContainers] = useState([]);
   const [selectedContainer, setSelectedContainer] = useState("");
@@ -991,14 +1125,46 @@ const OrdersList = () => {
         params.noTracking = "true";
       }
 
+      if (filters.multipleContainers) {
+        params.multipleContainers = "true";
+      }
+
       if (filters.search?.trim()) {
         params.search = filters.search.trim();
       }
 
       const response = await api.get("/api/orders", { params });
 
+      const nextQuery = {
+        status: params.status || "",
+        search: params.search || "",
+        partial: !!params.partial,
+        noTracking: !!params.noTracking,
+        multipleContainers: !!params.multipleContainers,
+      };
+      const filtersChanged =
+        JSON.stringify(nextQuery) !== JSON.stringify(lastQueryRef.current);
+      lastQueryRef.current = nextQuery;
+      setHasActiveFilter(
+        !!(
+          nextQuery.status ||
+          nextQuery.search ||
+          nextQuery.partial ||
+          nextQuery.noTracking ||
+          nextQuery.multipleContainers
+        ),
+      );
+
       const ordersData =
         response.data.data || response.data.orders || response.data || [];
+      if (filtersChanged) {
+        // Filters changed: the old selection no longer applies
+        selectAllFilteredRef.current = false;
+        setSelectAllFiltered(false);
+        setSelectedOrders([]);
+      } else if (selectAllFilteredRef.current) {
+        setSelectedOrders(ordersData.map((o) => o.id));
+      }
       const totalCount =
         response.data.pagination.total ||
         response.data.pagination.count ||
@@ -1027,6 +1193,7 @@ const OrdersList = () => {
         search: filters.search?.trim() || "",
         partial: filters.partial ? "true" : "",
         noTracking: filters.noTracking ? "true" : "",
+        multipleContainers: filters.multipleContainers ? "true" : "",
         page: page + 1,
         limit: rowsPerPage,
         includeContainer: true,
@@ -1042,7 +1209,68 @@ const OrdersList = () => {
 
   useEffect(() => {
     fetchOrders();
-  }, [page, rowsPerPage, filters.status, filters.partial, filters.noTracking]);
+  }, [
+    page,
+    rowsPerPage,
+    filters.status,
+    filters.partial,
+    filters.noTracking,
+    filters.multipleContainers,
+  ]);
+
+  const [openFilterModal, setOpenFilterModal] = useState(false);
+  const [filterDraft, setFilterDraft] = useState({
+    partial: false,
+    noTracking: false,
+    multipleContainers: false,
+  });
+  const FILTER_OPTIONS = [
+    {
+      key: "partial",
+      label: "Partially Collected",
+      hint: "Some packages collected, some still left",
+      color: "#f58220",
+      bg: "#fff4e8",
+    },
+    {
+      key: "noTracking",
+      label: "No Tracking ID",
+      hint: "Orders that have no tracking ID yet",
+      color: "#0d6c6a",
+      bg: "#e8f5f4",
+    },
+    {
+      key: "multipleContainers",
+      label: "Multiple Containers",
+      hint: "Orders loaded in more than one container",
+      color: "#0277bd",
+      bg: "#e1f5fe",
+    },
+  ];
+  const activeFilterCount = FILTER_OPTIONS.filter((f) => filters[f.key]).length;
+  const openFilters = () => {
+    setFilterDraft({
+      partial: !!filters.partial,
+      noTracking: !!filters.noTracking,
+      multipleContainers: !!filters.multipleContainers,
+    });
+    setOpenFilterModal(true);
+  };
+  const applyFilters = () => {
+    setFilters((prev) => ({ ...prev, ...filterDraft }));
+    setPage(0);
+    setOpenFilterModal(false);
+  };
+  const resetFilters = () => {
+    setFilters((prev) => ({
+      ...prev,
+      partial: false,
+      noTracking: false,
+      multipleContainers: false,
+    }));
+    setPage(0);
+    setOpenFilterModal(false);
+  };
 
   const [openSync, setOpenSync] = useState(false);
   const [syncFileName, setSyncFileName] = useState("");
@@ -1197,6 +1425,7 @@ const OrdersList = () => {
       status: "",
       partial: false,
       noTracking: false,
+      multipleContainers: false,
       search: "",
     });
 
@@ -1416,6 +1645,11 @@ const OrdersList = () => {
     }
   };
   const handleClick = (id) => {
+    // Unticking a single row means it is no longer "everything"
+    if (selectAllFilteredRef.current) {
+      selectAllFilteredRef.current = false;
+      setSelectAllFiltered(false);
+    }
     const selectedIndex = selectedOrders.indexOf(id);
     let newSelected = [...selectedOrders];
     if (selectedIndex === -1) {
@@ -1427,10 +1661,13 @@ const OrdersList = () => {
   };
   const handleSelectAllClick = (event) => {
     if (event.target.checked) {
-      const newSelected = orders.map((n) => n.id);
-      setSelectedOrders(newSelected);
+      selectAllFilteredRef.current = true;
+      setSelectAllFiltered(true);
+      setSelectedOrders(orders.map((n) => n.id));
       return;
     }
+    selectAllFilteredRef.current = false;
+    setSelectAllFiltered(false);
     setSelectedOrders([]);
   };
   const isSelected = (id) => selectedOrders.indexOf(id) !== -1;
@@ -1582,7 +1819,14 @@ const OrdersList = () => {
     );
   };
 
-  const exportOrders = async () => {
+  // Exports are never split by pagination:
+  //   "selected" -> only the rows ticked in the table
+  //   "filtered" -> every order matching the active filters (all of them,
+  //                 e.g. 50 results = 50 rows, not just the visible page)
+  //   "all"      -> every order from the first to the latest (no filters)
+  // One API call returns all the data.
+  const exportOrders = async (mode = "filtered") => {
+    setExportMenuAnchor(null);
     if (total === 0) {
       setSnackbar({
         open: true,
@@ -1593,28 +1837,13 @@ const OrdersList = () => {
     }
     setExporting(true);
     try {
-      const listed = [];
-      let currentPage = 1;
-      const pageSize = 100;
-      let hasMore = true;
-      while (hasMore) {
-        const response = await api.get("/api/orders", {
-          params: {
-            page: currentPage,
-            limit: pageSize,
-            status: filters.status?.trim() || "",
-            search: filters.search?.trim() || "",
-            partial: filters.partial ? "true" : "",
-            noTracking: filters.noTracking ? "true" : "",
-          },
-        });
-        const pageOrders = response.data.data || [];
-        listed.push(...pageOrders);
-        if (pageOrders.length < pageSize) hasMore = false;
-        else currentPage++;
-      }
+      const payload =
+        mode === "all" ? { filters: {} } : { filters: lastQueryRef.current };
+      if (mode === "selected") payload.ids = [...selectedOrders];
 
-      if (listed.length === 0) {
+      const { data } = await api.post("/api/orders/export", payload);
+
+      if (!data?.total) {
         setSnackbar({
           open: true,
           message: "No orders found to export",
@@ -1623,222 +1852,19 @@ const OrdersList = () => {
         return;
       }
 
-      listed.sort(
-        (a, b) =>
-          new Date(a.created_at) - new Date(b.created_at) || a.id - b.id,
-      );
-
-      const loaded = [];
-      let failed = 0;
-      let partial = 0;
-      const batchSize = 5;
-      for (let i = 0; i < listed.length; i += batchSize) {
-        const chunk = listed.slice(i, i + batchSize);
-        const results = await Promise.all(
-          chunk.map(async (o) => {
-            const [detailRes, pdfRes] = await Promise.allSettled([
-              api.get(`/api/orders/${o.id}`),
-              api.get(`/api/orders/pdf-data/${o.id}`),
-            ]);
-            const detail =
-              detailRes.status === "fulfilled" ? detailRes.value.data : null;
-            const pdf =
-              pdfRes.status === "fulfilled" ? pdfRes.value.data : null;
-            if (!detail && !pdf) {
-              console.error(`Export: failed to load order ${o.id}`);
-              return null;
-            }
-            if (!detail || !pdf) partial++;
-            return { detail, pdf };
-          }),
-        );
-        results.forEach((r) => (r ? loaded.push(r) : failed++));
-      }
-
-      const ordersRows = [];
-      const itemsRows = [];
-      const assignmentRows = [];
-
       const fmtDateTime = (d) => (d ? new Date(d).toLocaleString("en-GB") : "");
-      const num = (v) => Number(v) || 0;
-      const pick = (...vals) =>
-        vals.find((v) => v !== null && v !== undefined && v !== "") ?? "";
-
-      loaded.forEach(({ detail, pdf }) => {
-        const d = detail || {};
-        const p = pdf || {};
-        const sender = p.sender || {};
-
-        const consignments =
-          p.consignments || (p.consignment ? [p.consignment] : []);
-        const findConsignment = (containerNo) =>
-          consignments.find((c) =>
-            (c.containers || []).includes(containerNo),
-          ) || (consignments.length === 1 ? consignments[0] : null);
-
-        const detailRecs = d.receivers || [];
-        const pdfRecs = p.receivers || [];
-        const recIds = [
-          ...new Set([...detailRecs, ...pdfRecs].map((r) => r.id)),
-        ];
-
-        const orderConsignments = new Set();
-        let orderItemsCount = 0;
-        let orderQty = 0;
-        let orderWeight = 0;
-
-        recIds.forEach((recId) => {
-          const dRec = detailRecs.find((r) => r.id === recId) || {};
-          const pRec = pdfRecs.find((r) => r.id === recId) || {};
-
-          const dItems = dRec.shippingDetails || dRec.shippingdetails || [];
-          const pItems = pRec.shippingdetails || [];
-          const itemIds = [
-            ...new Set([...dItems, ...pItems].map((it) => it.id)),
-          ];
-
-          const recName = pick(pRec.receiverName, dRec.receiver_name);
-
-          itemIds.forEach((itemId) => {
-            const dItem = dItems.find((it) => it.id === itemId) || {};
-            const pItem = pItems.find((it) => it.id === itemId) || {};
-
-            const qty = num(pick(dItem.totalNumber, pItem.totalNumber));
-            const weight = num(
-              pick(dItem.totalWeight, dItem.weight, pItem.weight),
-            );
-            const category = pick(dItem.category, pItem.category);
-            const subcategory = pick(dItem.subcategory, pItem.subcategory);
-            const itemRef = pick(dItem.itemRef, pItem.itemRef);
-
-            orderItemsCount += 1;
-            orderQty += qty;
-            orderWeight += weight;
-
-            const dContainers = dItem.containerDetails || [];
-            const assignments = pItem.containerAssignments?.length
-              ? pItem.containerAssignments
-              : dContainers.map((cd) => ({
-                  container_number: cd.container?.container_number || "",
-                  assigned_qty: cd.assign_total_box,
-                  assigned_weight_kg: cd.assign_weight,
-                  status: cd.status,
-                  created_at: null,
-                }));
-
-            const itemConsignments = new Set();
-
-            assignments.forEach((a) => {
-              const containerNo = a.container_number || "";
-              const cons = findConsignment(containerNo);
-              const consNo = pick(
-                cons?.consignment_number,
-                dContainers.find(
-                  (cd) => cd.container?.container_number === containerNo,
-                )?.consignment_number,
-              );
-              if (consNo) {
-                itemConsignments.add(consNo);
-                orderConsignments.add(consNo);
-              }
-
-              assignmentRows.push({
-                "Order ID": d.id ?? p.id,
-                "Booking Ref": pick(d.booking_ref, p.booking_ref),
-                "Form No": pick(d.rgl_booking_number, p.rgl_booking_number),
-                "Receiver ID": recId,
-                "Receiver Name": recName,
-                "Item ID": itemId,
-                "Item Ref": itemRef,
-                Category: category,
-                Subcategory: subcategory,
-                "Container No": containerNo,
-                "Container Status": a.status || "",
-                "Assigned Qty": num(a.assigned_qty),
-                "Assigned Weight (kg)": num(a.assigned_weight_kg),
-                "Assigned At": fmtDateTime(a.created_at),
-                "Consignment No": consNo,
-                Vessel: cons?.vessel || "",
-                Voyage: cons?.voyage || "",
-                "Shipping Line": cons?.shipping_line_name || "",
-                "Seal No": cons?.seal_no || "",
-                "Customs CRN": cons?.customs_crn || "",
-                "Consignment Gross Weight": cons?.gross_weight ?? "",
-              });
-            });
-
-            itemsRows.push({
-              "Order ID": d.id ?? p.id,
-              "Booking Ref": pick(d.booking_ref, p.booking_ref),
-              "Form No": pick(d.rgl_booking_number, p.rgl_booking_number),
-              "Receiver ID": recId,
-              "Receiver Name": recName,
-              "Receiver Contact": pick(
-                pRec.receiverContact,
-                dRec.receiver_contact,
-              ),
-              "Receiver Email": pick(pRec.receiverEmail, dRec.receiver_email),
-              "Receiver Address": pick(
-                pRec.receiverAddress,
-                dRec.receiver_address,
-              ),
-              "Receiver Status": dRec.status || "",
-              "Item ID": itemId,
-              "Item Ref": itemRef,
-              Category: category,
-              Subcategory: subcategory,
-              Type: dItem.type || "",
-              "Total Qty": qty,
-              "Weight (kg)": num(pick(dItem.weight, pItem.weight)),
-              "Total Weight (kg)": weight,
-              "Item Status": pick(dItem.status, pItem.status),
-              ETA: pick(dItem.eta, pItem.trackingEta),
-              ETD: dItem.etd || "",
-              "Shipping Line": dItem.shippingLine || "",
-              "Delivered Qty": num(dItem.deliveredQty),
-              "Remaining Qty": num(dItem.remainingQty),
-              "Unassigned Qty": num(dItem.remainingItems),
-              "Containers Count": assignments.length,
-              Consignments: [...itemConsignments].join(", "),
-            });
-          });
-        });
-
-        ordersRows.push({
-          "Order ID": d.id ?? p.id,
-          "Booking Ref": pick(d.booking_ref, p.booking_ref),
-          "Form No": pick(d.rgl_booking_number, p.rgl_booking_number),
-          Status: pick(d.overall_status, d.status, p.status),
-          "Created At": fmtDateTime(pick(d.created_at, p.created_at)),
-          "Created By": d.created_by || "",
-          "Place of Loading": getPlaceName(
-            pick(d.place_of_loading, p.place_of_loading),
-          ),
-          "Place of Delivery": getPlaceName(
-            pick(d.place_of_delivery, p.place_of_delivery),
-          ),
-          "Final Destination": getPlaceName(
-            pick(d.final_destination, p.final_destination),
-          ),
-          "Sender Name": pick(sender.name, d.sender_name),
-          "Sender Type": d.sender_type || "",
-          "Sender Contact": pick(sender.contact, d.sender_contact),
-          "Sender Email": pick(sender.email, d.sender_email),
-          "Sender Address": pick(sender.address, d.sender_address),
-          "Sender Ref": pick(sender.ref, d.sender_ref),
-          "Sender KYC Approved": sender.kycApproved ? "Yes" : "No",
-          "Transport Type": pick(d.transport_type, p.transport_type),
-          "Truck No": pick(d.truck_number, p.truck_number),
-          "Driver Name": pick(d.driver_name, p.dropoff_name),
-          "Driver Contact": pick(d.driver_contact, p.drop_off_mobile),
-          ETA: d.eta || "",
-          "Consignment No(s)": [...orderConsignments].join(", "),
-          Receivers: recIds.length,
-          "Total Items": orderItemsCount,
-          "Total Qty": orderQty,
-          "Total Weight (kg)": orderWeight,
-        });
-      });
+      const ordersRows = (data.orders || []).map((r) => ({
+        ...r,
+        "Created At": fmtDateTime(r["Created At"]),
+        "Place of Loading": getPlaceName(r["Place of Loading"]),
+        "Place of Delivery": getPlaceName(r["Place of Delivery"]),
+        "Final Destination": getPlaceName(r["Final Destination"]),
+      }));
+      const itemsRows = data.items || [];
+      const assignmentRows = (data.assignments || []).map((r) => ({
+        ...r,
+        "Assigned At": fmtDateTime(r["Assigned At"]),
+      }));
 
       const TITLE = "Royal Gulf Shipping and Logistics (Consolidate)";
       const titleStyle = {
@@ -1902,22 +1928,20 @@ const OrdersList = () => {
         `orders-${new Date().toISOString().split("T")[0]}.xlsx`,
       );
 
-      const notes = [];
-      if (failed > 0) notes.push(`${failed} failed to load`);
-      if (partial > 0) notes.push(`${partial} had incomplete data`);
       setSnackbar({
         open: true,
-        message: notes.length
-          ? `Exported ${loaded.length} orders (${notes.join(", ")})`
-          : `Successfully exported ${loaded.length} orders`,
-        severity: notes.length ? "warning" : "success",
+        message: `Successfully exported ${data.total} orders`,
+        severity: "success",
       });
     } catch (err) {
       console.error("Error exporting orders:", err);
       setSnackbar({
         open: true,
         message:
-          err.response?.data?.error || err.message || "Failed to export orders",
+          err.response?.data?.message ||
+          err.response?.data?.error ||
+          err.message ||
+          "Failed to export orders",
         severity: "error",
       });
     } finally {
@@ -5321,7 +5345,8 @@ const OrdersList = () => {
               <Button
                 variant="outlined"
                 startIcon={<DownloadIcon />}
-                onClick={exportOrders}
+                onClick={(e) => setExportMenuAnchor(e.currentTarget)}
+                endIcon={<KeyboardArrowDownIcon />}
                 disabled={isLoading || exporting || total === 0}
                 sx={{
                   borderRadius: 2,
@@ -5339,6 +5364,28 @@ const OrdersList = () => {
                 ) : null}
                 Export Orders
               </Button>
+              <Menu
+                anchorEl={exportMenuAnchor}
+                open={Boolean(exportMenuAnchor)}
+                onClose={() => setExportMenuAnchor(null)}
+              >
+                {numSelected > 0 && !selectAllFiltered && (
+                  <MenuItem onClick={() => exportOrders("selected")}>
+                    Export selected orders ({numSelected})
+                  </MenuItem>
+                )}
+                {hasActiveFilter && (
+                  <MenuItem onClick={() => exportOrders("filtered")}>
+                    Export filtered orders ({total})
+                  </MenuItem>
+                )}
+                <MenuItem
+                  disabled={hasActiveFilter}
+                  onClick={() => exportOrders("all")}
+                >
+                  Export ALL orders (from start to today)
+                </MenuItem>
+              </Menu>
               <Button
                 variant="outlined"
                 onClick={() => setOpenOrderConfirmEmail(true)}
@@ -5445,134 +5492,29 @@ const OrdersList = () => {
               ))}
             </Select>
           </FormControl>
-          <Box
-            onClick={() => {
-              setFilters((prev) => ({ ...prev, partial: !prev.partial }));
-              setPage(0);
-            }}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 0.5,
-              pl: 0.5,
-              pr: 1.5,
-              height: 40,
-              borderRadius: 2,
-              cursor: "pointer",
-              userSelect: "none",
-              border: "1.5px solid",
-              borderColor: filters.partial ? "#f58220" : "#d0d5dd",
-              bgcolor: filters.partial ? "#fff4e8" : "#fff",
-              transition: "all 0.2s ease",
-              "&:hover": {
-                borderColor: "#f58220",
-                bgcolor: "#fff9f2",
-              },
-            }}
+          <Badge
+            badgeContent={activeFilterCount}
+            color="warning"
+            invisible={!activeFilterCount}
           >
-            <Checkbox
-              size="small"
-              checked={filters.partial}
-              disableRipple
-              onClick={(e) => e.stopPropagation()}
-              onChange={(e) => {
-                setFilters((prev) => ({ ...prev, partial: e.target.checked }));
-                setPage(0);
-              }}
+            <Button
+              variant="outlined"
+              startIcon={<FilterListIcon />}
+              onClick={openFilters}
               sx={{
-                p: 0.75,
-                color: "#f58220",
-                "&.Mui-checked": { color: "#f58220" },
-              }}
-            />
-            <Typography
-              variant="body2"
-              sx={{
+                height: 40,
+                borderRadius: 2,
+                textTransform: "none",
                 fontWeight: 700,
-                color: filters.partial ? "#d96f10" : "text.primary",
+                borderColor: activeFilterCount ? "#0d6c6a" : "#d0d5dd",
+                color: activeFilterCount ? "#0d6c6a" : "text.primary",
+                bgcolor: activeFilterCount ? "#e8f5f4" : "#fff",
+                "&:hover": { borderColor: "#0d6c6a", bgcolor: "#f3faf9" },
               }}
             >
-              Partially Collected
-            </Typography>
-            {filters.partial && (
-              <Chip
-                size="small"
-                label={total}
-                sx={{
-                  height: 20,
-                  ml: 0.5,
-                  fontSize: "0.68rem",
-                  fontWeight: 800,
-                  bgcolor: "#f58220",
-                  color: "#fff",
-                }}
-              />
-            )}
-          </Box>
-          <Box
-            onClick={() => {
-              setFilters((prev) => ({ ...prev, noTracking: !prev.noTracking }));
-              setPage(0);
-            }}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 0.5,
-              pl: 0.5,
-              pr: 1.5,
-              height: 40,
-              borderRadius: 2,
-              cursor: "pointer",
-              userSelect: "none",
-              border: "1.5px solid",
-              borderColor: filters.noTracking ? "#0d6c6a" : "#d0d5dd",
-              bgcolor: filters.noTracking ? "#e8f5f4" : "#fff",
-              transition: "all 0.2s ease",
-              "&:hover": { borderColor: "#0d6c6a", bgcolor: "#f3faf9" },
-            }}
-          >
-            <Checkbox
-              size="small"
-              checked={filters.noTracking}
-              disableRipple
-              onClick={(e) => e.stopPropagation()}
-              onChange={(e) => {
-                setFilters((prev) => ({
-                  ...prev,
-                  noTracking: e.target.checked,
-                }));
-                setPage(0);
-              }}
-              sx={{
-                p: 0.75,
-                color: "#0d6c6a",
-                "&.Mui-checked": { color: "#0d6c6a" },
-              }}
-            />
-            <Typography
-              variant="body2"
-              sx={{
-                fontWeight: 700,
-                color: filters.noTracking ? "#0a5250" : "text.primary",
-              }}
-            >
-              No Tracking ID
-            </Typography>
-            {filters.noTracking && (
-              <Chip
-                size="small"
-                label={total}
-                sx={{
-                  height: 20,
-                  ml: 0.5,
-                  fontSize: "0.68rem",
-                  fontWeight: 800,
-                  bgcolor: "#0d6c6a",
-                  color: "#fff",
-                }}
-              />
-            )}
-          </Box>
+              Filters
+            </Button>
+          </Badge>
           {!readOnlyRole && (
             <Button
               variant="outlined"
@@ -5658,7 +5600,23 @@ const OrdersList = () => {
                 <StyledTableHeadCell
                   padding="checkbox"
                   sx={{ bgcolor: "#0d6c6a", color: "#fff" }}
-                ></StyledTableHeadCell>
+                >
+                  <Tooltip title="Select all orders matching the current filters (all pages)">
+                    <Checkbox
+                      checked={selectAllFiltered}
+                      indeterminate={!selectAllFiltered && numSelected > 0}
+                      onChange={handleSelectAllClick}
+                      disabled={rowCount === 0}
+                      inputProps={{ "aria-label": "select all orders" }}
+                      sx={{
+                        color: "#fff",
+                        "&.Mui-checked, &.MuiCheckbox-indeterminate": {
+                          color: "#fff",
+                        },
+                      }}
+                    />
+                  </Tooltip>
+                </StyledTableHeadCell>
                 {[
                   <StyledTableHeadCell
                     sx={{ bgcolor: "#0d6c6a", color: "#fff" }}
@@ -5736,6 +5694,17 @@ const OrdersList = () => {
                       shippingDetailStatus: detail.status || "",
                       isDelayed: !!detail.isDelayed,
                       eta: detail.trackingEta || receiver.eta || null,
+                      key: detail.id ?? detail.itemRef,
+                      receiver: receiver.receiver_name || "",
+                      containerLines:
+                        (detail.containerDetails || []).length > 1
+                          ? detail.containerDetails.map((cd, i) => ({
+                              key: `${cd.container?.cid ?? i}`,
+                              no: cd.container?.container_number || null,
+                              status: cd.item_status || detail.status || "",
+                              eta: cd.eta || detail.trackingEta || null,
+                            }))
+                          : [],
                     };
                   }),
                 );
@@ -5762,13 +5731,24 @@ const OrdersList = () => {
                     ),
                   ),
                 );
-                const containerCount = containerNos.size;
+                const containerCount = Math.max(
+                  containerNos.size,
+                  Number(order.container_count) || 0,
+                );
                 const {
                   label: leastStatusLabel,
                   count: leastStatusRemaining,
                   eta: leastStatusEta,
                 } = getLeastStatus(productsSummary, statuses);
                 const collection = getCollectionProgress(order);
+                const statusChip = (
+                  <StatusChip
+                    size="large"
+                    height={24}
+                    status={leastStatusLabel}
+                    eta={fmtEtaDMY(leastStatusEta)}
+                  />
+                );
 
                 return (
                   <StyledTableRow
@@ -5899,19 +5879,6 @@ const OrdersList = () => {
                             )}
                           </Typography>
                         </StyledTooltip>
-                        {containerCount > 1 && (
-                          <Chip
-                            size="small"
-                            label={`${containerCount} container${containerCount > 1 ? "s" : ""}`}
-                            sx={{
-                              height: 20,
-                              fontSize: "0.65rem",
-                              fontWeight: 700,
-                              bgcolor: "#e8f5f4",
-                              color: "#0a5250",
-                            }}
-                          />
-                        )}
                       </Box>
                     </TableCell>
                     <StyledTableCell>
@@ -5946,34 +5913,35 @@ const OrdersList = () => {
                       </Typography>
                     </StyledTableCell>
                     <StyledTableCell sx={{ fontWeight: "bold" }}>
-                      {collection.isPartial ? (
-                        <PartialPulse
-                          status={leastStatusLabel}
-                          progress={collection}
-                        >
-                          <StatusChip
-                            size="large"
-                            height={24}
-                            status={leastStatusLabel}
-                            eta={fmtEtaDMY(leastStatusEta)}
-                          />
-                        </PartialPulse>
-                      ) : (
-                        <StatusChip
-                          size="large"
-                          height={24}
-                          status={leastStatusLabel}
-                          eta={fmtEtaDMY(leastStatusEta)}
+                      <StatusHover
+                        items={productsSummary}
+                        progress={collection.isPartial ? collection : null}
+                      >
+                        {collection.isPartial ? (
+                          <PartialPulse status={leastStatusLabel}>
+                            {statusChip}
+                          </PartialPulse>
+                        ) : (
+                          statusChip
+                        )}
+                      </StatusHover>
+                      {containerCount > 1 && (
+                        <Chip
+                          size="small"
+                          label={`${containerCount} containers`}
+                          sx={{
+                            display: "flex",
+                            width: "fit-content",
+                            ml: 2,
+                            mt: 1,
+                            height: 20,
+                            fontSize: "0.65rem",
+                            fontWeight: 700,
+                            bgcolor: "#e8f5f4",
+                            color: "#0a5250",
+                            whiteSpace: "nowrap",
+                          }}
                         />
-                      )}
-                      {leastStatusRemaining - 1 > 0 && (
-                        <Typography
-                          component="span"
-                          variant="caption"
-                          sx={{ ml: 0.5, fontWeight: "bold" }}
-                        >
-                          (+{leastStatusRemaining - 1})
-                        </Typography>
                       )}
                       {delayedCount > 0 && (
                         <Chip
@@ -6074,6 +6042,105 @@ const OrdersList = () => {
           companies={companies}
           getPlaceName={getPlacePort}
         />
+        <Dialog
+          open={openFilterModal}
+          onClose={() => setOpenFilterModal(false)}
+          maxWidth="xs"
+          fullWidth
+          fullScreen={fullScreen}
+        >
+          <DialogTitle sx={{ pb: 1 }}>
+            <Stack direction="row" alignItems="center" spacing={1}>
+              <FilterListIcon sx={{ color: "#0d6c6a" }} />
+              <Typography variant="h6" fontWeight={800}>
+                Filters
+              </Typography>
+            </Stack>
+          </DialogTitle>
+          <DialogContent>
+            <Stack spacing={1.25} sx={{ mt: 0.5 }}>
+              {FILTER_OPTIONS.map((f) => {
+                const on = !!filterDraft[f.key];
+                return (
+                  <Box
+                    key={f.key}
+                    onClick={() =>
+                      setFilterDraft((p) => ({ ...p, [f.key]: !p[f.key] }))
+                    }
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 1,
+                      p: 1.5,
+                      borderRadius: 2,
+                      cursor: "pointer",
+                      userSelect: "none",
+                      border: "1.5px solid",
+                      borderColor: on ? f.color : "#e5e7eb",
+                      bgcolor: on ? f.bg : "#fff",
+                      transition: "all .15s",
+                      "&:hover": { borderColor: f.color },
+                    }}
+                  >
+                    <Box>
+                      <Typography
+                        variant="body2"
+                        fontWeight={700}
+                        sx={{ color: on ? f.color : "text.primary" }}
+                      >
+                        {f.label}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {f.hint}
+                      </Typography>
+                    </Box>
+                    <Switch
+                      checked={on}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) =>
+                        setFilterDraft((p) => ({
+                          ...p,
+                          [f.key]: e.target.checked,
+                        }))
+                      }
+                      sx={{
+                        "& .MuiSwitch-switchBase.Mui-checked": {
+                          color: f.color,
+                        },
+                        "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track":
+                          { bgcolor: f.color },
+                      }}
+                    />
+                  </Box>
+                );
+              })}
+            </Stack>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button onClick={resetFilters} sx={{ textTransform: "none" }}>
+              Reset
+            </Button>
+            <Box sx={{ flex: 1 }} />
+            <Button
+              onClick={() => setOpenFilterModal(false)}
+              sx={{ textTransform: "none" }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="contained"
+              onClick={applyFilters}
+              sx={{
+                textTransform: "none",
+                bgcolor: "#0d6c6a",
+                "&:hover": { bgcolor: "#0a5250" },
+              }}
+            >
+              Apply
+            </Button>
+          </DialogActions>
+        </Dialog>
         <Dialog
           open={openSync}
           onClose={handleCloseSync}

@@ -23,6 +23,7 @@ import {
   Tooltip,
   LinearProgress,
   CircularProgress,
+  Skeleton,
   Alert,
 } from "@mui/material";
 import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
@@ -145,6 +146,8 @@ const itemReleaseState = (
 };
 
 const MARK_OK_STATUSES = ["Ready for Delivery", "Shipment Delivered"];
+// Same rule for creating a collection: only Ready for Delivery / Shipment Delivered items
+const isCollectableStatus = (status) => MARK_OK_STATUSES.includes(status);
 const remainingOf = (i) =>
   Math.max(0, parseInt(i?.remainingQty ?? i?.totalNumber ?? 0, 10) || 0);
 
@@ -177,6 +180,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
   const [payments, setPayments] = useState(null);
   const [approvals, setApprovals] = useState({});
   const [checkingPayment, setCheckingPayment] = useState(false);
+  const [invoicesLoading, setInvoicesLoading] = useState(true);
   const [paymentMeta, setPaymentMeta] = useState({});
   const [lastSync, setLastSync] = useState(null);
   const [billingInvoices, setBillingInvoices] = useState([]);
@@ -256,6 +260,13 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
   }, [open, order?.id]);
 
   useEffect(() => {
+    if (!open) {
+      setPayments(null);
+      setInvoicesLoading(true);
+    }
+  }, [open]);
+
+  useEffect(() => {
     if (!open || !order?.id) return;
     let active = true;
 
@@ -288,8 +299,10 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
     };
   }, [open, order?.id]);
 
-  const loadInvoices = async () => {
+  // silent: background refresh (e.g. after a Zoho sync) without the full-screen loader
+  const loadInvoices = async ({ silent = false } = {}) => {
     if (!order?.id) return;
+    if (!silent) setInvoicesLoading(true);
     try {
       const { data } = await api.get(
         `/api/zoho-invoice/order/${order.id}/billing`,
@@ -298,6 +311,8 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
       setBillingInvoices(data?.row?.invoices || []);
     } catch {
       setBillingInvoices([]);
+    } finally {
+      setInvoicesLoading(false);
     }
   };
 
@@ -361,6 +376,9 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
     (s, m) => s + m.open.reduce((a, i) => a + remainingOf(i), 0),
     0,
   );
+  // everything the modal needs from Zoho / billing is in
+  const dataLoading = payments === null || invoicesLoading;
+
   const markDisabledReason = (() => {
     if (payments === null) return "Checking payment status…";
     if (remainingQty === 0) return "Everything is already collected";
@@ -487,8 +505,10 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
     const st = payments?.[receiverId];
     const m = paymentMeta?.[receiverId];
     const base = { size: "small", sx: { fontWeight: 700, fontSize: "0.7rem" } };
+
+    let chip;
     if (st === "paid")
-      return (
+      chip = (
         <Chip
           {...base}
           icon={<CheckCircleIcon style={{ color: "#2e7d32", fontSize: 16 }} />}
@@ -496,43 +516,59 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
           sx={{ ...base.sx, bgcolor: "#e8f5e9", color: "#2e7d32" }}
         />
       );
-    if (st === "partially_paid")
-      return (
-        <Stack alignItems="flex-end" spacing={0.25}>
-          <Chip
-            {...base}
-            label="Partially paid"
-            sx={{ ...base.sx, bgcolor: "#fff8e1", color: "#b26a00" }}
-          />
-          <Typography
-            variant="caption"
-            sx={{ color: "text.secondary", whiteSpace: "nowrap" }}
-          >
-            Total{" "}
-            <strong style={{ color: "#1f2937" }}>
-              AED {Number(m?.total || 0).toLocaleString()}
-            </strong>
-            {" · "}Due{" "}
-            <strong style={{ color: "#c62828" }}>
-              AED {Number(m?.balance || 0).toLocaleString()}
-            </strong>
-          </Typography>
-        </Stack>
+    else if (st === "partially_paid")
+      chip = (
+        <Chip
+          {...base}
+          label="Partially paid"
+          sx={{ ...base.sx, bgcolor: "#fff8e1", color: "#b26a00" }}
+        />
       );
-    if (st === "unpaid")
-      return (
+    else if (st === "unpaid")
+      chip = (
         <Chip
           {...base}
           label="Unpaid"
           sx={{ ...base.sx, bgcolor: "#fff3e0", color: "#ef6c00" }}
         />
       );
+    else
+      chip = (
+        <Chip
+          {...base}
+          label="No invoice"
+          sx={{ ...base.sx, bgcolor: "#eceff1", color: "#546e7a" }}
+        />
+      );
+
+    // Total / Due for every receiver that has invoices, whatever the status
+    if (!(Number(m?.invoiceCount) > 0)) return chip;
+    const due = Number(m?.balance || 0);
     return (
-      <Chip
-        {...base}
-        label="No invoice"
-        sx={{ ...base.sx, bgcolor: "#eceff1", color: "#546e7a" }}
-      />
+      <Stack alignItems="flex-end" spacing={0.25}>
+        {chip}
+        <Typography
+          variant="caption"
+          sx={{ color: "text.secondary", whiteSpace: "nowrap" }}
+        >
+          Total{" "}
+          <strong style={{ color: "#1f2937" }}>
+            AED {Number(m?.total || 0).toLocaleString()}
+          </strong>
+          {" · "}Due{" "}
+          <strong style={{ color: due > 0 ? "#c62828" : "#2e7d32" }}>
+            AED {due.toLocaleString()}
+          </strong>
+        </Typography>
+        {m?.rateMissing && (
+          <Typography
+            variant="caption"
+            sx={{ color: "#b26a00", fontWeight: 600 }}
+          >
+            Exchange rate missing on an invoice · amount excludes it
+          </Typography>
+        )}
+      </Stack>
     );
   };
 
@@ -550,7 +586,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
       setReceiverParts(data.receiverParts || {});
       setLastSync(data.lastSync || null);
 
-      loadInvoices();
+      loadInvoices({ silent: true });
       const paidCount = receivers.filter((r) => result[r.id] === "paid").length;
       const approvedOnly = receivers.filter(
         (r) => result[r.id] !== "paid" && approved[r.id]?.approved,
@@ -684,6 +720,23 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
     });
     if (blockedPick.length) {
       toast.error(`Not cleared for release: ${blockedPick.join(", ")}`);
+      return false;
+    }
+
+    const notReadyPick = collections.flatMap((c) => {
+      const rec = receivers.find((r) => r.id === c.receiverId);
+      return Object.entries(c.items || {})
+        .filter(([, v]) => v.checked && Number(v.qtyDelivered) > 0)
+        .map(([ref]) =>
+          (rec?.shippingdetails || []).find((i) => i.itemRef === ref),
+        )
+        .filter((i) => i && !isCollectableStatus(i.status))
+        .map((i) => `${i.itemRef} (${i.status || "Created"})`);
+    });
+    if (notReadyPick.length) {
+      toast.error(
+        `Must be Ready for Delivery or Shipment Delivered: ${notReadyPick.join(", ")}`,
+      );
       return false;
     }
 
@@ -866,1110 +919,1211 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
       </DialogTitle>
 
       <DialogContent sx={{ mt: 2 }}>
-        <Box
-          sx={{
-            bgcolor: "#fff4e8",
-            border: "1px solid #fbd9ae",
-            borderRadius: 2,
-            p: 2,
-            mb: 3,
-            display: "grid",
-            gap: 2,
-            gridTemplateColumns: {
-              xs: "repeat(2, 1fr)",
-              md: "repeat(3, 1fr)",
-              lg: "repeat(7, 1fr)",
-            },
-          }}
-        >
-          {[
-            ["Order Booking Ref", order.booking_ref || "—"],
-            ["Form Number", order.rgl_booking_number || "—"],
-            ["Place of Loading", getPlaceName(order.place_of_loading) || "—"],
-            ["Place of Delivery", getPlaceName(order.place_of_delivery) || "—"],
-          ].map(([label, value]) => (
-            <Box key={label} sx={{ minWidth: 0 }}>
-              <Typography variant="caption" color="text.secondary">
-                {label}
-              </Typography>
-              <Typography
-                variant="body2"
-                fontWeight="bold"
-                sx={{ wordBreak: "break-word" }}
-              >
-                {value}
-              </Typography>
-            </Box>
-          ))}
+        {dataLoading ? (
+          <Box sx={{ py: 1 }}>
+            <LinearProgress
+              sx={{
+                height: 4,
+                borderRadius: 2,
+                mb: 2.5,
+                bgcolor: "#e0f2f1",
+                "& .MuiLinearProgress-bar": { bgcolor: "#0d6c6a" },
+              }}
+            />
+            <Stack direction="row" spacing={1.5} alignItems="center" mb={2.5}>
+              <CircularProgress size={22} sx={{ color: "#0d6c6a" }} />
+              <Box>
+                <Typography variant="subtitle2" fontWeight={700}>
+                  Loading order details…
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Fetching the latest payment status and invoices from Zoho
+                </Typography>
+              </Box>
+            </Stack>
 
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="caption" color="text.secondary">
-              RFD Date
-            </Typography>
-            <Typography variant="body2" fontWeight="bold">
-              {rfdDate ? dayjs(rfdDate).format("MMM DD, YYYY") : "—"}
-            </Typography>
-            {rfdOverdueDays && (
+            <Stack spacing={0.75} mb={3}>
+              {[
+                ["Payment status", payments !== null],
+                ["Invoices & balances", !invoicesLoading],
+              ].map(([label, done]) => (
+                <Stack
+                  key={label}
+                  direction="row"
+                  spacing={1}
+                  alignItems="center"
+                >
+                  {done ? (
+                    <CheckCircleIcon sx={{ fontSize: 16, color: "#2e7d32" }} />
+                  ) : (
+                    <CircularProgress size={14} sx={{ color: "#0d6c6a" }} />
+                  )}
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontWeight: 600,
+                      color: done ? "#2e7d32" : "text.secondary",
+                    }}
+                  >
+                    {label}
+                    {done ? " · ready" : "…"}
+                  </Typography>
+                </Stack>
+              ))}
+            </Stack>
+
+            <Skeleton variant="rounded" height={84} sx={{ mb: 2 }} />
+            <Skeleton variant="rounded" height={92} sx={{ mb: 2 }} />
+            <Skeleton variant="rounded" height={150} />
+          </Box>
+        ) : (
+          <>
+            <Box
+              sx={{
+                bgcolor: "#fff4e8",
+                border: "1px solid #fbd9ae",
+                borderRadius: 2,
+                p: 2,
+                mb: 3,
+                display: "grid",
+                gap: 2,
+                gridTemplateColumns: {
+                  xs: "repeat(2, 1fr)",
+                  md: "repeat(3, 1fr)",
+                  lg: "repeat(7, 1fr)",
+                },
+              }}
+            >
+              {[
+                ["Order Booking Ref", order.booking_ref || "—"],
+                ["Form Number", order.rgl_booking_number || "—"],
+                [
+                  "Place of Loading",
+                  getPlaceName(order.place_of_loading) || "—",
+                ],
+                [
+                  "Place of Delivery",
+                  getPlaceName(order.place_of_delivery) || "—",
+                ],
+              ].map(([label, value]) => (
+                <Box key={label} sx={{ minWidth: 0 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    {label}
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    fontWeight="bold"
+                    sx={{ wordBreak: "break-word" }}
+                  >
+                    {value}
+                  </Typography>
+                </Box>
+              ))}
+
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="caption" color="text.secondary">
+                  RFD Date
+                </Typography>
+                <Typography variant="body2" fontWeight="bold">
+                  {rfdDate ? dayjs(rfdDate).format("MMM DD, YYYY") : "—"}
+                </Typography>
+                {rfdOverdueDays && (
+                  <Typography
+                    variant="caption"
+                    display="block"
+                    sx={{ color: "error.main", fontWeight: 600, mt: 0.25 }}
+                  >
+                    Overdue by {rfdOverdueDays}{" "}
+                    {rfdOverdueDays === 1 ? "day" : "days"} · late charges may
+                    apply
+                  </Typography>
+                )}
+              </Box>
+
+              {[
+                ["Total Qty", orderTotalQty.toLocaleString()],
+                [
+                  "Total Weight",
+                  `${orderTotalWeight.toLocaleString(undefined, {
+                    maximumFractionDigits: 2,
+                  })} kg`,
+                ],
+              ].map(([label, value]) => (
+                <Box
+                  key={label}
+                  sx={{
+                    minWidth: 0,
+                    px: 1.5,
+                    py: 0.75,
+                    borderRadius: 1.5,
+                    bgcolor: "#fff",
+                    border: "1px solid #fbd9ae",
+                  }}
+                >
+                  <Typography variant="caption" color="text.secondary">
+                    {label}
+                  </Typography>
+                  <Typography variant="body2" fontWeight="bold" color="#d96f10">
+                    {value}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+
+            <Box
+              sx={{
+                mb: 2,
+                p: 2,
+                borderRadius: 2,
+                border: "1px solid #cfe9e7",
+                bgcolor: "#f5fbfa",
+              }}
+            >
+              <Stack
+                direction="row"
+                justifyContent="space-between"
+                alignItems="baseline"
+                mb={1}
+              >
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontWeight: 800,
+                    color: "#0d6c6a",
+                    letterSpacing: 0.6,
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Collected
+                </Typography>
+                <Typography variant="body2" fontWeight={800}>
+                  {collectedQty.toLocaleString()}
+                  <Typography
+                    component="span"
+                    variant="body2"
+                    color="text.secondary"
+                  >
+                    {" "}
+                    / {orderTotalQty.toLocaleString()} pkgs · {collectedPct}%
+                  </Typography>
+                </Typography>
+              </Stack>
+              <LinearProgress
+                variant="determinate"
+                value={collectedPct}
+                sx={{
+                  height: 8,
+                  borderRadius: 4,
+                  bgcolor: "#d7ebe9",
+                  "& .MuiLinearProgress-bar": {
+                    borderRadius: 4,
+                    bgcolor: collectedPct >= 100 ? "#16a34a" : "#0d6c6a",
+                  },
+                }}
+              />
               <Typography
                 variant="caption"
-                display="block"
-                sx={{ color: "error.main", fontWeight: 600, mt: 0.25 }}
-              >
-                Overdue by {rfdOverdueDays}{" "}
-                {rfdOverdueDays === 1 ? "day" : "days"} · late charges may apply
-              </Typography>
-            )}
-          </Box>
-
-          {[
-            ["Total Qty", orderTotalQty.toLocaleString()],
-            [
-              "Total Weight",
-              `${orderTotalWeight.toLocaleString(undefined, {
-                maximumFractionDigits: 2,
-              })} kg`,
-            ],
-          ].map(([label, value]) => (
-            <Box
-              key={label}
-              sx={{
-                minWidth: 0,
-                px: 1.5,
-                py: 0.75,
-                borderRadius: 1.5,
-                bgcolor: "#fff",
-                border: "1px solid #fbd9ae",
-              }}
-            >
-              <Typography variant="caption" color="text.secondary">
-                {label}
-              </Typography>
-              <Typography variant="body2" fontWeight="bold" color="#d96f10">
-                {value}
-              </Typography>
-            </Box>
-          ))}
-        </Box>
-
-        <Box
-          sx={{
-            mb: 2,
-            p: 2,
-            borderRadius: 2,
-            border: "1px solid #cfe9e7",
-            bgcolor: "#f5fbfa",
-          }}
-        >
-          <Stack
-            direction="row"
-            justifyContent="space-between"
-            alignItems="baseline"
-            mb={1}
-          >
-            <Typography
-              variant="caption"
-              sx={{
-                fontWeight: 800,
-                color: "#0d6c6a",
-                letterSpacing: 0.6,
-                textTransform: "uppercase",
-              }}
-            >
-              Collected
-            </Typography>
-            <Typography variant="body2" fontWeight={800}>
-              {collectedQty.toLocaleString()}
-              <Typography
-                component="span"
-                variant="body2"
                 color="text.secondary"
+                sx={{ mt: 0.75, display: "block" }}
               >
-                {" "}
-                / {orderTotalQty.toLocaleString()} pkgs · {collectedPct}%
+                {remainingQty === 0
+                  ? "Everything on this order has been collected."
+                  : `${remainingQty.toLocaleString()} pkgs still to be collected`}
               </Typography>
-            </Typography>
-          </Stack>
-          <LinearProgress
-            variant="determinate"
-            value={collectedPct}
-            sx={{
-              height: 8,
-              borderRadius: 4,
-              bgcolor: "#d7ebe9",
-              "& .MuiLinearProgress-bar": {
-                borderRadius: 4,
-                bgcolor: collectedPct >= 100 ? "#16a34a" : "#0d6c6a",
-              },
-            }}
-          />
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ mt: 0.75, display: "block" }}
-          >
-            {remainingQty === 0
-              ? "Everything on this order has been collected."
-              : `${remainingQty.toLocaleString()} pkgs still to be collected`}
-          </Typography>
-          {remainingQty > 0 && (
-            <Tooltip title={markDisabledReason}>
-              <span>
+              {remainingQty > 0 && (
+                <Tooltip title={markDisabledReason}>
+                  <span>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      startIcon={<CheckCircleIcon fontSize="small" />}
+                      disabled={!!markDisabledReason}
+                      onClick={openFullConfirm}
+                      sx={{
+                        mt: 1.25,
+                        borderColor: "#0d6c6a",
+                        color: "#0d6c6a",
+                        textTransform: "none",
+                        fontWeight: 700,
+                      }}
+                    >
+                      Fully Collected
+                    </Button>
+                  </span>
+                </Tooltip>
+              )}
+            </Box>
+
+            <Box
+              sx={{
+                mb: 3,
+                borderRadius: 2,
+                border: "1px solid #e5e7eb",
+                overflow: "hidden",
+                bgcolor: "#fff",
+              }}
+            >
+              <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                sx={{
+                  px: 2,
+                  py: 1.25,
+                  bgcolor: "#f7f8fa",
+                  borderBottom: "1px solid #e5e7eb",
+                }}
+              >
+                <Stack direction="row" alignItems="center" spacing={1.25}>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontWeight: 800,
+                      letterSpacing: 0.6,
+                      textTransform: "uppercase",
+                      color: "text.secondary",
+                    }}
+                  >
+                    Payment status
+                  </Typography>
+                  {payments && receivers.length > 0 && (
+                    <Chip
+                      size="small"
+                      label={paymentSummary}
+                      sx={{
+                        height: 20,
+                        fontSize: "0.68rem",
+                        fontWeight: 700,
+                        bgcolor: "#e0f2f1",
+                        color: "#0d6c6a",
+                      }}
+                    />
+                  )}
+                </Stack>
                 <Button
                   size="small"
                   variant="outlined"
-                  startIcon={<CheckCircleIcon fontSize="small" />}
-                  disabled={!!markDisabledReason}
-                  onClick={openFullConfirm}
+                  onClick={handleCheckPayment}
+                  disabled={checkingPayment || !order.rgl_booking_number}
+                  startIcon={
+                    checkingPayment ? (
+                      <CircularProgress size={14} color="inherit" />
+                    ) : (
+                      <SyncIcon fontSize="small" />
+                    )
+                  }
                   sx={{
-                    mt: 1.25,
                     borderColor: "#0d6c6a",
                     color: "#0d6c6a",
                     textTransform: "none",
                     fontWeight: 700,
                   }}
                 >
-                  Fully Collected
+                  {checkingPayment ? "Syncing…" : "Sync from Zoho"}
                 </Button>
-              </span>
-            </Tooltip>
-          )}
-        </Box>
+              </Stack>
 
-        <Box
-          sx={{
-            mb: 3,
-            borderRadius: 2,
-            border: "1px solid #e5e7eb",
-            overflow: "hidden",
-            bgcolor: "#fff",
-          }}
-        >
-          <Stack
-            direction="row"
-            alignItems="center"
-            justifyContent="space-between"
-            sx={{
-              px: 2,
-              py: 1.25,
-              bgcolor: "#f7f8fa",
-              borderBottom: "1px solid #e5e7eb",
-            }}
-          >
-            <Stack direction="row" alignItems="center" spacing={1.25}>
-              <Typography
-                variant="caption"
-                sx={{
-                  fontWeight: 800,
-                  letterSpacing: 0.6,
-                  textTransform: "uppercase",
-                  color: "text.secondary",
-                }}
-              >
-                Payment status
-              </Typography>
-              {payments && receivers.length > 0 && (
-                <Chip
-                  size="small"
-                  label={paymentSummary}
+              {checkingPayment && (
+                <LinearProgress
                   sx={{
-                    height: 20,
-                    fontSize: "0.68rem",
-                    fontWeight: 700,
+                    height: 3,
                     bgcolor: "#e0f2f1",
-                    color: "#0d6c6a",
+                    "& .MuiLinearProgress-bar": { bgcolor: "#0d6c6a" },
                   }}
                 />
               )}
-            </Stack>
-            <Button
-              size="small"
-              variant="outlined"
-              onClick={handleCheckPayment}
-              disabled={checkingPayment || !order.rgl_booking_number}
-              startIcon={
-                checkingPayment ? (
-                  <CircularProgress size={14} color="inherit" />
-                ) : (
-                  <SyncIcon fontSize="small" />
-                )
-              }
-              sx={{
-                borderColor: "#0d6c6a",
-                color: "#0d6c6a",
-                textTransform: "none",
-                fontWeight: 700,
-              }}
-            >
-              {checkingPayment ? "Syncing…" : "Sync from Zoho"}
-            </Button>
-          </Stack>
 
-          <Box sx={{ px: 2, py: 1, borderBottom: "1px solid #f0f0f0" }}>
-            {lastSync ? (
-              <Stack
-                direction="row"
-                alignItems="center"
-                spacing={1}
-                flexWrap="wrap"
-                useFlexGap
-              >
-                <AccessTimeIcon
-                  sx={{ fontSize: 15, color: "text.secondary" }}
-                />
-                <Typography variant="caption" color="text.secondary">
-                  Last synced by{" "}
-                  <strong style={{ color: "#333" }}>
-                    {lastSync.syncedByName ||
-                      lastSync.syncedByEmail ||
-                      "System"}
-                  </strong>{" "}
-                  on {fmtDT(lastSync.syncedAt)}
-                </Typography>
-                <Chip
-                  size="small"
-                  label={lastSync.message || lastSync.status}
-                  sx={{
-                    height: 20,
-                    fontSize: "0.68rem",
-                    fontWeight: 700,
-                    bgcolor:
-                      lastSync.status !== "success"
-                        ? "#ffebee"
-                        : lastSync.paidAfter > lastSync.paidBefore
-                          ? "#e8f5e9"
-                          : "#eceff1",
-                    color:
-                      lastSync.status !== "success"
-                        ? "#c62828"
-                        : lastSync.paidAfter > lastSync.paidBefore
-                          ? "#2e7d32"
-                          : "#546e7a",
-                  }}
-                />
-              </Stack>
-            ) : (
-              <Typography variant="caption" color="text.secondary">
-                Not synced from Zoho yet. Click “Sync from Zoho” to check for
-                new payments.
-              </Typography>
-            )}
-          </Box>
-
-          {receivers.map((r) => {
-            const ap = approvals?.[r.id];
-            const paid = isPaid(r.id);
-            const approved = isApproved(r.id);
-            const approverName = ap?.approvedByName || ap?.approvedByEmail;
-            return (
-              <Stack
-                key={r.id}
-                direction="row"
-                alignItems="center"
-                justifyContent="space-between"
-                spacing={1}
-                sx={{
-                  px: 2,
-                  py: 1,
-                  borderBottom: "1px solid #f5f5f5",
-                  "&:last-child": { borderBottom: "none" },
-                }}
-              >
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="body2" fontWeight={600} noWrap>
-                    {r.receiver_name || "Unnamed Receiver"}
-                  </Typography>
-                  {payments !== null && (
-                    <Typography
-                      variant="caption"
-                      display="block"
+              <Box sx={{ px: 2, py: 1, borderBottom: "1px solid #f0f0f0" }}>
+                {lastSync ? (
+                  <Stack
+                    direction="row"
+                    alignItems="center"
+                    spacing={1}
+                    flexWrap="wrap"
+                    useFlexGap
+                  >
+                    <AccessTimeIcon
+                      sx={{ fontSize: 15, color: "text.secondary" }}
+                    />
+                    <Typography variant="caption" color="text.secondary">
+                      Last synced by{" "}
+                      <strong style={{ color: "#333" }}>
+                        {lastSync.syncedByName ||
+                          lastSync.syncedByEmail ||
+                          "System"}
+                      </strong>{" "}
+                      on {fmtDT(lastSync.syncedAt)}
+                    </Typography>
+                    <Chip
+                      size="small"
+                      label={lastSync.message || lastSync.status}
                       sx={{
-                        fontWeight: 600,
+                        height: 20,
+                        fontSize: "0.68rem",
+                        fontWeight: 700,
+                        bgcolor:
+                          lastSync.status !== "success"
+                            ? "#ffebee"
+                            : lastSync.paidAfter > lastSync.paidBefore
+                              ? "#e8f5e9"
+                              : "#eceff1",
                         color:
-                          isPartial(r.id) && !approved
-                            ? "#b26a00"
-                            : receiverHasReleasable(r)
+                          lastSync.status !== "success"
+                            ? "#c62828"
+                            : lastSync.paidAfter > lastSync.paidBefore
                               ? "#2e7d32"
-                              : "#c62828",
+                              : "#546e7a",
                       }}
-                    >
-                      {approved && !paid
-                        ? "Cleared for release · approved without payment"
-                        : paid
-                          ? "Cleared for release · payment received"
-                          : isPartial(r.id)
-                            ? "Partially paid · approval needed to create a collection"
-                            : "Not cleared for release · payment or approval required"}
-                    </Typography>
-                  )}
-                  {approved && !paid && (
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      display="block"
-                    >
-                      Approved
-                      {approverName && (
-                        <>
-                          {" "}
-                          by <strong>{approverName}</strong>
-                        </>
-                      )}
-                      {ap?.approvedAt && ` on ${fmtDT(ap.approvedAt)}`}
-                    </Typography>
-                  )}
-                </Box>
-                {renderPayChip(r.id)}
-              </Stack>
-            );
-          })}
-        </Box>
-        {receivers.some((r) => r.collections?.length > 0) && (
-          <Box
-            sx={{
-              mb: 3,
-              border: "1px solid #e0f2f1",
-              borderRadius: 1.5,
-              overflow: "hidden",
-            }}
-          >
-            <Box
-              onClick={() => setHistoryExpanded((prev) => !prev)}
-              sx={{
-                px: 1.5,
-                py: 1,
-                cursor: "pointer",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                bgcolor: "#f5fbfa",
-                "&:hover": { bgcolor: "#eef8f7" },
-              }}
-            >
-              <Typography
-                variant="caption"
-                sx={{ fontWeight: 700, color: "#0d6c6a" }}
-              >
-                Previously Added Collections (
-                {receivers.reduce(
-                  (sum, r) => sum + (r.collections?.length || 0),
-                  0,
+                    />
+                  </Stack>
+                ) : (
+                  <Typography variant="caption" color="text.secondary">
+                    Not synced from Zoho yet. Click “Sync from Zoho” to check
+                    for new payments.
+                  </Typography>
                 )}
-                )
-              </Typography>
-              <ExpandMoreIcon
-                fontSize="small"
-                sx={{
-                  color: "#0d6c6a",
-                  transition: "transform 0.2s",
-                  transform: historyExpanded
-                    ? "rotate(180deg)"
-                    : "rotate(0deg)",
-                }}
-              />
-            </Box>
-
-            {historyExpanded && (
-              <Box sx={{ p: 1.5, pt: 1 }}>
-                <Stack spacing={1}>
-                  {receivers.flatMap((r) =>
-                    (r.collections || []).map((c) => (
-                      <Box
-                        key={c.id}
-                        sx={{
-                          border: "1px solid #e0f2f1",
-                          bgcolor: "#f5fbfa",
-                          borderRadius: 1.5,
-                          p: 1.5,
-                        }}
-                      >
-                        <Stack
-                          direction="row"
-                          justifyContent="space-between"
-                          alignItems="center"
-                        >
-                          <Box>
-                            <Typography variant="body2" fontWeight={600}>
-                              {r.receiver_name || "Unnamed Receiver"} —{" "}
-                              {c.collectionMethod || "—"}
-                            </Typography>
-
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
-                              display="block"
-                            >
-                              {(c.items || []).length} item(s) •{" "}
-                              {fmtDate(c.deliveryDate)}
-                            </Typography>
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
-                              display="block"
-                            >
-                              Added
-                              {(c.createdByName || c.createdBy) && (
-                                <>
-                                  {" "}
-                                  by{" "}
-                                  <strong>
-                                    {c.createdByName || c.createdBy}
-                                  </strong>
-                                </>
-                              )}
-                              {c.createdAt && ` on ${fmtDT(c.createdAt)}`}
-                            </Typography>
-
-                            {c.items?.length > 0 && (
-                              <Stack
-                                direction="row"
-                                flexWrap="wrap"
-                                gap={0.5}
-                                mt={0.5}
-                              >
-                                {c.items.map((it, i) => (
-                                  <Chip
-                                    key={i}
-                                    label={`${it.itemRef} (${it.qtyDelivered})`}
-                                    size="small"
-                                    variant="outlined"
-                                    sx={{ height: 20, fontSize: "0.65rem" }}
-                                  />
-                                ))}
-                              </Stack>
-                            )}
-                          </Box>
-
-                          <Box>
-                            <Chip
-                              label={c.collectionScope || "—"}
-                              size="small"
-                              sx={{
-                                height: 18,
-                                fontSize: "0.65rem",
-                                mb: 1,
-                              }}
-                            />
-                            {c.gatepass?.length > 0 && (
-                              <Stack direction="row" gap={0.5} mt={0.5}>
-                                {c.gatepass.map((g, i) => (
-                                  <Stack key={i} alignItems="center">
-                                    <a
-                                      href={g.url}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                    >
-                                      <img
-                                        src={g.url}
-                                        alt="gatepass"
-                                        style={{
-                                          width: 50,
-                                          height: 50,
-                                          objectFit: "cover",
-                                          borderRadius: 4,
-                                          border: "0.5px solid #a2a2a2",
-                                        }}
-                                      />
-                                    </a>
-                                    <IconButton
-                                      size="small"
-                                      onClick={() =>
-                                        downloadFromUrl(
-                                          g.url,
-                                          `Gatepass_${order.booking_ref}_${i + 1}.png`,
-                                        )
-                                      }
-                                    >
-                                      <DownloadIcon fontSize="small" />
-                                    </IconButton>
-                                  </Stack>
-                                ))}
-                              </Stack>
-                            )}
-                          </Box>
-                        </Stack>
-                      </Box>
-                    )),
-                  )}
-                </Stack>
               </Box>
-            )}
-          </Box>
-        )}
 
-        <Stack spacing={2}>
-          {collections.map((c, idx) => {
-            const receiver = receivers.find((r) => r.id === c.receiverId);
-            const items = receiver?.shippingdetails || [];
-
-            return (
-              <Box
-                key={c._key}
-                sx={{
-                  border: "1px solid #e5e7eb",
-                  borderRadius: 2,
-                  p: 2,
-                  bgcolor: "#fcfcfd",
-                }}
-              >
-                <Stack
-                  direction="row"
-                  justifyContent="space-between"
-                  alignItems="center"
-                  mb={1.5}
-                >
-                  <Chip
-                    label={`Collection #${idx + 1}`}
-                    size="small"
+              {receivers.map((r) => {
+                const ap = approvals?.[r.id];
+                const paid = isPaid(r.id);
+                const approved = isApproved(r.id);
+                const approverName = ap?.approvedByName || ap?.approvedByEmail;
+                return (
+                  <Stack
+                    key={r.id}
+                    direction="row"
+                    alignItems="center"
+                    justifyContent="space-between"
+                    spacing={1}
                     sx={{
-                      bgcolor: "#fff4e8",
-                      color: "#d96f10",
-                      fontWeight: 700,
-                      border: "1px solid #fbd9ae",
-                    }}
-                  />
-                  {collections.length > 1 && (
-                    <IconButton
-                      size="small"
-                      color="error"
-                      onClick={() => removeCollection(c._key)}
-                    >
-                      <DeleteIcon fontSize="small" />
-                    </IconButton>
-                  )}
-                </Stack>
-
-                <Grid container spacing={2} mb={1}>
-                  <Grid size={{ xs: 12, sm: 4 }}>
-                    <FormControl fullWidth size="small">
-                      <InputLabel>Collection Method</InputLabel>
-                      <Select
-                        label="Collection Method"
-                        value={c.collectionMethod}
-                        onChange={(e) =>
-                          updateCollection(c._key, {
-                            collectionMethod: e.target.value,
-                          })
-                        }
-                      >
-                        <MenuItem value="">Select Method</MenuItem>
-                        <MenuItem value="Delivered by RGSL">
-                          Delivered by RGSL
-                        </MenuItem>
-                        <MenuItem value="Collected by Client">
-                          Collected by Client
-                        </MenuItem>
-                      </Select>
-                    </FormControl>
-                  </Grid>
-                  <Grid size={{ xs: 12, sm: 4 }}>
-                    <FormControl fullWidth size="small">
-                      <InputLabel>Scope</InputLabel>
-                      <Select
-                        label="Scope"
-                        value={c.collectionScope}
-                        onChange={(e) =>
-                          updateCollection(c._key, {
-                            collectionScope: e.target.value,
-                          })
-                        }
-                      >
-                        <MenuItem value="Full">Full</MenuItem>
-                        <MenuItem value="Partial">Partial</MenuItem>
-                      </Select>
-                    </FormControl>
-                  </Grid>
-                  <Grid size={{ xs: 12, sm: 4 }}>
-                    <FormControl fullWidth size="small">
-                      <InputLabel>Receiver</InputLabel>
-                      <Select
-                        label="Receiver"
-                        value={c.receiverId}
-                        onChange={(e) =>
-                          handleReceiverChange(c._key, e.target.value)
-                        }
-                      >
-                        <MenuItem value="">Select Receiver</MenuItem>
-                        {receivers.map((r) => (
-                          <MenuItem
-                            key={r.id}
-                            value={r.id}
-                            disabled={!receiverHasReleasable(r)}
-                          >
-                            {r.receiver_name || "Unnamed Receiver"}
-                            {payments &&
-                              !isPaid(r.id) &&
-                              !isApproved(r.id) &&
-                              (isPartial(r.id)
-                                ? " — Partially paid (needs approval)"
-                                : " — Payment pending")}
-                          </MenuItem>
-                        ))}
-                      </Select>
-                    </FormControl>
-                  </Grid>
-                </Grid>
-
-                {c.receiverId && isApproved(c.receiverId) && (
-                  <Box
-                    sx={{
-                      mb: 1,
-                      px: 1.5,
+                      px: 2,
                       py: 1,
-                      borderRadius: 1.5,
-                      bgcolor: "#fff4e8",
-                      border: "1px dashed #f3c088",
+                      borderBottom: "1px solid #f5f5f5",
+                      "&:last-child": { borderBottom: "none" },
                     }}
                   >
-                    <Typography
-                      variant="caption"
-                      sx={{ fontWeight: 700, color: "#d96f10" }}
-                    >
-                      Release approved without payment
-                    </Typography>
-                    <Typography variant="body2">
-                      By{" "}
-                      <strong>
-                        {approvals[c.receiverId]?.approvedByName ||
-                          approvals[c.receiverId]?.approvedByEmail ||
-                          "—"}
-                      </strong>
-                      {approvals[c.receiverId]?.approvedAt &&
-                        ` on ${fmtDT(approvals[c.receiverId].approvedAt)}`}
-                    </Typography>
-                  </Box>
-                )}
-
-                <Grid container spacing={2} my={2}>
-                  <Grid size={{ xs: 12, sm: 3 }}>
-                    <FormControl fullWidth size="small">
-                      <InputLabel>Driver</InputLabel>
-                      <Select
-                        label="Driver"
-                        value={c.driverId}
-                        onChange={(e) =>
-                          handleDriverChange(c._key, e.target.value)
-                        }
-                        renderValue={(val) => {
-                          if (!val) return "Select Driver";
-                          const d = drivers.find((dr) => dr.id === val);
-                          return d ? `${d.name} (${d.driver_id})` : "";
-                        }}
-                      >
-                        <MenuItem value="">
-                          <em>Select Driver</em>
-                        </MenuItem>
-                        {drivers.map((d) => {
-                          const trucks = getDriverTrucks(d);
-                          const deliveries = trucks.reduce(
-                            (sum, t) => sum + (Number(t.total_deliveries) || 0),
-                            0,
-                          );
-                          return (
-                            <MenuItem
-                              key={d.id}
-                              value={d.id}
-                              sx={{ display: "block", py: 1 }}
-                            >
-                              <Typography variant="body2" fontWeight={600}>
-                                {d.name} ({d.driver_id})
-                              </Typography>
-                              <Typography
-                                variant="caption"
-                                color="text.secondary"
-                                display="block"
-                              >
-                                {deliveries} deliveries
-                              </Typography>
-                              <Typography
-                                variant="caption"
-                                color="text.secondary"
-                                display="block"
-                              >
-                                {trucks.length
-                                  ? trucks.map((t) => t.plate_no).join(", ")
-                                  : "No truck on file"}
-                              </Typography>
-                            </MenuItem>
-                          );
-                        })}
-                      </Select>
-                    </FormControl>
-                  </Grid>
-                  <Grid size={{ xs: 12, sm: 3 }}>
-                    <TextField
-                      fullWidth
-                      size="small"
-                      label="Emirates ID / CNIC"
-                      placeholder="Emirates ID / CNIC"
-                      value={c.clientReceiverId}
-                      onChange={(e) =>
-                        updateCollection(c._key, {
-                          clientReceiverId: e.target.value,
-                        })
-                      }
-                    />
-                  </Grid>
-                  <Grid size={{ xs: 12, sm: 2 }}>
-                    <TextField
-                      fullWidth
-                      size="small"
-                      label="Phone Number"
-                      placeholder="+971"
-                      value={c.clientReceiverMobile}
-                      onChange={(e) =>
-                        updateCollection(c._key, {
-                          clientReceiverMobile: e.target.value,
-                        })
-                      }
-                    />
-                  </Grid>
-                  <Grid size={{ xs: 12, sm: 2 }}>
-                    <TextField
-                      fullWidth
-                      size="small"
-                      label="Vehicle Plate No (Optional)"
-                      value={c.plateNo}
-                      onChange={(e) =>
-                        updateCollection(c._key, { plateNo: e.target.value })
-                      }
-                    />
-                  </Grid>
-                  <Grid size={{ xs: 12, sm: 2 }}>
-                    <TextField
-                      fullWidth
-                      size="small"
-                      type="date"
-                      label="Delivery Date"
-                      InputLabelProps={{ shrink: true }}
-                      value={c.deliveryDate}
-                      onChange={(e) =>
-                        updateCollection(c._key, {
-                          deliveryDate: e.target.value,
-                        })
-                      }
-                    />
-                  </Grid>
-                </Grid>
-
-                {c.receiverId && (
-                  <Box
-                    sx={{
-                      mt: 2,
-                      border: "1px solid #e5e7eb",
-                      borderRadius: 1.5,
-                      overflow: "hidden",
-                    }}
-                  >
-                    <Box
-                      sx={{
-                        display: "grid",
-                        gridTemplateColumns:
-                          "32px 1.1fr 0.9fr 0.8fr 0.7fr 0.8fr 0.8fr 1fr 1.1fr",
-                        gap: 1,
-                        px: 1.5,
-                        py: 1,
-                        bgcolor: "#f7f8fa",
-                        borderBottom: "1px solid #e5e7eb",
-                      }}
-                    >
-                      {[
-                        "",
-                        "Item",
-                        "Delivered Date",
-                        "Overstayed",
-                        "Total Qty",
-                        "Delivered Qty",
-                        "Remaining Qty",
-                        "Qty Delivered",
-                        "Action",
-                      ].map((h, i) => (
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="body2" fontWeight={600} noWrap>
+                        {r.receiver_name || "Unnamed Receiver"}
+                      </Typography>
+                      {payments !== null && (
                         <Typography
-                          key={i}
                           variant="caption"
+                          display="block"
                           sx={{
-                            fontWeight: 700,
-                            color: "text.secondary",
-                            textTransform: "uppercase",
-                            fontSize: "0.65rem",
+                            fontWeight: 600,
+                            color:
+                              isPartial(r.id) && !approved
+                                ? "#b26a00"
+                                : receiverHasReleasable(r)
+                                  ? "#2e7d32"
+                                  : "#c62828",
                           }}
                         >
-                          {h}
+                          {approved && !paid
+                            ? "Cleared for release · approved without payment"
+                            : paid
+                              ? "Cleared for release · payment received"
+                              : isPartial(r.id)
+                                ? "Partially paid · approval needed to create a collection"
+                                : "Not cleared for release · payment or approval required"}
                         </Typography>
-                      ))}
+                      )}
+                      {approved && !paid && (
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          display="block"
+                        >
+                          Approved
+                          {approverName && (
+                            <>
+                              {" "}
+                              by <strong>{approverName}</strong>
+                            </>
+                          )}
+                          {ap?.approvedAt && ` on ${fmtDT(ap.approvedAt)}`}
+                        </Typography>
+                      )}
                     </Box>
+                    {renderPayChip(r.id)}
+                  </Stack>
+                );
+              })}
+            </Box>
+            {receivers.some((r) => r.collections?.length > 0) && (
+              <Box
+                sx={{
+                  mb: 3,
+                  border: "1px solid #e0f2f1",
+                  borderRadius: 1.5,
+                  overflow: "hidden",
+                }}
+              >
+                <Box
+                  onClick={() => setHistoryExpanded((prev) => !prev)}
+                  sx={{
+                    px: 1.5,
+                    py: 1,
+                    cursor: "pointer",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    bgcolor: "#f5fbfa",
+                    "&:hover": { bgcolor: "#eef8f7" },
+                  }}
+                >
+                  <Typography
+                    variant="caption"
+                    sx={{ fontWeight: 700, color: "#0d6c6a" }}
+                  >
+                    Previously Added Collections (
+                    {receivers.reduce(
+                      (sum, r) => sum + (r.collections?.length || 0),
+                      0,
+                    )}
+                    )
+                  </Typography>
+                  <ExpandMoreIcon
+                    fontSize="small"
+                    sx={{
+                      color: "#0d6c6a",
+                      transition: "transform 0.2s",
+                      transform: historyExpanded
+                        ? "rotate(180deg)"
+                        : "rotate(0deg)",
+                    }}
+                  />
+                </Box>
 
-                    {items.length === 0 && (
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{ display: "block", p: 1.5 }}
+                {historyExpanded && (
+                  <Box sx={{ p: 1.5, pt: 1 }}>
+                    <Stack spacing={1}>
+                      {receivers.flatMap((r) =>
+                        (r.collections || []).map((c) => (
+                          <Box
+                            key={c.id}
+                            sx={{
+                              border: "1px solid #e0f2f1",
+                              bgcolor: "#f5fbfa",
+                              borderRadius: 1.5,
+                              p: 1.5,
+                            }}
+                          >
+                            <Stack
+                              direction="row"
+                              justifyContent="space-between"
+                              alignItems="center"
+                            >
+                              <Box>
+                                <Typography variant="body2" fontWeight={600}>
+                                  {r.receiver_name || "Unnamed Receiver"} —{" "}
+                                  {c.collectionMethod || "—"}
+                                </Typography>
+
+                                <Typography
+                                  variant="caption"
+                                  color="text.secondary"
+                                  display="block"
+                                >
+                                  {(c.items || []).length} item(s) •{" "}
+                                  {fmtDate(c.deliveryDate)}
+                                </Typography>
+                                <Typography
+                                  variant="caption"
+                                  color="text.secondary"
+                                  display="block"
+                                >
+                                  Added
+                                  {(c.createdByName || c.createdBy) && (
+                                    <>
+                                      {" "}
+                                      by{" "}
+                                      <strong>
+                                        {c.createdByName || c.createdBy}
+                                      </strong>
+                                    </>
+                                  )}
+                                  {c.createdAt && ` on ${fmtDT(c.createdAt)}`}
+                                </Typography>
+
+                                {c.items?.length > 0 && (
+                                  <Stack
+                                    direction="row"
+                                    flexWrap="wrap"
+                                    gap={0.5}
+                                    mt={0.5}
+                                  >
+                                    {c.items.map((it, i) => (
+                                      <Chip
+                                        key={i}
+                                        label={`${it.itemRef} (${it.qtyDelivered})`}
+                                        size="small"
+                                        variant="outlined"
+                                        sx={{ height: 20, fontSize: "0.65rem" }}
+                                      />
+                                    ))}
+                                  </Stack>
+                                )}
+                              </Box>
+
+                              <Box>
+                                <Chip
+                                  label={c.collectionScope || "—"}
+                                  size="small"
+                                  sx={{
+                                    height: 18,
+                                    fontSize: "0.65rem",
+                                    mb: 1,
+                                  }}
+                                />
+                                {c.gatepass?.length > 0 && (
+                                  <Stack direction="row" gap={0.5} mt={0.5}>
+                                    {c.gatepass.map((g, i) => (
+                                      <Stack key={i} alignItems="center">
+                                        <a
+                                          href={g.url}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                        >
+                                          <img
+                                            src={g.url}
+                                            alt="gatepass"
+                                            style={{
+                                              width: 50,
+                                              height: 50,
+                                              objectFit: "cover",
+                                              borderRadius: 4,
+                                              border: "0.5px solid #a2a2a2",
+                                            }}
+                                          />
+                                        </a>
+                                        <IconButton
+                                          size="small"
+                                          onClick={() =>
+                                            downloadFromUrl(
+                                              g.url,
+                                              `Gatepass_${order.booking_ref}_${i + 1}.png`,
+                                            )
+                                          }
+                                        >
+                                          <DownloadIcon fontSize="small" />
+                                        </IconButton>
+                                      </Stack>
+                                    ))}
+                                  </Stack>
+                                )}
+                              </Box>
+                            </Stack>
+                          </Box>
+                        )),
+                      )}
+                    </Stack>
+                  </Box>
+                )}
+              </Box>
+            )}
+
+            <Stack spacing={2}>
+              {collections.map((c, idx) => {
+                const receiver = receivers.find((r) => r.id === c.receiverId);
+                const items = receiver?.shippingdetails || [];
+
+                return (
+                  <Box
+                    key={c._key}
+                    sx={{
+                      border: "1px solid #e5e7eb",
+                      borderRadius: 2,
+                      p: 2,
+                      bgcolor: "#fcfcfd",
+                    }}
+                  >
+                    <Stack
+                      direction="row"
+                      justifyContent="space-between"
+                      alignItems="center"
+                      mb={1.5}
+                    >
+                      <Chip
+                        label={`Collection #${idx + 1}`}
+                        size="small"
+                        sx={{
+                          bgcolor: "#fff4e8",
+                          color: "#d96f10",
+                          fontWeight: 700,
+                          border: "1px solid #fbd9ae",
+                        }}
+                      />
+                      {collections.length > 1 && (
+                        <IconButton
+                          size="small"
+                          color="error"
+                          onClick={() => removeCollection(c._key)}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      )}
+                    </Stack>
+
+                    <Grid container spacing={2} mb={1}>
+                      <Grid size={{ xs: 12, sm: 4 }}>
+                        <FormControl fullWidth size="small">
+                          <InputLabel>Collection Method</InputLabel>
+                          <Select
+                            label="Collection Method"
+                            value={c.collectionMethod}
+                            onChange={(e) =>
+                              updateCollection(c._key, {
+                                collectionMethod: e.target.value,
+                              })
+                            }
+                          >
+                            <MenuItem value="">Select Method</MenuItem>
+                            <MenuItem value="Delivered by RGSL">
+                              Delivered by RGSL
+                            </MenuItem>
+                            <MenuItem value="Collected by Client">
+                              Collected by Client
+                            </MenuItem>
+                          </Select>
+                        </FormControl>
+                      </Grid>
+                      <Grid size={{ xs: 12, sm: 4 }}>
+                        <FormControl fullWidth size="small">
+                          <InputLabel>Scope</InputLabel>
+                          <Select
+                            label="Scope"
+                            value={c.collectionScope}
+                            onChange={(e) =>
+                              updateCollection(c._key, {
+                                collectionScope: e.target.value,
+                              })
+                            }
+                          >
+                            <MenuItem value="Full">Full</MenuItem>
+                            <MenuItem value="Partial">Partial</MenuItem>
+                          </Select>
+                        </FormControl>
+                      </Grid>
+                      <Grid size={{ xs: 12, sm: 4 }}>
+                        <FormControl fullWidth size="small">
+                          <InputLabel>Receiver</InputLabel>
+                          <Select
+                            label="Receiver"
+                            value={c.receiverId}
+                            onChange={(e) =>
+                              handleReceiverChange(c._key, e.target.value)
+                            }
+                          >
+                            <MenuItem value="">Select Receiver</MenuItem>
+                            {receivers.map((r) => (
+                              <MenuItem
+                                key={r.id}
+                                value={r.id}
+                                disabled={!receiverHasReleasable(r)}
+                              >
+                                {r.receiver_name || "Unnamed Receiver"}
+                                {payments &&
+                                  !isPaid(r.id) &&
+                                  !isApproved(r.id) &&
+                                  (isPartial(r.id)
+                                    ? " — Partially paid (needs approval)"
+                                    : " — Payment pending")}
+                              </MenuItem>
+                            ))}
+                          </Select>
+                        </FormControl>
+                      </Grid>
+                    </Grid>
+
+                    {c.receiverId && isApproved(c.receiverId) && (
+                      <Box
+                        sx={{
+                          mb: 1,
+                          px: 1.5,
+                          py: 1,
+                          borderRadius: 1.5,
+                          bgcolor: "#fff4e8",
+                          border: "1px dashed #f3c088",
+                        }}
                       >
-                        This receiver has no order items.
-                      </Typography>
+                        <Typography
+                          variant="caption"
+                          sx={{ fontWeight: 700, color: "#d96f10" }}
+                        >
+                          Release approved without payment
+                        </Typography>
+                        <Typography variant="body2">
+                          By{" "}
+                          <strong>
+                            {approvals[c.receiverId]?.approvedByName ||
+                              approvals[c.receiverId]?.approvedByEmail ||
+                              "—"}
+                          </strong>
+                          {approvals[c.receiverId]?.approvedAt &&
+                            ` on ${fmtDT(approvals[c.receiverId].approvedAt)}`}
+                        </Typography>
+                      </Box>
                     )}
 
-                    {items.map((item) => {
-                      const total = parseInt(item.totalNumber || 0, 10);
-                      const remaining = parseInt(
-                        item.remainingQty ?? item.totalNumber ?? 0,
-                        10,
-                      );
-                      const delivered = parseInt(item.deliveredQty || 0, 10);
-                      const rowState = c.items[item.itemRef] || {
-                        checked: false,
-                        qtyDelivered: "",
-                      };
+                    <Grid container spacing={2} my={2}>
+                      <Grid size={{ xs: 12, sm: 3 }}>
+                        <FormControl fullWidth size="small">
+                          <InputLabel>Driver</InputLabel>
+                          <Select
+                            label="Driver"
+                            value={c.driverId}
+                            onChange={(e) =>
+                              handleDriverChange(c._key, e.target.value)
+                            }
+                            renderValue={(val) => {
+                              if (!val) return "Select Driver";
+                              const d = drivers.find((dr) => dr.id === val);
+                              return d ? `${d.name} (${d.driver_id})` : "";
+                            }}
+                          >
+                            <MenuItem value="">
+                              <em>Select Driver</em>
+                            </MenuItem>
+                            {drivers.map((d) => {
+                              const trucks = getDriverTrucks(d);
+                              const deliveries = trucks.reduce(
+                                (sum, t) =>
+                                  sum + (Number(t.total_deliveries) || 0),
+                                0,
+                              );
+                              return (
+                                <MenuItem
+                                  key={d.id}
+                                  value={d.id}
+                                  sx={{ display: "block", py: 1 }}
+                                >
+                                  <Typography variant="body2" fontWeight={600}>
+                                    {d.name} ({d.driver_id})
+                                  </Typography>
+                                  <Typography
+                                    variant="caption"
+                                    color="text.secondary"
+                                    display="block"
+                                  >
+                                    {deliveries} deliveries
+                                  </Typography>
+                                  <Typography
+                                    variant="caption"
+                                    color="text.secondary"
+                                    display="block"
+                                  >
+                                    {trucks.length
+                                      ? trucks.map((t) => t.plate_no).join(", ")
+                                      : "No truck on file"}
+                                  </Typography>
+                                </MenuItem>
+                              );
+                            })}
+                          </Select>
+                        </FormControl>
+                      </Grid>
+                      <Grid size={{ xs: 12, sm: 3 }}>
+                        <TextField
+                          fullWidth
+                          size="small"
+                          label="Emirates ID / CNIC"
+                          placeholder="Emirates ID / CNIC"
+                          value={c.clientReceiverId}
+                          onChange={(e) =>
+                            updateCollection(c._key, {
+                              clientReceiverId: e.target.value,
+                            })
+                          }
+                        />
+                      </Grid>
+                      <Grid size={{ xs: 12, sm: 2 }}>
+                        <TextField
+                          fullWidth
+                          size="small"
+                          label="Phone Number"
+                          placeholder="+971"
+                          value={c.clientReceiverMobile}
+                          onChange={(e) =>
+                            updateCollection(c._key, {
+                              clientReceiverMobile: e.target.value,
+                            })
+                          }
+                        />
+                      </Grid>
+                      <Grid size={{ xs: 12, sm: 2 }}>
+                        <TextField
+                          fullWidth
+                          size="small"
+                          label="Vehicle Plate No (Optional)"
+                          value={c.plateNo}
+                          onChange={(e) =>
+                            updateCollection(c._key, {
+                              plateNo: e.target.value,
+                            })
+                          }
+                        />
+                      </Grid>
+                      <Grid size={{ xs: 12, sm: 2 }}>
+                        <TextField
+                          fullWidth
+                          size="small"
+                          type="date"
+                          label="Delivery Date"
+                          InputLabelProps={{ shrink: true }}
+                          value={c.deliveryDate}
+                          onChange={(e) =>
+                            updateCollection(c._key, {
+                              deliveryDate: e.target.value,
+                            })
+                          }
+                        />
+                      </Grid>
+                    </Grid>
 
-                      const overstayDays = getItemOverstayDays(item);
-                      const rel = itemRelease(c.receiverId, item);
-
-                      return (
+                    {c.receiverId && (
+                      <Box
+                        sx={{
+                          mt: 2,
+                          border: "1px solid #e5e7eb",
+                          borderRadius: 1.5,
+                          overflow: "hidden",
+                        }}
+                      >
                         <Box
-                          key={item.itemRef}
                           sx={{
                             display: "grid",
                             gridTemplateColumns:
                               "32px 1.1fr 0.9fr 0.8fr 0.7fr 0.8fr 0.8fr 1fr 1.1fr",
                             gap: 1,
-                            alignItems: "center",
                             px: 1.5,
                             py: 1,
-                            borderBottom: "1px solid #f0f0f0",
-                            opacity: rowState.checked ? 1 : rel.ok ? 0.6 : 0.45,
-                            "&:last-child": { borderBottom: "none" },
+                            bgcolor: "#f7f8fa",
+                            borderBottom: "1px solid #e5e7eb",
                           }}
                         >
-                          <Checkbox
-                            size="small"
-                            checked={rowState.checked}
-                            disabled={!rel.ok}
-                            onChange={(e) =>
-                              toggleItem(
-                                c._key,
-                                item.itemRef,
-                                e.target.checked,
-                                remaining,
-                                item.id,
-                              )
-                            }
-                            sx={{
-                              p: 0,
-                              color: "#f58220",
-                              "&.Mui-checked": { color: "#f58220" },
-                            }}
-                          />
-                          <Box sx={{ minWidth: 0 }}>
-                            <Tooltip title={item.itemRef}>
+                          {[
+                            "",
+                            "Item",
+                            "Delivered Date",
+                            "Overstayed",
+                            "Total Qty",
+                            "Delivered Qty",
+                            "Remaining Qty",
+                            "Qty Delivered",
+                            "Action",
+                          ].map((h, i) => (
+                            <Typography
+                              key={i}
+                              variant="caption"
+                              sx={{
+                                fontWeight: 700,
+                                color: "text.secondary",
+                                textTransform: "uppercase",
+                                fontSize: "0.65rem",
+                              }}
+                            >
+                              {h}
+                            </Typography>
+                          ))}
+                        </Box>
+
+                        {items.length === 0 && (
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ display: "block", p: 1.5 }}
+                          >
+                            This receiver has no order items.
+                          </Typography>
+                        )}
+
+                        {items.map((item) => {
+                          const total = parseInt(item.totalNumber || 0, 10);
+                          const remaining = parseInt(
+                            item.remainingQty ?? item.totalNumber ?? 0,
+                            10,
+                          );
+                          const delivered = parseInt(
+                            item.deliveredQty || 0,
+                            10,
+                          );
+                          const rowState = c.items[item.itemRef] || {
+                            checked: false,
+                            qtyDelivered: "",
+                          };
+
+                          const overstayDays = getItemOverstayDays(item);
+                          const rel = itemRelease(c.receiverId, item);
+                          const statusOk = isCollectableStatus(item.status);
+                          const selectable = rel.ok && statusOk;
+
+                          return (
+                            <Box
+                              key={item.itemRef}
+                              sx={{
+                                display: "grid",
+                                gridTemplateColumns:
+                                  "32px 1.1fr 0.9fr 0.8fr 0.7fr 0.8fr 0.8fr 1fr 1.1fr",
+                                gap: 1,
+                                alignItems: "center",
+                                px: 1.5,
+                                py: 1,
+                                borderBottom: "1px solid #f0f0f0",
+                                opacity: rowState.checked
+                                  ? 1
+                                  : selectable
+                                    ? 0.6
+                                    : 0.45,
+                                "&:last-child": { borderBottom: "none" },
+                              }}
+                            >
+                              <Checkbox
+                                size="small"
+                                checked={rowState.checked}
+                                disabled={!selectable}
+                                onChange={(e) =>
+                                  toggleItem(
+                                    c._key,
+                                    item.itemRef,
+                                    e.target.checked,
+                                    remaining,
+                                    item.id,
+                                  )
+                                }
+                                sx={{
+                                  p: 0,
+                                  color: "#f58220",
+                                  "&.Mui-checked": { color: "#f58220" },
+                                }}
+                              />
+                              <Box sx={{ minWidth: 0 }}>
+                                <Tooltip title={item.itemRef}>
+                                  <Typography
+                                    variant="body2"
+                                    fontWeight={600}
+                                    sx={{ wordBreak: "break-word" }}
+                                  >
+                                    {[item.category, item.subcategory]
+                                      .filter(Boolean)
+                                      .join(" › ") || "Unnamed item"}
+                                  </Typography>
+                                </Tooltip>
+                                {!rel.ok && (
+                                  <Typography
+                                    variant="caption"
+                                    display="block"
+                                    sx={{ color: "#c62828", fontWeight: 600 }}
+                                  >
+                                    {rel.reason}
+                                  </Typography>
+                                )}
+                                {rel.ok && !statusOk && (
+                                  <Typography
+                                    variant="caption"
+                                    display="block"
+                                    sx={{ color: "#c62828", fontWeight: 600 }}
+                                  >
+                                    {`Status is ${item.status || "Created"} · must be Ready for Delivery`}
+                                  </Typography>
+                                )}
+                                {rel.needsApproval && (
+                                  <Typography
+                                    variant="caption"
+                                    display="block"
+                                    sx={{ color: "#b26a00", fontWeight: 600 }}
+                                  >
+                                    Partially paid · needs approval
+                                  </Typography>
+                                )}
+                              </Box>
+                              <Typography variant="body2">
+                                {item.status === "Shipment Delivered"
+                                  ? fmtShortDate(item.eta)
+                                  : "—"}
+                              </Typography>
                               <Typography
                                 variant="body2"
-                                fontWeight={600}
-                                sx={{ wordBreak: "break-word" }}
+                                fontWeight={700}
+                                color={overstayDays > 0 ? "#c0392b" : "#16a34a"}
                               >
-                                {[item.category, item.subcategory]
-                                  .filter(Boolean)
-                                  .join(" › ") || "Unnamed item"}
+                                {overstayDays > 0 ? `${overstayDays}d` : "—"}
                               </Typography>
-                            </Tooltip>
-                            {!rel.ok && (
+                              <Typography variant="body2">{total}</Typography>
+                              <Typography variant="body2">
+                                {delivered}
+                              </Typography>
                               <Typography
-                                variant="caption"
-                                display="block"
-                                sx={{ color: "#c62828", fontWeight: 600 }}
+                                variant="body2"
+                                fontWeight={700}
+                                color={remaining === 0 ? "#16a34a" : "#d96f10"}
                               >
-                                {rel.reason}
+                                {remaining}
                               </Typography>
-                            )}
-                            {rel.needsApproval && (
-                              <Typography
-                                variant="caption"
-                                display="block"
-                                sx={{ color: "#b26a00", fontWeight: 600 }}
+                              <TextField
+                                type="number"
+                                size="small"
+                                placeholder="0"
+                                disabled={!rowState.checked}
+                                value={rowState.qtyDelivered}
+                                inputProps={{ min: 0, max: remaining }}
+                                onChange={(e) =>
+                                  setItemQty(
+                                    c._key,
+                                    item.itemRef,
+                                    e.target.value,
+                                    remaining,
+                                  )
+                                }
+                              />
+                              <Button
+                                size="small"
+                                variant="contained"
+                                color="error"
+                                disabled={overstayDays <= 0 || !c.receiverId}
+                                onClick={() => {
+                                  setInvoiceTarget({
+                                    receiverId: c.receiverId,
+                                    receiverName: receiver?.receiver_name,
+                                    itemRef: item.itemRef,
+                                    category: item.category,
+                                    subcategory: item.subcategory,
+                                    overstayDays,
+                                  });
+                                  setInvoiceModalOpen(true);
+                                }}
                               >
-                                Partially paid · needs approval
-                              </Typography>
-                            )}
-                          </Box>
-                          <Typography variant="body2">
-                            {item.status === "Shipment Delivered"
-                              ? fmtShortDate(item.eta)
-                              : "—"}
-                          </Typography>
-                          <Typography
-                            variant="body2"
-                            fontWeight={700}
-                            color={overstayDays > 0 ? "#c0392b" : "#16a34a"}
-                          >
-                            {overstayDays > 0 ? `${overstayDays}d` : "—"}
-                          </Typography>
-                          <Typography variant="body2">{total}</Typography>
-                          <Typography variant="body2">{delivered}</Typography>
-                          <Typography
-                            variant="body2"
-                            fontWeight={700}
-                            color={remaining === 0 ? "#16a34a" : "#d96f10"}
-                          >
-                            {remaining}
-                          </Typography>
-                          <TextField
-                            type="number"
+                                Create Invoice
+                              </Button>
+                            </Box>
+                          );
+                        })}
+                      </Box>
+                    )}
+
+                    <Box
+                      sx={{
+                        mt: 2,
+                        border: "1.5px dashed #f3c088",
+                        bgcolor: "#fffaf3",
+                        borderRadius: 1.5,
+                        p: 1.5,
+                      }}
+                    >
+                      <Stack
+                        direction="row"
+                        justifyContent="space-between"
+                        alignItems="center"
+                      >
+                        <Typography
+                          variant="caption"
+                          sx={{ fontWeight: 700, color: "#d96f10" }}
+                        >
+                          Gatepass (Optional)
+                        </Typography>
+                        <Stack direction="row" spacing={1}>
+                          <Button
+                            component="label"
                             size="small"
-                            placeholder="0"
-                            disabled={!rowState.checked}
-                            value={rowState.qtyDelivered}
-                            inputProps={{ min: 0, max: remaining }}
-                            onChange={(e) =>
-                              setItemQty(
-                                c._key,
-                                item.itemRef,
-                                e.target.value,
-                                remaining,
+                            disabled={
+                              !c.receiverId ||
+                              !receiverHasReleasable(
+                                receiver || { id: c.receiverId },
                               )
                             }
-                          />
-                          <Button
-                            size="small"
-                            variant="contained"
-                            color="error"
-                            disabled={overstayDays <= 0 || !c.receiverId}
-                            onClick={() => {
-                              setInvoiceTarget({
-                                receiverId: c.receiverId,
-                                receiverName: receiver?.receiver_name,
-                                itemRef: item.itemRef,
-                                category: item.category,
-                                subcategory: item.subcategory,
-                                overstayDays,
-                              });
-                              setInvoiceModalOpen(true);
-                            }}
-                          >
-                            Create Invoice
-                          </Button>
-                        </Box>
-                      );
-                    })}
-                  </Box>
-                )}
-
-                <Box
-                  sx={{
-                    mt: 2,
-                    border: "1.5px dashed #f3c088",
-                    bgcolor: "#fffaf3",
-                    borderRadius: 1.5,
-                    p: 1.5,
-                  }}
-                >
-                  <Stack
-                    direction="row"
-                    justifyContent="space-between"
-                    alignItems="center"
-                  >
-                    <Typography
-                      variant="caption"
-                      sx={{ fontWeight: 700, color: "#d96f10" }}
-                    >
-                      Gatepass (Optional)
-                    </Typography>
-                    <Stack direction="row" spacing={1}>
-                      <Button
-                        component="label"
-                        size="small"
-                        disabled={
-                          !c.receiverId ||
-                          !receiverHasReleasable(
-                            receiver || { id: c.receiverId },
-                          )
-                        }
-                        sx={{
-                          borderColor: "#f58220",
-                          color: "#f58220",
-                          border: "1px solid #f58220",
-                        }}
-                      >
-                        Upload Gatepass
-                        <input
-                          type="file"
-                          hidden
-                          multiple
-                          accept="image/*"
-                          onChange={(e) =>
-                            handleGatepassUpload(c._key, e.target.files)
-                          }
-                        />
-                      </Button>
-                    </Stack>
-                  </Stack>
-
-                  {c.gatepassFiles.length > 0 ? (
-                    <Stack direction="row" flexWrap="wrap" gap={1} mt={1.5}>
-                      {c.gatepassFiles.map((g, i) => (
-                        <Box
-                          key={i}
-                          sx={{
-                            position: "relative",
-                            width: 64,
-                            height: 64,
-                            borderRadius: 1,
-                            overflow: "hidden",
-                            border: "1px solid #e5e7eb",
-                          }}
-                        >
-                          <img
-                            src={g.previewUrl}
-                            alt="gatepass"
-                            style={{
-                              width: "100%",
-                              height: "100%",
-                              objectFit: "cover",
-                            }}
-                          />
-                          <IconButton
-                            size="small"
-                            onClick={() => removeGatepassFile(c._key, i)}
                             sx={{
-                              position: "absolute",
-                              top: 0,
-                              right: 0,
-                              bgcolor: "rgba(0,0,0,0.55)",
-                              color: "#fff",
-                              p: 0.25,
-                              "&:hover": { bgcolor: "rgba(0,0,0,0.75)" },
+                              borderColor: "#f58220",
+                              color: "#f58220",
+                              border: "1px solid #f58220",
                             }}
                           >
-                            <CloseIcon sx={{ fontSize: 12 }} />
-                          </IconButton>
-                        </Box>
-                      ))}
-                    </Stack>
-                  ) : (
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{ display: "block", mt: 1 }}
-                    >
-                      No gatepass images uploaded yet.
-                    </Typography>
-                  )}
-                </Box>
-              </Box>
-            );
-          })}
-        </Stack>
+                            Upload Gatepass
+                            <input
+                              type="file"
+                              hidden
+                              multiple
+                              accept="image/*"
+                              onChange={(e) =>
+                                handleGatepassUpload(c._key, e.target.files)
+                              }
+                            />
+                          </Button>
+                        </Stack>
+                      </Stack>
 
-        {receivers.length > 1 && (
-          <Button
-            startIcon={<AddIcon />}
-            onClick={addCollection}
-            sx={{
-              mt: 2,
-              border: "1.5px dashed #f58220",
-              color: "#d96f10",
-              "&:hover": { bgcolor: "#fff4e8" },
-            }}
-          >
-            Add Another Collection
-          </Button>
+                      {c.gatepassFiles.length > 0 ? (
+                        <Stack direction="row" flexWrap="wrap" gap={1} mt={1.5}>
+                          {c.gatepassFiles.map((g, i) => (
+                            <Box
+                              key={i}
+                              sx={{
+                                position: "relative",
+                                width: 64,
+                                height: 64,
+                                borderRadius: 1,
+                                overflow: "hidden",
+                                border: "1px solid #e5e7eb",
+                              }}
+                            >
+                              <img
+                                src={g.previewUrl}
+                                alt="gatepass"
+                                style={{
+                                  width: "100%",
+                                  height: "100%",
+                                  objectFit: "cover",
+                                }}
+                              />
+                              <IconButton
+                                size="small"
+                                onClick={() => removeGatepassFile(c._key, i)}
+                                sx={{
+                                  position: "absolute",
+                                  top: 0,
+                                  right: 0,
+                                  bgcolor: "rgba(0,0,0,0.55)",
+                                  color: "#fff",
+                                  p: 0.25,
+                                  "&:hover": { bgcolor: "rgba(0,0,0,0.75)" },
+                                }}
+                              >
+                                <CloseIcon sx={{ fontSize: 12 }} />
+                              </IconButton>
+                            </Box>
+                          ))}
+                        </Stack>
+                      ) : (
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{ display: "block", mt: 1 }}
+                        >
+                          No gatepass images uploaded yet.
+                        </Typography>
+                      )}
+                    </Box>
+                  </Box>
+                );
+              })}
+            </Stack>
+
+            {receivers.length > 1 && (
+              <Button
+                startIcon={<AddIcon />}
+                onClick={addCollection}
+                sx={{
+                  mt: 2,
+                  border: "1.5px dashed #f58220",
+                  color: "#d96f10",
+                  "&:hover": { bgcolor: "#fff4e8" },
+                }}
+              >
+                Add Another Collection
+              </Button>
+            )}
+          </>
         )}
       </DialogContent>
 
@@ -1978,7 +2132,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
         <Button
           variant="contained"
           onClick={openCreateConfirm}
-          disabled={saving}
+          disabled={saving || dataLoading}
           sx={{ bgcolor: "#f58220", "&:hover": { bgcolor: "#d96f10" } }}
         >
           {saving ? "Saving..." : "Save Collections"}
