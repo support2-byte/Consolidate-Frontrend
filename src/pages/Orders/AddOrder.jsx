@@ -23,9 +23,11 @@ import {
   FormControlLabel,
   CircularProgress,
   Autocomplete,
+  Tooltip,
   Checkbox,
   ListItemText,
   FormGroup,
+  Switch,
   FormControlLabel as CheckboxFormControlLabel,
 } from "@mui/material";
 import { toast } from "react-toastify";
@@ -36,6 +38,7 @@ import DialogTitle from "@mui/material/DialogTitle";
 import DialogActions from "@mui/material/DialogActions";
 import CloseIcon from "@mui/icons-material/Close";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
 import DownloadIcon from "@mui/icons-material/Download";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -233,6 +236,39 @@ const OrderForm = () => {
   const firstStatus = [...statuses].sort(
     (a, b) => a.sorting_number - b.sorting_number,
   )[0];
+
+  // Per-order email config (create mode only). Defaults come from each status'
+  // global "send email" toggle; only the statuses the user flips are stored.
+  const [statusEmailOverrides, setStatusEmailOverrides] = useState({});
+
+  const emailStatuses = useMemo(
+    () => statuses.filter((s) => s.order_status && s.status !== false),
+    [statuses],
+  );
+
+  const isStatusEmailOn = (s) =>
+    statusEmailOverrides[s.order_status] ?? s.send_email === true;
+
+  const toggleStatusEmail = (s) =>
+    setStatusEmailOverrides((prev) => {
+      const next = !isStatusEmailOn(s);
+      const copy = { ...prev };
+      if (next === (s.send_email === true)) delete copy[s.order_status];
+      else copy[s.order_status] = next;
+      return copy;
+    });
+
+  const setAllStatusEmails = (enabled) =>
+    setStatusEmailOverrides(
+      Object.fromEntries(
+        emailStatuses
+          .filter((s) => (s.send_email === true) !== enabled)
+          .map((s) => [s.order_status, enabled]),
+      ),
+    );
+
+  const enabledEmailCount = emailStatuses.filter(isStatusEmailOn).length;
+  const changedEmailCount = Object.keys(statusEmailOverrides).length;
 
   useEffect(() => {
     if (!isEditMode && firstStatus?.days_offset != null) {
@@ -2409,6 +2445,18 @@ const OrderForm = () => {
       formData.sendEmailNotification ? "true" : "false",
     );
 
+    if (!isEditMode) {
+      formDataToSend.append(
+        "status_email_config",
+        JSON.stringify(
+          emailStatuses.map((s) => ({
+            order_status: s.order_status,
+            send_email: isStatusEmailOn(s),
+          })),
+        ),
+      );
+    }
+
     try {
       const endpoint = isEditMode ? `/api/orders/${orderId}` : "/api/orders";
       const method = isEditMode ? "put" : "post";
@@ -2866,6 +2914,227 @@ const OrderForm = () => {
           </Stack>
           <Divider sx={{ my: 3, borderColor: "#e0e0e0" }} />
           <Stack spacing={2}>
+            {!isEditMode && emailStatuses.length > 0 && (
+              <Accordion
+                expanded={expanded.has("emailConfig")}
+                onChange={handleAccordionChange("emailConfig")}
+                sx={{
+                  borderRadius: 2,
+                  boxShadow: "none",
+                  "&:before": { display: "none" },
+                  "&.Mui-expanded": { boxShadow: "0 2px 8px rgba(0,0,0,0.1)" },
+                }}
+              >
+                <AccordionSummary
+                  expandIcon={<ExpandMoreIcon />}
+                  sx={{
+                    bgcolor: expanded.has("emailConfig")
+                      ? "#0d6c6a"
+                      : "#fff3e0",
+                    borderRadius: 2,
+                    "& .MuiAccordionSummary-content": {
+                      fontWeight: "bold",
+                      color: expanded.has("emailConfig") ? "#fff" : "#f58220",
+                      alignItems: "center",
+                      gap: 1.5,
+                      flexWrap: "wrap",
+                    },
+                  }}
+                >
+                  <NotificationsActiveOutlinedIcon fontSize="small" />
+                  Email Notifications by Status
+                  <Chip
+                    size="small"
+                    label={`${enabledEmailCount} of ${emailStatuses.length} on`}
+                    sx={{
+                      height: 22,
+                      fontWeight: 600,
+                      bgcolor: expanded.has("emailConfig")
+                        ? "rgba(255,255,255,0.2)"
+                        : "#fff",
+                      color: expanded.has("emailConfig") ? "#fff" : "#f58220",
+                    }}
+                  />
+                  {changedEmailCount > 0 && (
+                    <Chip
+                      size="small"
+                      label={`${changedEmailCount} customised`}
+                      sx={{
+                        height: 22,
+                        fontWeight: 600,
+                        bgcolor: "#f58220",
+                        color: "#fff",
+                      }}
+                    />
+                  )}
+                </AccordionSummary>
+                <AccordionDetails sx={{ p: 3, bgcolor: "#fff" }}>
+                  <Stack spacing={2.5}>
+                    <Stack
+                      direction={{ xs: "column", md: "row" }}
+                      spacing={2}
+                      justifyContent="space-between"
+                      alignItems={{ xs: "flex-start", md: "center" }}
+                    >
+                      <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ maxWidth: 720 }}
+                      >
+                        Pick which status updates send an email for{" "}
+                        <b>this order only</b>. Switches start from the global
+                        status settings and override them here. Parties with
+                        email notification unchecked are never emailed.
+                      </Typography>
+                      <Stack direction="row" spacing={1} flexShrink={0}>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          color="success"
+                          onClick={() => setAllStatusEmails(true)}
+                          sx={{ textTransform: "none", borderRadius: 5 }}
+                        >
+                          Enable all
+                        </Button>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          color="inherit"
+                          onClick={() => setAllStatusEmails(false)}
+                          sx={{ textTransform: "none", borderRadius: 5 }}
+                        >
+                          Disable all
+                        </Button>
+                        <Button
+                          size="small"
+                          disabled={changedEmailCount === 0}
+                          onClick={() => setStatusEmailOverrides({})}
+                          sx={{
+                            textTransform: "none",
+                            borderRadius: 5,
+                            color: "#f58220",
+                          }}
+                        >
+                          Reset to defaults
+                        </Button>
+                      </Stack>
+                    </Stack>
+                    <Box
+                      sx={{
+                        display: "grid",
+                        gridTemplateColumns: {
+                          xs: "1fr",
+                          sm: "repeat(2, 1fr)",
+                          md: "repeat(4, 1fr)",
+                        },
+                        gap: 1.5,
+                      }}
+                    >
+                      {emailStatuses.map((s, idx) => {
+                        const on = isStatusEmailOn(s);
+                        const changed = s.order_status in statusEmailOverrides;
+                        return (
+                          <Box
+                            key={s.id ?? s.order_status}
+                            onClick={() => toggleStatusEmail(s)}
+                            sx={{
+                              position: "relative",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 1.5,
+                              py: 1.25,
+                              pl: 2,
+                              pr: 1,
+                              overflow: "hidden",
+                              cursor: "pointer",
+                              borderRadius: 2,
+                              border: "1px solid",
+                              borderColor: on ? "#0d6c6a" : "#e6e6e6",
+                              bgcolor: on ? "#f0f9f8" : "#fff",
+                              transition: "all 0.15s",
+                              "&::before": {
+                                content: '""',
+                                position: "absolute",
+                                left: 0,
+                                top: 0,
+                                bottom: 0,
+                                width: 4,
+                                bgcolor: on ? "#0d6c6a" : "#e0e0e0",
+                              },
+                              "&:hover": {
+                                boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
+                              },
+                            }}
+                          >
+                            <Box
+                              sx={{
+                                width: 26,
+                                height: 26,
+                                flexShrink: 0,
+                                borderRadius: "50%",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontSize: 12,
+                                fontWeight: 700,
+                                bgcolor: on ? "#0d6c6a" : "#f1f1f1",
+                                color: on ? "#fff" : "#757575",
+                              }}
+                            >
+                              {idx + 1}
+                            </Box>
+                            <Box sx={{ flex: 1, minWidth: 0 }}>
+                              <Typography
+                                variant="body2"
+                                sx={{ fontWeight: 600, lineHeight: 1.3 }}
+                                noWrap
+                                title={s.order_status}
+                              >
+                                {s.order_status}
+                              </Typography>
+                              <Stack
+                                direction="row"
+                                spacing={0.75}
+                                alignItems="center"
+                              >
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    color: on ? "#0d6c6a" : "text.secondary",
+                                  }}
+                                >
+                                  {on ? "Email will be sent" : "No email"}
+                                </Typography>
+                                {changed && (
+                                  <Chip
+                                    size="small"
+                                    label="Changed"
+                                    sx={{
+                                      height: 16,
+                                      fontSize: 10,
+                                      fontWeight: 700,
+                                      bgcolor: "#fff3e0",
+                                      color: "#f58220",
+                                    }}
+                                  />
+                                )}
+                              </Stack>
+                            </Box>
+                            <Switch
+                              size="small"
+                              checked={on}
+                              color="success"
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={() => toggleStatusEmail(s)}
+                            />
+                          </Box>
+                        );
+                      })}
+                    </Box>
+                  </Stack>
+                </AccordionDetails>
+              </Accordion>
+            )}
             <Accordion
               expanded={expanded.has("panel1")}
               onChange={handleAccordionChange("panel1")}
@@ -3024,6 +3293,10 @@ const OrderForm = () => {
                           >
                             <Autocomplete
                               options={options2}
+                              getOptionDisabled={(option) =>
+                                typeof option !== "string" &&
+                                option.status === false
+                              }
                               loading={isLoading}
                               freeSolo={true}
                               getOptionLabel={(option) =>
@@ -3076,35 +3349,59 @@ const OrderForm = () => {
                                       : option.zoho_id || option.id
                                   }
                                 >
-                                  <div>
-                                    <strong>
-                                      {typeof option === "string"
-                                        ? option
-                                        : option.contact_name || ""}
-                                    </strong>
-                                    {typeof option !== "string" &&
-                                      option.email && (
-                                        <div
-                                          style={{
-                                            fontSize: "0.875em",
-                                            color: "#666",
-                                          }}
-                                        >
-                                          {option.email}
-                                        </div>
-                                      )}
-                                    {typeof option !== "string" &&
-                                      option.primary_phone && (
-                                        <div
-                                          style={{
-                                            fontSize: "0.875em",
-                                            color: "#666",
-                                          }}
-                                        >
-                                          {option.primary_phone}
-                                        </div>
-                                      )}
-                                  </div>
+                                  <Tooltip
+                                    title={
+                                      typeof option !== "string" &&
+                                      option.status === false
+                                        ? "Can't use this as Sender or Receiver, Please contact Admin for further Information"
+                                        : ""
+                                    }
+                                    placement="right"
+                                  >
+                                    <div
+                                      style={{
+                                        pointerEvents: "auto",
+                                        width: "100%",
+                                      }}
+                                      onClick={(e) => {
+                                        if (
+                                          typeof option !== "string" &&
+                                          option.status === false
+                                        ) {
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                        }
+                                      }}
+                                    >
+                                      <strong>
+                                        {typeof option === "string"
+                                          ? option
+                                          : option.contact_name || ""}
+                                      </strong>
+                                      {typeof option !== "string" &&
+                                        option.email && (
+                                          <div
+                                            style={{
+                                              fontSize: "0.875em",
+                                              color: "#666",
+                                            }}
+                                          >
+                                            {option.email}
+                                          </div>
+                                        )}
+                                      {typeof option !== "string" &&
+                                        option.primary_phone && (
+                                          <div
+                                            style={{
+                                              fontSize: "0.875em",
+                                              color: "#666",
+                                            }}
+                                          >
+                                            {option.primary_phone}
+                                          </div>
+                                        )}
+                                    </div>
+                                  </Tooltip>
                                 </li>
                               )}
                               noOptionsText={
@@ -5207,6 +5504,10 @@ const OrderForm = () => {
                           >
                             <Autocomplete
                               options={options3}
+                              getOptionDisabled={(option) =>
+                                typeof option !== "string" &&
+                                option.status === false
+                              }
                               loading={isLoading}
                               freeSolo={true}
                               getOptionLabel={(option) =>
@@ -5259,35 +5560,61 @@ const OrderForm = () => {
                                       : option.zoho_id || option.id
                                   }
                                 >
-                                  <div>
-                                    <strong>
-                                      {typeof option === "string"
-                                        ? option
-                                        : option.contact_name || ""}
-                                    </strong>
-                                    {typeof option !== "string" &&
-                                      option.email && (
-                                        <div
-                                          style={{
-                                            fontSize: "0.875em",
-                                            color: "#666",
-                                          }}
-                                        >
-                                          {option.email}
-                                        </div>
-                                      )}
-                                    {typeof option !== "string" &&
-                                      option.primary_phone && (
-                                        <div
-                                          style={{
-                                            fontSize: "0.875em",
-                                            color: "#666",
-                                          }}
-                                        >
-                                          {option.primary_phone}
-                                        </div>
-                                      )}
-                                  </div>
+                                  <Tooltip
+                                    title={
+                                      typeof option !== "string" &&
+                                      option.status === false
+                                        ? "Can't use this as Sender or Receiver"
+                                        : ""
+                                    }
+                                    placement="right"
+                                  >
+                                    <div
+                                      style={{
+                                        pointerEvents: "auto",
+                                        width: "100%",
+                                      }}
+                                      onClick={(e) => {
+                                        // Disabled options must not be selectable;
+                                        // pointer events are enabled here only for the tooltip
+                                        if (
+                                          typeof option !== "string" &&
+                                          option.status === false
+                                        ) {
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                        }
+                                      }}
+                                    >
+                                      <strong>
+                                        {typeof option === "string"
+                                          ? option
+                                          : option.contact_name || ""}
+                                      </strong>
+                                      {typeof option !== "string" &&
+                                        option.email && (
+                                          <div
+                                            style={{
+                                              fontSize: "0.875em",
+                                              color: "#666",
+                                            }}
+                                          >
+                                            {option.email}
+                                          </div>
+                                        )}
+                                      {typeof option !== "string" &&
+                                        option.primary_phone && (
+                                          <div
+                                            style={{
+                                              fontSize: "0.875em",
+                                              color: "#666",
+                                            }}
+                                          >
+                                            {option.primary_phone}
+                                          </div>
+                                        )}
+                                    </div>
+                                  </Tooltip>
                                 </li>
                               )}
                               noOptionsText={

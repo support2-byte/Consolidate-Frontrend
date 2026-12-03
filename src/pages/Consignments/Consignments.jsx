@@ -50,6 +50,9 @@ import {
   Visibility as VisibilityIcon,
   ContentCopy as ContentCopyIcon,
   Check as CheckIcon,
+  ReceiptLongOutlined as OrdersIcon,
+  Inventory2Outlined as ItemsIcon,
+  ViewInArOutlined as ContainerIcon,
 } from "@mui/icons-material";
 import { TimerReset } from "lucide-react";
 import dayjs from "dayjs";
@@ -119,42 +122,118 @@ const hoverTooltipProps = {
       boxShadow: "none",
     },
   },
+  popper: {
+    modifiers: [
+      {
+        name: "flip",
+        enabled: true,
+        options: {
+          fallbackPlacements: ["top-start", "bottom-end", "top-end"],
+        },
+      },
+      { name: "preventOverflow", options: { padding: 8, altAxis: true } },
+      { name: "offset", options: { offset: [0, 6] } },
+    ],
+  },
 };
 
-const HoverCard = ({ title, count, children }) => (
+// Shared props so every hover opens the same way (and on tap for touch screens)
+const hoverTooltipBase = {
+  placement: "bottom-start",
+  enterDelay: 120,
+  enterTouchDelay: 0,
+  leaveTouchDelay: 5000,
+  slotProps: hoverTooltipProps,
+};
+
+// Small pill = "there is a hover here": icon + value, fills teal on hover
+const HoverPill = ({ icon, children, sx }) => (
+  <Box
+    component="span"
+    sx={{
+      display: "inline-flex",
+      alignItems: "center",
+      gap: 0.5,
+      px: 1,
+      height: 24,
+      borderRadius: 12,
+      border: "1px solid #b2dfdb",
+      bgcolor: "#f1f8f7",
+      color: "#0a5250",
+      fontSize: 12,
+      fontWeight: 700,
+      cursor: "help",
+      transition: "all .15s",
+      "& svg": { fontSize: 15 },
+      "&:hover": {
+        bgcolor: "#0d6c6a",
+        borderColor: "#0d6c6a",
+        color: "#fff",
+        boxShadow: "0 2px 6px rgba(13,108,106,.35)",
+      },
+      ...sx,
+    }}
+  >
+    {icon}
+    {children}
+  </Box>
+);
+
+const HoverCard = ({ title, count, icon, children }) => (
   <Card
     variant="outlined"
     sx={{
-      p: 2,
-      borderRadius: 2,
-      borderColor: "divider",
-      bgcolor: "#fafafa",
-      width: 380,
-      boxShadow: 6,
+      borderRadius: 2.5,
+      borderColor: "#cfe9e7",
+      bgcolor: "#fff",
+      width: "min(380px, calc(100vw - 24px))",
+      maxWidth: "calc(100vw - 16px)",
+      wordBreak: "break-word",
+      boxShadow: "0 12px 32px rgba(0,0,0,.18)",
       color: "text.primary",
+      overflow: "hidden",
     }}
   >
     <Stack
       direction="row"
       justifyContent="space-between"
       alignItems="center"
-      sx={{ pb: 1, mb: 1.5, borderBottom: "1px solid", borderColor: "divider" }}
+      sx={{
+        px: 2,
+        py: 1.25,
+        bgcolor: "#e8f5f4",
+        borderBottom: "1px solid #cfe9e7",
+      }}
     >
-      <Typography
-        variant="subtitle2"
-        sx={{ fontWeight: "bold", color: "#f58220" }}
-      >
-        {title}
-      </Typography>
+      <Stack direction="row" alignItems="center" spacing={1}>
+        <Box
+          sx={{ display: "flex", color: "#0d6c6a", "& svg": { fontSize: 20 } }}
+        >
+          {icon}
+        </Box>
+        <Typography
+          variant="subtitle2"
+          sx={{ fontWeight: 800, color: "#0a5250" }}
+        >
+          {title}
+        </Typography>
+      </Stack>
       <Chip
-        label={`(${count})`}
+        label={count}
         size="small"
-        color="primary"
-        variant="outlined"
-        sx={{ fontSize: "0.7rem", height: 20, "& .MuiChip-label": { px: 0.5 } }}
+        sx={{
+          height: 20,
+          fontSize: "0.7rem",
+          fontWeight: 700,
+          bgcolor: "#0d6c6a",
+          color: "#fff",
+        }}
       />
     </Stack>
-    <Stack spacing={1} sx={{ maxHeight: 320, overflow: "auto" }}>
+    <Stack
+      spacing={1}
+      sx={{ p: 1.5, maxHeight: "min(360px, 50vh)", overflow: "auto" }}
+    >
       {children}
     </Stack>
   </Card>
@@ -166,6 +245,8 @@ const hoverRowSx = {
   border: "1px solid",
   borderColor: "grey.200",
   bgcolor: "#fff",
+  transition: "background-color .12s, border-color .12s",
+  "&:hover": { bgcolor: "#f7fbfb", borderColor: "#b2dfdb" },
 };
 
 const CopyBtn = ({ text }) => {
@@ -199,7 +280,7 @@ const ContainersHover = ({ containers }) => {
     .map((c) => c?.containerNo || c?.container_number)
     .filter(Boolean);
   return (
-    <HoverCard title="Containers" count={list.length}>
+    <HoverCard title="Containers" count={list.length} icon={<ContainerIcon />}>
       {list.length === 0 ? (
         <Typography variant="body2" color="text.secondary">
           No containers
@@ -240,7 +321,7 @@ const OrdersHover = ({ forms, items }) => {
     groups.get(k).push(it);
   });
   return (
-    <HoverCard title="Orders" count={groups.size}>
+    <HoverCard title="Orders" count={groups.size} icon={<OrdersIcon />}>
       {groups.size === 0 ? (
         <Typography variant="body2" color="text.secondary">
           No orders
@@ -307,7 +388,7 @@ const OrdersHover = ({ forms, items }) => {
 const ItemsHover = ({ items }) => {
   const list = Array.isArray(items) ? items : [];
   return (
-    <HoverCard title="Items" count={list.length}>
+    <HoverCard title="Items" count={list.length} icon={<ItemsIcon />}>
       {list.length === 0 ? (
         <Typography variant="body2" color="text.secondary">
           No items
@@ -318,8 +399,14 @@ const ItemsHover = ({ items }) => {
             HOVER_STATUS_COLORS[it.status] || HOVER_STATUS_COLORS.default;
           return (
             <Box key={it.id ?? i} sx={hoverRowSx}>
-              <Stack direction="row" alignItems="center" spacing={1}>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Stack
+                direction="row"
+                alignItems="center"
+                spacing={1}
+                flexWrap="wrap"
+                useFlexGap
+              >
+                <Box sx={{ flex: 1, minWidth: 120 }}>
                   <Typography
                     variant="caption"
                     color="text.secondary"
@@ -815,30 +902,56 @@ export default function Consignments() {
                     </TableCell>
                   )}
                   <TableCell sx={{ fontSize: 12, wordBreak: "break-word" }}>
-                    <Tooltip
-                      title={<ContainersHover containers={row.containers} />}
-                      slotProps={hoverTooltipProps}
+                    <Stack
+                      direction="row"
+                      alignItems="center"
+                      spacing={0.75}
+                      useFlexGap
+                      flexWrap="wrap"
                     >
-                      <Box
-                        component="span"
-                        onClick={() => {
-                          if (!row.consignment_number) return;
-                          navigator.clipboard
-                            ?.writeText(row.consignment_number)
-                            .then(() =>
-                              setSnackbar({
-                                open: true,
-                                message: `Copied: ${row.consignment_number}`,
-                                severity: "success",
-                              }),
-                            )
-                            .catch(() => {});
-                        }}
-                        sx={{ cursor: "copy", fontWeight: 600 }}
-                      >
-                        {row.consignment_number || "N/A"}
-                      </Box>
-                    </Tooltip>
+                      <Tooltip title="Click to copy">
+                        <Box
+                          component="span"
+                          onClick={() => {
+                            if (!row.consignment_number) return;
+                            navigator.clipboard
+                              ?.writeText(row.consignment_number)
+                              .then(() =>
+                                setSnackbar({
+                                  open: true,
+                                  message: `Copied: ${row.consignment_number}`,
+                                  severity: "success",
+                                }),
+                              )
+                              .catch(() => {});
+                          }}
+                          sx={{
+                            cursor: "pointer",
+                            fontWeight: 600,
+                            "&:hover": {
+                              color: "#0d6c6a",
+                              textDecoration: "underline",
+                            },
+                          }}
+                        >
+                          {row.consignment_number || "N/A"}
+                        </Box>
+                      </Tooltip>
+                      {(row.containers || []).length > 0 && (
+                        <Tooltip
+                          title={
+                            <ContainersHover containers={row.containers} />
+                          }
+                          {...hoverTooltipBase}
+                        >
+                          <span>
+                            <HoverPill icon={<ContainerIcon />}>
+                              {row.containers.length}
+                            </HoverPill>
+                          </span>
+                        </Tooltip>
+                      )}
+                    </Stack>
                   </TableCell>
                   <TableCell sx={{ fontSize: 12, wordBreak: "break-word" }}>
                     {row.shipperName?.substring(0, 20) ||
@@ -867,20 +980,24 @@ export default function Consignments() {
                           items={row.items}
                         />
                       }
-                      slotProps={hoverTooltipProps}
+                      {...hoverTooltipBase}
                     >
-                      <span style={{ cursor: "help" }}>
-                        {row.total_orders ?? 0}
+                      <span>
+                        <HoverPill icon={<OrdersIcon />}>
+                          {row.total_orders ?? 0}
+                        </HoverPill>
                       </span>
                     </Tooltip>
                   </TableCell>
                   <TableCell sx={{ fontSize: 12 }}>
                     <Tooltip
                       title={<ItemsHover items={row.items} />}
-                      slotProps={hoverTooltipProps}
+                      {...hoverTooltipBase}
                     >
-                      <span style={{ cursor: "help" }}>
-                        {row.delivered_items ?? 0}/{row.total_items ?? 0}
+                      <span>
+                        <HoverPill icon={<ItemsIcon />}>
+                          {row.delivered_items ?? 0}/{row.total_items ?? 0}
+                        </HoverPill>
                       </span>
                     </Tooltip>
                   </TableCell>
