@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from "react";
-import { Chip } from "@mui/material";
+import { Chip, Stack, Switch } from "@mui/material";
+import { toast } from "react-toastify";
 import CrudPage from "../../components/CrudPage";
 import { AppContext } from "../../context/AppContext";
 import { api } from "../../api";
@@ -25,6 +26,7 @@ export default function Customers() {
 
   const [lastSync, setLastSync] = useState(null);
   const [kycStatusMap, setKycStatusMap] = useState({});
+  const [togglingId, setTogglingId] = useState(null);
 
   const loadLastSync = async () => {
     try {
@@ -73,6 +75,23 @@ export default function Customers() {
     await loadKycStatusMap();
   };
 
+  const handleToggleStatus = async (row) => {
+    const next = !row.status;
+    setTogglingId(row.zoho_id);
+    try {
+      await api.patch(`/api/customers/${row.zoho_id}/status`, { status: next });
+      setCustomers((prev) =>
+        prev.map((c) =>
+          c.zoho_id === row.zoho_id ? { ...c, status: next } : c,
+        ),
+      );
+    } catch (err) {
+      toast.error(err.response?.data?.error || "Failed to update status");
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
   const handleSyncRow = async (zohoId) => {
     const { data } = await api.post(`/api/customers/${zohoId}/sync`);
     setCustomers((prev) => prev.map((c) => (c.zoho_id === zohoId ? data : c)));
@@ -90,7 +109,22 @@ export default function Customers() {
       { key: "contact_name", label: "Company" },
       { key: "created_by", label: "Created By" },
       { key: "modified_by", label: "Modified By" },
-      { key: "status", label: "Status" },
+      {
+        key: "status",
+        label: "Status",
+        render: (row) => (
+          <Stack direction="row" alignItems="center" spacing={0.5}>
+            <Switch
+              size="small"
+              color="success"
+              checked={!!row.status}
+              disabled={togglingId === row.zoho_id}
+              onChange={() => handleToggleStatus(row)}
+            />
+            <span>{row.status ? "Active" : "Inactive"}</span>
+          </Stack>
+        ),
+      },
       {
         key: "kyc_status",
         label: "KYC Status",
@@ -103,7 +137,7 @@ export default function Customers() {
         ),
       },
     ],
-    [],
+    [togglingId],
   );
 
   const kycFilter = useMemo(
