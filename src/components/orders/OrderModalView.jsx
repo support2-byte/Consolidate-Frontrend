@@ -3607,8 +3607,7 @@ const OrderModalView = ({
   };
 
   const lastSync = getLastSync();
-  // Tab positions shift when Files is hidden (Accounts)
-  const financeTabIndex = isReadOnlyRole ? 5 : 6;
+  const financeTabIndex = isReadOnlyRole ? 3 : 6;
 
   const tabs = [
     {
@@ -3623,17 +3622,17 @@ const OrderModalView = ({
       label: "Shipping",
       icon: <InventoryIcon sx={{ fontSize: 18, color: T.teal }} />,
     },
-    {
-      label: "History",
-      icon: <HistoryIcon sx={{ fontSize: 18, color: T.teal }} />,
-    },
-    {
-      label: "Transport",
-      icon: <DriveEtaIcon sx={{ fontSize: 18, color: T.teal }} />,
-    },
     ...(isReadOnlyRole
       ? []
       : [
+          {
+            label: "History",
+            icon: <HistoryIcon sx={{ fontSize: 18, color: T.teal }} />,
+          },
+          {
+            label: "Transport",
+            icon: <DriveEtaIcon sx={{ fontSize: 18, color: T.teal }} />,
+          },
           {
             label: "Files",
             icon: <AttachFileIcon sx={{ fontSize: 18, color: T.teal }} />,
@@ -3894,84 +3893,8 @@ const OrderModalView = ({
                   </CardContent>
                 </Card>
               </TabPanel>
-              <TabPanel value={tabValue} index={3}>
-                <Card
-                  variant="outlined"
-                  sx={{ borderRadius: 2.5, border: `1px solid ${T.grey200}` }}
-                >
-                  <CardContent sx={{ p: 3 }}>
-                    <SectionHeader
-                      icon={
-                        <HistoryIcon sx={{ color: T.teal, fontSize: 20 }} />
-                      }
-                      title="Status History"
-                      count={(selectedOrder.tracking || []).length}
-                      mb={1.5}
-                      action={renderHistoryToggle()}
-                    />
-                    {renderTracking()}
-                  </CardContent>
-                </Card>
-              </TabPanel>
-              <TabPanel value={tabValue} index={4}>
-                <Stack spacing={3}>
-                  {selectedOrder.transport_type !== "Drop Off" && (
-                    <Card
-                      variant="outlined"
-                      sx={{
-                        borderRadius: 2.5,
-                        border: `1px solid ${T.grey200}`,
-                      }}
-                    >
-                      <CardContent sx={{ p: 3 }}>
-                        <SectionHeader
-                          icon={
-                            <DriveEtaIcon
-                              sx={{ color: T.teal, fontSize: 20 }}
-                            />
-                          }
-                          title="Transport Details"
-                        />
-                        <FieldGrid
-                          cols={3}
-                          data={{
-                            "Transport Type": selectedOrder.transport_type,
-                            "Driver Name": selectedOrder.driver_name,
-                            "Driver Contact": selectedOrder.driver_contact,
-                            "Driver NIC": selectedOrder.driver_nic,
-                            "Pickup Location":
-                              selectedOrder.driver_pickup_location,
-                            "Truck Number": selectedOrder.truck_number,
-                            "Third Party Transport":
-                              selectedOrder.third_party_transport,
-                          }}
-                        />
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {selectedOrder.transport_type === "Drop Off" && (
-                    <Card
-                      variant="outlined"
-                      sx={{
-                        borderRadius: 2.5,
-                        border: `1px solid ${T.grey200}`,
-                      }}
-                    >
-                      <CardContent sx={{ p: 3 }}>
-                        <SectionHeader
-                          icon={
-                            <LocalShippingIcon
-                              sx={{ color: T.teal, fontSize: 20 }}
-                            />
-                          }
-                          title="Drop-Off Details"
-                        />
-                        {renderDropOff()}
-                      </CardContent>
-                    </Card>
-                  )}
-
+              {!isReadOnlyRole && (
+                <TabPanel value={tabValue} index={3}>
                   <Card
                     variant="outlined"
                     sx={{ borderRadius: 2.5, border: `1px solid ${T.grey200}` }}
@@ -3979,15 +3902,100 @@ const OrderModalView = ({
                     <CardContent sx={{ p: 3 }}>
                       <SectionHeader
                         icon={
-                          <InventoryIcon sx={{ color: T.teal, fontSize: 20 }} />
+                          <HistoryIcon sx={{ color: T.teal, fontSize: 20 }} />
                         }
-                        title="Collections"
+                        title="Status History"
+                        count={(selectedOrder.tracking || []).length}
+                        mb={1.5}
+                        action={renderHistoryToggle()}
                       />
-                      {renderCollections()}
+                      {renderTracking()}
                     </CardContent>
                   </Card>
-                </Stack>
-              </TabPanel>
+                </TabPanel>
+              )}
+              {!isReadOnlyRole && (
+                <TabPanel value={tabValue} index={4}>
+                  <Stack spacing={3}>
+                    {selectedOrder.transport_type !== "Drop Off" && (
+                      <Card
+                        variant="outlined"
+                        sx={{
+                          borderRadius: 2.5,
+                          border: `1px solid ${T.grey200}`,
+                        }}
+                      >
+                        <CardContent sx={{ p: 3 }}>
+                          <SectionHeader
+                            icon={
+                              <DriveEtaIcon
+                                sx={{ color: T.teal, fontSize: 20 }}
+                              />
+                            }
+                            title="Transport Details"
+                          />
+                          <FieldGrid
+                            cols={3}
+                            data={{
+                              "Transport Type": selectedOrder.transport_type,
+                              "Driver Name": selectedOrder.driver_name,
+                              "Driver Contact": selectedOrder.driver_contact,
+                              "Driver NIC": selectedOrder.driver_nic,
+                              "Pickup Location":
+                                selectedOrder.driver_pickup_location,
+                              "Truck Number": selectedOrder.truck_number,
+                              "Third Party Transport":
+                                selectedOrder.third_party_transport,
+                            }}
+                          />
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    {selectedOrder.transport_type === "Drop Off" && (
+                      <Card
+                        variant="outlined"
+                        sx={{
+                          borderRadius: 2.5,
+                          border: `1px solid ${T.grey200}`,
+                        }}
+                      >
+                        <CardContent sx={{ p: 3 }}>
+                          <SectionHeader
+                            icon={
+                              <LocalShippingIcon
+                                sx={{ color: T.teal, fontSize: 20 }}
+                              />
+                            }
+                            title="Drop-Off Details"
+                          />
+                          {renderDropOff()}
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    <Card
+                      variant="outlined"
+                      sx={{
+                        borderRadius: 2.5,
+                        border: `1px solid ${T.grey200}`,
+                      }}
+                    >
+                      <CardContent sx={{ p: 3 }}>
+                        <SectionHeader
+                          icon={
+                            <InventoryIcon
+                              sx={{ color: T.teal, fontSize: 20 }}
+                            />
+                          }
+                          title="Collections"
+                        />
+                        {renderCollections()}
+                      </CardContent>
+                    </Card>
+                  </Stack>
+                </TabPanel>
+              )}
 
               {!isReadOnlyRole && (
                 <TabPanel value={tabValue} index={5}>
