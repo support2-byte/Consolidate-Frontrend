@@ -17,7 +17,7 @@ import {
 } from "@mui/material";
 import { toast } from "react-toastify";
 import { api } from "../api";
-import { getStatusColors } from "../Utlis/statusColors";
+import { getStatusColors } from "../Utlis/statusColorsTheme";
 
 const TEAL = "#1a7a6e";
 const ORANGE = "#e07b2a";
@@ -118,25 +118,25 @@ export default function OrderTrackingPage() {
     switch (module?.toLowerCase()) {
       case "orders":
         return {
-          bg: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e3f2fd",
-          text: (t) => t.palette.mode === "dark" ? "#8ebaeb" : "#1565c0",
+          bg: (t) => (t.palette.mode === "dark" ? "#1d3b5f" : "#e3f2fd"),
+          text: (t) => (t.palette.mode === "dark" ? "#8ebaeb" : "#1565c0"),
         };
 
       case "containers":
         return {
-          bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
-          text: (t) => t.palette.mode === "dark" ? "#ebaf8e" : "#e65100",
+          bg: (t) => (t.palette.mode === "dark" ? "#523e35" : "#fff3e0"),
+          text: (t) => (t.palette.mode === "dark" ? "#ebaf8e" : "#e65100"),
         };
 
       case "consignments":
         return {
-          bg: (t) => t.palette.mode === "dark" ? "#223d39" : "#e8f5e9",
-          text: (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32",
+          bg: (t) => (t.palette.mode === "dark" ? "#223d39" : "#e8f5e9"),
+          text: (t) => (t.palette.mode === "dark" ? "#9edba1" : "#2e7d32"),
         };
 
       default:
         return {
-          bg: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5",
+          bg: (t) => (t.palette.mode === "dark" ? "#243044" : "#f5f5f5"),
           text: "text.secondary",
         };
     }
@@ -226,7 +226,13 @@ export default function OrderTrackingPage() {
               {loading ? (
                 <TableRow>
                   <TableCell colSpan={11} align="center" sx={{ py: 6 }}>
-                    <CircularProgress size={28} sx={{ color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL }} />
+                    <CircularProgress
+                      size={28}
+                      sx={{
+                        color: (t) =>
+                          t.palette.mode === "dark" ? "#92e8dd" : TEAL,
+                      }}
+                    />
                   </TableCell>
                 </TableRow>
               ) : paginatedRows.length === 0 ? (

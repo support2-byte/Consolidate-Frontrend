@@ -318,7 +318,8 @@ function DocTable({
                         <ExpandMoreIcon
                           fontSize="small"
                           sx={{
-                            color: (t) => t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                            color: (t) =>
+                              t.palette.mode === "dark" ? "#5eead4" : T.teal,
                             transition: "transform 0.2s",
                             transform: isOpen
                               ? "rotate(0deg)"
@@ -677,7 +678,7 @@ export default function FinanceOverview() {
         sx={{ mb: 2.5 }}
       >
         <Box sx={{ flex: 1, minWidth: 260 }}>
-          <Typography variant="h5" fontWeight={700} color={T.teal}>
+          <Typography variant="h5" fontWeight={700} color="var(--rg-tealText)">
             Finance Overview
           </Typography>
           <Typography variant="body2" sx={{ color: T.grey600 }}>
@@ -697,7 +698,10 @@ export default function FinanceOverview() {
               <RefreshIcon />
             )
           }
-          sx={{ borderColor: T.teal, color: (t) => t.palette.mode === "dark" ? "#5eead4" : T.teal }}
+          sx={{
+            borderColor: T.teal,
+            color: (t) => (t.palette.mode === "dark" ? "#5eead4" : T.teal),
+          }}
         >
           Refresh
         </Button>
@@ -781,7 +785,14 @@ export default function FinanceOverview() {
                 size="small"
                 checked={rfdOnly}
                 onChange={(e) => setRfdOnly(e.target.checked)}
-                sx={{ color: (t) => t.palette.mode === "dark" ? "#5eead4" : T.teal, "&.Mui-checked": { color: (t) => t.palette.mode === "dark" ? "#5eead4" : T.teal } }}
+                sx={{
+                  color: (t) =>
+                    t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                  "&.Mui-checked": {
+                    color: (t) =>
+                      t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                  },
+                }}
               />
             }
             label={
@@ -900,7 +911,12 @@ export default function FinanceOverview() {
 
         {loading ? (
           <Box sx={{ py: 6, textAlign: "center" }}>
-            <CircularProgress size={28} sx={{ color: (t) => t.palette.mode === "dark" ? "#5eead4" : T.teal }} />
+            <CircularProgress
+              size={28}
+              sx={{
+                color: (t) => (t.palette.mode === "dark" ? "#5eead4" : T.teal),
+              }}
+            />
           </Box>
         ) : (
           <Box>

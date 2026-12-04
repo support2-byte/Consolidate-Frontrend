@@ -34,23 +34,17 @@ const REPORTS = {
     path: "/api/reports/rfd-outstanding",
     file: "Warehouse-Outstanding",
   },
-  collections: {
-    label: "Delivery & Collection",
-    short: "Delivery & Collection",
-    path: "/api/reports/collections",
-    file: "Delivery-Collection",
-  },
   collected: {
-    label: "Collected",
-    short: "Collected",
+    label: "Daily Collection (collections created today)",
+    short: "Daily Collection",
     path: "/api/reports/collected",
-    file: "Collected",
+    file: "Daily-Collection",
   },
   due: {
-    label: "Due Collection",
-    short: "Due",
+    label: "Collection Report with Due Payments",
+    short: "Due Payments",
     path: "/api/reports/due",
-    file: "Due-Collection",
+    file: "Collection-Due-Payments",
   },
 };
 
@@ -136,7 +130,11 @@ export default function ReportsPage() {
   const { isSuperAdmin, isAdmin } = useAuth();
   const allowed = isSuperAdmin() || isAdmin();
 
-  const [selected, setSelected] = useState({ rfd: true, collections: true });
+  const [selected, setSelected] = useState({
+    rfd: true,
+    collected: true,
+    due: true,
+  });
   const [to, setTo] = useState([]);
   const [cc, setCc] = useState([]);
   const [bcc, setBcc] = useState([]);
@@ -144,7 +142,7 @@ export default function ReportsPage() {
     `Daily Consolidate Reports - ${todayLabel()}`,
   );
   const [message, setMessage] = useState(
-    "Your Daily Warehouse Outstanding Report & Warehouse Delivery & Collection Report.",
+    "Your Daily Warehouse Outstanding Report, Daily Collection Report & Collection Report with Due Payments.",
   );
   const [sending, setSending] = useState(false);
   const toDraft = useRef("");
@@ -259,13 +257,18 @@ export default function ReportsPage() {
 
   return (
     <Box sx={{ p: { xs: 2, md: 3 } }}>
-      <Typography variant="h5" fontWeight={700} color={TEAL} sx={{ mb: 0.5 }}>
+      <Typography
+        variant="h5"
+        fontWeight={700}
+        color="var(--rg-tealText)"
+        sx={{ mb: 0.5 }}
+      >
         Reports
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
-        The daily email goes out automatically at 5:00 PM UK time with both
-        reports. Here you can queue a manual email: the reports are saved as
-        they are right now, and you send it later from Email Notifications.
+        The daily email goes out automatically at 10:00 PM UAE time with the
+        three reports. Here you can queue a manual email: the reports are saved
+        as they are right now, and you send it later from Email Notifications.
       </Typography>
 
       <Box
@@ -278,7 +281,11 @@ export default function ReportsPage() {
       >
         <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2.5 }}>
           <Stack spacing={2}>
-            <Typography variant="subtitle1" fontWeight={700} color={TEAL}>
+            <Typography
+              variant="subtitle1"
+              fontWeight={700}
+              color="var(--rg-tealText)"
+            >
               Queue an email
             </Typography>
 
@@ -300,7 +307,12 @@ export default function ReportsPage() {
                             [key]: e.target.checked,
                           }))
                         }
-                        sx={{ "&.Mui-checked": { color: (t) => t.palette.mode === "dark" ? "#8eebe9" : TEAL } }}
+                        sx={{
+                          "&.Mui-checked": {
+                            color: (t) =>
+                              t.palette.mode === "dark" ? "#8eebe9" : TEAL,
+                          },
+                        }}
                       />
                     }
                     label={r.label}
@@ -374,7 +386,11 @@ export default function ReportsPage() {
             alignItems="center"
             justifyContent="space-between"
             flexWrap="wrap"
-            sx={{ p: 1.5, bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e8f5f4" }}
+            sx={{
+              p: 1.5,
+              bgcolor: (t) =>
+                t.palette.mode === "dark" ? "#1a3b47" : "#e8f5f4",
+            }}
           >
             <ToggleButtonGroup
               exclusive
