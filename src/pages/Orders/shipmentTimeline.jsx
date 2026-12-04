@@ -31,19 +31,19 @@ const CustomStepConnector = styled(StepConnector)(({ theme }) => ({
   [`& .${stepConnectorClasses.line}`]: {
     height: 5,
     border: 0,
-    backgroundColor: "#e0e0e0",
+    backgroundColor: (t) => t.palette.mode === "dark" ? "#2f3b52" : "#e0e0e0",
     borderRadius: 1,
   },
 }));
 
 const StatusIcon = ({ isCompleted, isCurrent }) => {
   if (isCompleted) {
-    return <CheckCircleIcon sx={{ color: "#16a34a", fontSize: 36 }} />;
+    return <CheckCircleIcon sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebb1" : "#16a34a", fontSize: 36 }} />;
   }
   if (isCurrent) {
     return <RadioButtonCheckedIcon sx={{ color: "#f58220", fontSize: 40 }} />;
   }
-  return <RadioButtonUncheckedIcon sx={{ color: "#bdbdbd", fontSize: 32 }} />;
+  return <RadioButtonUncheckedIcon sx={{ color: "text.disabled", fontSize: 32 }} />;
 };
 
 const ShipmentTimeline = ({
@@ -88,7 +88,7 @@ const ShipmentTimeline = ({
         borderRadius: 3,
         mt: 5,
         py: 10,
-        bgcolor: "#ffffff",
+        bgcolor: "background.paper",
         border: "none",
       }}
     >
@@ -124,8 +124,8 @@ const ShipmentTimeline = ({
                     color: isCurrent
                       ? "#f58220"
                       : isCompleted
-                        ? "#16a34a"
-                        : "#757575",
+                        ? (t) => t.palette.mode === "dark" ? "#8eebb1" : "#16a34a"
+                        : "text.secondary",
                     fontSize: { xs: "0.75rem", sm: "0.85rem", md: "0.95rem" },
                   },
                 }}

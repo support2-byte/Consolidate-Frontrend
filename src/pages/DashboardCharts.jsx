@@ -419,7 +419,7 @@ const DashboardCharts = () => {
                             target="_blank"
                             rel="noopener noreferrer"
                             underline="hover"
-                            sx={{ fontWeight: 600, color: "#0d6c6a" }}
+                            sx={{ fontWeight: 600, color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
                           >
                             {order.rgl_booking_number}
                           </Link>
@@ -562,7 +562,7 @@ const DashboardCharts = () => {
                             target="_blank"
                             rel="noopener noreferrer"
                             underline="hover"
-                            sx={{ fontWeight: 600, color: "#0d6c6a" }}
+                            sx={{ fontWeight: 600, color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
                           >
                             {cons.consignment_number}
                           </Link>

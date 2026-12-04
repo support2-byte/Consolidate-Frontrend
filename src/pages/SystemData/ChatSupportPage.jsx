@@ -33,9 +33,9 @@ import { useAuth } from "../../context/AuthContext";
 // Brand palette
 const TEAL = "#097D76";
 const TEAL_DARK = "#065F5A";
-const TEAL_SOFT = "#E6F3F2";
+const TEAL_SOFT = "var(--rg-tealLight)";
 const ORANGE = "#F38120";
-const ORANGE_SOFT = "#FEF1E4";
+const ORANGE_SOFT = "var(--rg-orangeLight)";
 
 export default function ChatSupportPage() {
   const { user } = useAuth();
@@ -155,7 +155,7 @@ export default function ChatSupportPage() {
       sx={{
         display: "flex",
         height: "calc(100vh - 100px)",
-        bgcolor: "#FAFAF9",
+        bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#FAFAF9",
         borderRadius: 2,
         overflow: "hidden",
         border: "1px solid",
@@ -168,7 +168,7 @@ export default function ChatSupportPage() {
           width: 340,
           borderRight: "1px solid",
           borderColor: "rgba(9,125,118,0.15)",
-          bgcolor: "#fff",
+          bgcolor: "background.paper",
           display: "flex",
           flexDirection: "column",
         }}
@@ -191,7 +191,7 @@ export default function ChatSupportPage() {
               fontWeight: 600,
               textTransform: "none",
               color: "text.secondary",
-              "&.Mui-selected": { color: TEAL },
+              "&.Mui-selected": { color: (t) => t.palette.mode === "dark" ? "#8eebe6" : TEAL },
             },
           }}
         >
@@ -295,7 +295,7 @@ export default function ChatSupportPage() {
                 mb: 1.5,
               }}
             >
-              <Typography sx={{ fontSize: 22, color: TEAL }}>💬</Typography>
+              <Typography sx={{ fontSize: 22, color: (t) => t.palette.mode === "dark" ? "#8eebe6" : TEAL }}>💬</Typography>
             </Box>
             <Typography color="text.secondary">
               Select a conversation to start chatting
@@ -311,7 +311,7 @@ export default function ChatSupportPage() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                bgcolor: "#fff",
+                bgcolor: "background.paper",
               }}
             >
               <Stack direction="row" alignItems="center" spacing={1.5}>
@@ -377,10 +377,10 @@ export default function ChatSupportPage() {
               </Stack>
             </Box>
 
-            <Box sx={{ flex: 1, overflowY: "auto", p: 2, bgcolor: "#FAFAF9" }}>
+            <Box sx={{ flex: 1, overflowY: "auto", p: 2, bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#FAFAF9" }}>
               {loadingMessages ? (
                 <Box sx={{ display: "flex", justifyContent: "center", mt: 4 }}>
-                  <CircularProgress size={24} sx={{ color: TEAL }} />
+                  <CircularProgress size={24} sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe6" : TEAL }} />
                 </Box>
               ) : (
                 <Stack spacing={1.5}>
@@ -399,7 +399,7 @@ export default function ChatSupportPage() {
                           <Typography
                             variant="caption"
                             sx={{
-                              color: TEAL_DARK,
+                              color: (t) => t.palette.mode === "dark" ? "#8eebe6" : TEAL_DARK,
                               fontWeight: 600,
                               whiteSpace: "nowrap",
                             }}
@@ -427,7 +427,7 @@ export default function ChatSupportPage() {
                           sx={{
                             p: 1.5,
                             maxWidth: "70%",
-                            bgcolor: isAdmin ? TEAL : "#fff",
+                            bgcolor: isAdmin ? TEAL : "background.paper",
                             color: isAdmin ? "#fff" : "text.primary",
                             border: isAdmin
                               ? "none"
@@ -480,7 +480,7 @@ export default function ChatSupportPage() {
                 display: "flex",
                 gap: 1,
                 alignItems: "center",
-                bgcolor: "#fff",
+                bgcolor: "background.paper",
               }}
             >
               <IconButton
@@ -488,7 +488,7 @@ export default function ChatSupportPage() {
                 disabled={uploading}
                 htmlFor="chat-attachment-input"
                 sx={{
-                  color: TEAL,
+                  color: (t) => t.palette.mode === "dark" ? "#8eebe6" : TEAL,
                   "&:hover": { bgcolor: TEAL_SOFT },
                 }}
               >
@@ -513,7 +513,7 @@ export default function ChatSupportPage() {
                 sx={{
                   "& .MuiOutlinedInput-root": {
                     borderRadius: 3,
-                    bgcolor: "#FAFAF9",
+                    bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#FAFAF9",
                     "& fieldset": { borderColor: "rgba(9,125,118,0.2)" },
                     "&:hover fieldset": { borderColor: TEAL },
                     "&.Mui-focused fieldset": { borderColor: TEAL },

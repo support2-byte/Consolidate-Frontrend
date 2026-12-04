@@ -83,74 +83,74 @@ const formatDate = (v) => {
 };
 
 const ACTIONS = {
-  status_changed: { label: "Status changed", bg: "#e3f2fd", text: "#1565c0" },
-  admin_notified: { label: "Admin notified", bg: "#fff3e0", text: "#e65100" },
-  grace_added: { label: "Grace added", bg: "#e8f5e9", text: "#2e7d32" },
-  delayed: { label: "Marked Delayed", bg: "#ffebee", text: "#c62828" },
-  auto_delayed: { label: "Auto-delayed", bg: "#ffebee", text: "#c62828" },
+  status_changed: { label: "Status changed", bg: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e3f2fd", text: (t) => t.palette.mode === "dark" ? "#8ebaeb" : "#1565c0" },
+  admin_notified: { label: "Admin notified", bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0", text: (t) => t.palette.mode === "dark" ? "#ebaf8e" : "#e65100" },
+  grace_added: { label: "Grace added", bg: (t) => t.palette.mode === "dark" ? "#223d39" : "#e8f5e9", text: (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32" },
+  delayed: { label: "Marked Delayed", bg: (t) => t.palette.mode === "dark" ? "#492a38" : "#ffebee", text: (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828" },
+  auto_delayed: { label: "Auto-delayed", bg: (t) => t.palette.mode === "dark" ? "#492a38" : "#ffebee", text: (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828" },
 };
 
 const FLAG_INFO = [
   {
     value: "on_track",
     label: "On track",
-    bg: "#f5f5f5",
-    text: "#616161",
+    bg: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5",
+    text: "text.secondary",
     desc: "Idle days are below Check After.",
   },
   {
     value: "stale",
     label: "Stale",
-    bg: "#fff3e0",
-    text: "#e65100",
+    bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
+    text: (t) => t.palette.mode === "dark" ? "#ebaf8e" : "#e65100",
     desc: "Idle days reached Check After. Needs admin action.",
   },
   {
     value: "delayed",
     label: "Delayed",
-    bg: "#ffebee",
-    text: "#c62828",
+    bg: (t) => t.palette.mode === "dark" ? "#492a38" : "#ffebee",
+    text: (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828",
     desc: "Marked by an admin, or automatically after 2 graces.",
   },
   {
     value: "closed",
     label: "Closed",
-    bg: "#e8f5e9",
-    text: "#2e7d32",
+    bg: (t) => t.palette.mode === "dark" ? "#223d39" : "#e8f5e9",
+    text: (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32",
     desc: "Delivered, rejected or cancelled. Not monitored.",
   },
   {
     value: "eta_reached",
     label: "ETA Reached",
-    bg: "#f3e5f5",
-    text: "#6a1b9a",
+    bg: (t) => t.palette.mode === "dark" ? "#3c2957" : "#f3e5f5",
+    text: (t) => t.palette.mode === "dark" ? "#c88eeb" : "#6a1b9a",
     desc: "Today is on or after the ETA. Only Stale or Delayed items; On track and Closed are excluded.",
   },
 ];
 
-const ETA_REACHED = { label: "ETA Reached", bg: "#f3e5f5", text: "#6a1b9a" };
+const ETA_REACHED = { label: "ETA Reached", bg: (t) => t.palette.mode === "dark" ? "#3c2957" : "#f3e5f5", text: (t) => t.palette.mode === "dark" ? "#c88eeb" : "#6a1b9a" };
 
 const flagOf = (r) => {
   if (r.is_delayed)
     return {
       label: "Delayed",
-      bg: "#ffebee",
-      text: "#c62828",
+      bg: (t) => t.palette.mode === "dark" ? "#492a38" : "#ffebee",
+      text: (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828",
       tip:
         r.delayed_reason === "auto"
           ? "Auto-marked after grace limit"
           : "Marked by admin",
     };
   if (FINAL.includes(r.status))
-    return { label: "Closed", bg: "#e8f5e9", text: "#2e7d32" };
+    return { label: "Closed", bg: (t) => t.palette.mode === "dark" ? "#223d39" : "#e8f5e9", text: (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32" };
   if (r.idle_days >= r.check_after_days)
     return {
       label: "Stale",
-      bg: "#fff3e0",
-      text: "#e65100",
+      bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
+      text: (t) => t.palette.mode === "dark" ? "#ebaf8e" : "#e65100",
       tip: `No update for ${r.idle_days} days (check point: ${r.check_after_days} days)`,
     };
-  return { label: "On track", bg: "#f5f5f5", text: "#616161" };
+  return { label: "On track", bg: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5", text: "text.secondary" };
 };
 
 export default function ETAMonitoringPage() {
@@ -283,7 +283,7 @@ export default function ETAMonitoringPage() {
           variant="outlined"
           onClick={runNow}
           disabled={running}
-          sx={{ borderColor: TEAL, color: TEAL }}
+          sx={{ borderColor: TEAL, color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL }}
         >
           {running ? <CircularProgress size={18} /> : "Run check now"}
         </Button>
@@ -291,7 +291,7 @@ export default function ETAMonitoringPage() {
 
       <Paper
         elevation={0}
-        sx={{ p: 2, mb: 2, border: "1px solid #e8e8e8", borderRadius: 2 }}
+        sx={{ p: 2, mb: 2, border: (t) => `1px solid ${t.palette.divider}`, borderRadius: 2 }}
       >
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -362,7 +362,7 @@ export default function ETAMonitoringPage() {
                     setEtaTo("");
                     setPage(0);
                   }}
-                  sx={{ color: TEAL }}
+                  sx={{ color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL }}
                 >
                   Clear dates
                 </Button>
@@ -461,7 +461,7 @@ export default function ETAMonitoringPage() {
       <Paper
         elevation={0}
         sx={{
-          border: "1px solid #e8e8e8",
+          border: (t) => `1px solid ${t.palette.divider}`,
           borderRadius: 2,
           overflow: "hidden",
         }}
@@ -501,7 +501,7 @@ export default function ETAMonitoringPage() {
               {loading ? (
                 <TableRow>
                   <TableCell colSpan={12} align="center" sx={{ py: 6 }}>
-                    <CircularProgress size={28} sx={{ color: TEAL }} />
+                    <CircularProgress size={28} sx={{ color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL }} />
                   </TableCell>
                 </TableRow>
               ) : rows.length === 0 ? (
@@ -509,7 +509,7 @@ export default function ETAMonitoringPage() {
                   <TableCell
                     colSpan={12}
                     align="center"
-                    sx={{ py: 6, color: "#aaa" }}
+                    sx={{ py: 6, color: "text.disabled" }}
                   >
                     {tab === 0
                       ? "No items are being monitored yet. Click Run check now."
@@ -545,7 +545,7 @@ export default function ETAMonitoringPage() {
                         }
                         sx={{
                           cursor: "pointer",
-                          bgcolor: isOpen ? "#d9eeec" : undefined,
+                          bgcolor: isOpen ? (t) => t.palette.mode === "dark" ? "#1a3b47" : "#d9eeec" : undefined,
                           "& > td": {
                             borderBottom: isOpen ? "none" : undefined,
                           },
@@ -563,7 +563,7 @@ export default function ETAMonitoringPage() {
                             )}
                           </IconButton>
                         </TableCell>
-                        <TableCell sx={{ fontWeight: 600, color: TEAL }}>
+                        <TableCell sx={{ fontWeight: 600, color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL }}>
                           {g.formNo || "-"}
                         </TableCell>
                         <TableCell sx={{ fontWeight: 600 }}>
@@ -592,14 +592,14 @@ export default function ETAMonitoringPage() {
 
                       {isOpen && (
                         <>
-                          <TableRow sx={{ bgcolor: "#ffe9d2" }}>
+                          <TableRow sx={{ bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#ffe9d2" }}>
                             <TableCell
                               colSpan={3}
                               sx={{
                                 borderLeft: "4px solid #f58220",
                                 fontSize: 11,
                                 fontWeight: 700,
-                                color: "#8a4b0f",
+                                color: (t) => t.palette.mode === "dark" ? "#ebbc8e" : "#8a4b0f",
                                 textTransform: "uppercase",
                                 letterSpacing: 0.5,
                                 py: 0.75,
@@ -623,7 +623,7 @@ export default function ETAMonitoringPage() {
                                 sx={{
                                   fontSize: 11,
                                   fontWeight: 700,
-                                  color: "#8a4b0f",
+                                  color: (t) => t.palette.mode === "dark" ? "#ebbc8e" : "#8a4b0f",
                                   textTransform: "uppercase",
                                   letterSpacing: 0.5,
                                   py: 0.75,
@@ -643,8 +643,8 @@ export default function ETAMonitoringPage() {
                                 key={`${r.item_ref}-${i}`}
                                 hover
                                 sx={{
-                                  bgcolor: "#fff8f1",
-                                  "&:hover": { bgcolor: "#fff0e0 !important" },
+                                  bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : (t) => t.palette.mode === "dark" ? "#3a3238" : "#fff8f1",
+                                  "&:hover": { bgcolor: (t) => (t.palette.mode === "dark" ? "#4d3a2f" : "#fff0e0") + " !important" },
                                   "& > td": {
                                     borderBottom: last
                                       ? `2px solid ${TEAL}`
@@ -724,8 +724,8 @@ export default function ETAMonitoringPage() {
                   const st = getStatusColors(r.status);
                   const a = ACTIONS[r.action] || {
                     label: r.action,
-                    bg: "#f5f5f5",
-                    text: "#616161",
+                    bg: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5",
+                    text: "text.secondary",
                   };
                   return (
                     <TableRow key={r.id} hover>

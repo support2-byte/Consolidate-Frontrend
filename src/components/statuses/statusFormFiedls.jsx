@@ -46,14 +46,14 @@ export function StatusFormFields({ form, onChange }) {
         helperText="Default days an admin can add to the ETA when an order is stuck in this status"
       />
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        <Typography variant="body2" sx={{ color: "#555" }}>
+        <Typography variant="body2" sx={{ color: "text.secondary" }}>
           Active
         </Typography>
         <Switch
           checked={form.status}
           onChange={(e) => onChange("status", e.target.checked)}
           sx={{
-            "& .MuiSwitch-switchBase.Mui-checked": { color: TEAL },
+            "& .MuiSwitch-switchBase.Mui-checked": { color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL },
             "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": {
               bgcolor: TEAL,
             },

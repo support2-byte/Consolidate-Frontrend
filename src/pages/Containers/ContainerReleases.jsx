@@ -152,7 +152,7 @@ export default function ContainerReleases() {
         p: 3,
         borderRadius: 3,
         boxShadow: 3,
-        bgcolor: "#fafafa",
+        bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa",
       }}
     >
       <Stack

@@ -400,7 +400,7 @@ export default function CrudPage({
                 borderColor: ORANGE,
                 color: ORANGE,
                 fontWeight: 600,
-                "&:hover": { borderColor: ORANGE, bgcolor: "#fdf1e7" },
+                "&:hover": { borderColor: ORANGE, bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fdf1e7" },
               }}
             >
               Import from Doc
@@ -412,7 +412,7 @@ export default function CrudPage({
               size="small"
               startIcon={
                 zohoSyncing ? (
-                  <CircularProgress size={16} sx={{ color: TEAL }} />
+                  <CircularProgress size={16} sx={{ color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL }} />
                 ) : (
                   <SyncIcon />
                 )
@@ -421,9 +421,9 @@ export default function CrudPage({
               disabled={zohoSyncing}
               sx={{
                 borderColor: TEAL,
-                color: TEAL,
+                color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL,
                 fontWeight: 600,
-                "&:hover": { borderColor: TEAL, bgcolor: "#e6f4f1" },
+                "&:hover": { borderColor: TEAL, bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e6f4f1" },
               }}
             >
               Sync Zoho
@@ -438,9 +438,9 @@ export default function CrudPage({
               disabled={zohoSyncing}
               sx={{
                 borderColor: "#c62828",
-                color: "#c62828",
+                color: (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828",
                 fontWeight: 600,
-                "&:hover": { borderColor: "#c62828", bgcolor: "#fdecea" },
+                "&:hover": { borderColor: "#c62828", bgcolor: (t) => t.palette.mode === "dark" ? "#492a38" : "#fdecea" },
               }}
             >
               Full Sync
@@ -466,12 +466,12 @@ export default function CrudPage({
       {onReloadZoho && (
         <Typography
           variant="body2"
-          sx={{ display: "block", mb: 2, color: "#333", fontWeight: 500 }}
+          sx={{ display: "block", mb: 2, color: "text.secondary", fontWeight: 500 }}
         >
           {lastSync ? (
             <>
               Last synced:{" "}
-              <Box component="span" sx={{ fontWeight: 700, color: TEAL }}>
+              <Box component="span" sx={{ fontWeight: 700, color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL }}>
                 {new Date(lastSync.synced_at).toLocaleString()}
               </Box>{" "}
               by{" "}
@@ -500,11 +500,11 @@ export default function CrudPage({
           placeholder="Search..."
           value={searchTerm}
           onChange={handleSearchChange}
-          sx={{ minWidth: 260, bgcolor: "white" }}
+          sx={{ minWidth: 260, bgcolor: "background.paper" }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
-                <SearchIcon fontSize="small" sx={{ color: "#999" }} />
+                <SearchIcon fontSize="small" sx={{ color: "text.disabled" }} />
               </InputAdornment>
             ),
           }}
@@ -527,7 +527,7 @@ export default function CrudPage({
                 setExtraFilterValue(e.target.value);
                 setPage(0);
               }}
-              sx={{ minWidth: 180, bgcolor: "white" }}
+              sx={{ minWidth: 180, bgcolor: "background.paper" }}
             >
               <MenuItem value="all">All</MenuItem>
               {extraFilter.options.map((o) => (
@@ -595,7 +595,7 @@ export default function CrudPage({
       <Paper
         elevation={0}
         sx={{
-          border: "1px solid #e8e8e8",
+          border: (t) => `1px solid ${t.palette.divider}`,
           borderRadius: 2,
           overflow: "hidden",
         }}
@@ -629,7 +629,7 @@ export default function CrudPage({
                     align="center"
                     sx={{ py: 6 }}
                   >
-                    <CircularProgress size={28} sx={{ color: TEAL }} />
+                    <CircularProgress size={28} sx={{ color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL }} />
                   </TableCell>
                 </TableRow>
               ) : paginatedRows.length === 0 ? (
@@ -637,7 +637,7 @@ export default function CrudPage({
                   <TableCell
                     colSpan={columns.length + 1}
                     align="center"
-                    sx={{ py: 6, color: "#aaa" }}
+                    sx={{ py: 6, color: "text.disabled" }}
                   >
                     No records found.
                   </TableCell>
@@ -647,8 +647,8 @@ export default function CrudPage({
                   <TableRow
                     key={row.zoho_id}
                     sx={{
-                      "&:hover": { bgcolor: "#e6f4f1" },
-                      "&:nth-of-type(even)": { bgcolor: "#fafafa" },
+                      "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e6f4f1" },
+                      "&:nth-of-type(even)": { bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa" },
                     }}
                   >
                     {columns.map((c) => (
@@ -689,14 +689,14 @@ export default function CrudPage({
                                   String(row.zoho_id).startsWith("LOCAL-")
                                 }
                                 sx={{
-                                  color: TEAL,
-                                  "&:hover": { bgcolor: "#e6f4f1" },
+                                  color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL,
+                                  "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e6f4f1" },
                                 }}
                               >
                                 {rowSyncingId === row.zoho_id ? (
                                   <CircularProgress
                                     size={16}
-                                    sx={{ color: TEAL }}
+                                    sx={{ color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL }}
                                   />
                                 ) : (
                                   <SyncIcon fontSize="small" />
@@ -710,8 +710,8 @@ export default function CrudPage({
                             size="small"
                             onClick={() => startEdit(row)}
                             sx={{
-                              color: TEAL,
-                              "&:hover": { bgcolor: "#e6f4f1" },
+                              color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL,
+                              "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e6f4f1" },
                             }}
                           >
                             <EditIcon fontSize="small" />
@@ -722,8 +722,8 @@ export default function CrudPage({
                             size="small"
                             onClick={() => handleDeleteClick(row.zoho_id)}
                             sx={{
-                              color: "#c62828",
-                              "&:hover": { bgcolor: "#fdecea" },
+                              color: (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828",
+                              "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#492a38" : "#fdecea" },
                             }}
                           >
                             <DeleteIcon fontSize="small" />
@@ -802,7 +802,7 @@ export default function CrudPage({
                   py: 8,
                 }}
               >
-                <CircularProgress size={26} sx={{ color: TEAL, mb: 2 }} />
+                <CircularProgress size={26} sx={{ color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL, mb: 2 }} />
                 <Typography variant="body2" color="text.secondary">
                   Loading booking forms…
                 </Typography>
@@ -826,7 +826,7 @@ export default function CrudPage({
                     justifyContent: "space-between",
                     px: 2,
                     py: 1,
-                    bgcolor: "grey.50",
+                    bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : t.palette.grey[50],
                     borderBottom: "1px solid",
                     borderColor: "divider",
                   }}
@@ -962,8 +962,8 @@ export default function CrudPage({
                                   borderRadius: 1,
                                   fontSize: 11,
                                   fontWeight: 700,
-                                  color: "#666",
-                                  bgcolor: "grey.200",
+                                  color: "text.secondary",
+                                  bgcolor: (t) => t.palette.mode === "dark" ? "#2f3b52" : t.palette.grey[200],
                                 }}
                               >
                                 Already a customer
@@ -1018,7 +1018,7 @@ export default function CrudPage({
               bgcolor: "background.paper",
             }}
           >
-            <Button onClick={closeImportDocModal} sx={{ color: "#666" }}>
+            <Button onClick={closeImportDocModal} sx={{ color: "text.secondary" }}>
               Cancel
             </Button>
             <Button
@@ -1058,7 +1058,7 @@ export default function CrudPage({
           undone.
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setConfirmOpen(false)} sx={{ color: "#666" }}>
+          <Button onClick={() => setConfirmOpen(false)} sx={{ color: "text.secondary" }}>
             Cancel
           </Button>
           <Button
@@ -1086,7 +1086,7 @@ export default function CrudPage({
         <DialogActions sx={{ p: 2 }}>
           <Button
             onClick={() => setSyncConfirmMode(null)}
-            sx={{ color: "#666" }}
+            sx={{ color: "text.secondary" }}
           >
             Cancel
           </Button>

@@ -122,16 +122,16 @@ const StyledTableHeadCell = styled(TableCell)(({ theme }) => ({
 }));
 
 const STATUS_COLORS = {
-  "Ready for Loading": { bg: "#f3e5f5", text: "#7b1fa2" },
-  "Loaded Into Container": { bg: "#e0f2f1", text: "#00695c" },
-  "Shipment Processing": { bg: "#fff3e0", text: "#ef6c00" },
-  "In Transit": { bg: "#e1f5fe", text: "#0277bd" },
-  "Under Processing": { bg: "#fff3e0", text: "#f57c00" },
-  "Arrived at Sort Facility": { bg: "#f1f8e9", text: "#689f38" },
-  "Ready for Delivery": { bg: "#fce4ec", text: "#c2185b" },
-  "Shipment Delivered": { bg: "#e8f5e8", text: "#2e7d32" },
-  Loaded: { bg: "#e8f5e8", text: "#2e7d32" },
-  "Assigned to Job": { bg: "#fff3e0", text: "#f57c00" },
+  "Ready for Loading": { bg: (t) => t.palette.mode === "dark" ? "#3c2957" : "#f3e5f5", text: (t) => t.palette.mode === "dark" ? "#cf90ea" : "#7b1fa2" },
+  "Loaded Into Container": { bg: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e0f2f1", text: (t) => t.palette.mode === "dark" ? "#8eebe0" : "#00695c" },
+  "Shipment Processing": { bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0", text: (t) => t.palette.mode === "dark" ? "#ebb88e" : "#ef6c00" },
+  "In Transit": { bg: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e1f5fe", text: (t) => t.palette.mode === "dark" ? "#8ec8eb" : "#0277bd" },
+  "Under Processing": { bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0", text: (t) => t.palette.mode === "dark" ? "#ebbd8e" : "#f57c00" },
+  "Arrived at Sort Facility": { bg: (t) => t.palette.mode === "dark" ? "#223d39" : "#f1f8e9", text: (t) => t.palette.mode === "dark" ? "#bbdc9d" : "#689f38" },
+  "Ready for Delivery": { bg: (t) => t.palette.mode === "dark" ? "#492a38" : "#fce4ec", text: (t) => t.palette.mode === "dark" ? "#eb8eb3" : "#c2185b" },
+  "Shipment Delivered": { bg: (t) => t.palette.mode === "dark" ? "#223d39" : "#e8f5e8", text: (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32" },
+  Loaded: { bg: (t) => t.palette.mode === "dark" ? "#223d39" : "#e8f5e8", text: (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32" },
+  "Assigned to Job": { bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0", text: (t) => t.palette.mode === "dark" ? "#ebbd8e" : "#f57c00" },
   default: { bg: "#555555", text: "#ededed" },
 };
 
@@ -251,7 +251,7 @@ const ProgressBar = ({ value, color = "#0d6c6a", height = 8 }) => (
     sx={{
       height,
       borderRadius: height / 2,
-      bgcolor: "#e3ecea",
+      bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e3ecea",
       "& .MuiLinearProgress-bar": {
         borderRadius: height / 2,
         bgcolor: color,
@@ -267,7 +267,7 @@ const CollectionHover = ({ progress }) => (
       p: 2,
       borderRadius: 2,
       borderColor: "divider",
-      bgcolor: "#fafafa",
+      bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa",
       width: 420,
       boxShadow: 6,
       color: "text.primary",
@@ -292,22 +292,22 @@ const CollectionHover = ({ progress }) => (
           height: 20,
           fontSize: "0.65rem",
           fontWeight: 700,
-          bgcolor: "#fff4e8",
-          color: "#d96f10",
+          bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff4e8",
+          color: (t) => t.palette.mode === "dark" ? "#ebba8e" : "#d96f10",
         }}
       />
     </Stack>
 
-    <Box sx={{ p: 1.5, borderRadius: 1.5, bgcolor: "#eef6f5", mb: 1.5 }}>
+    <Box sx={{ p: 1.5, borderRadius: 1.5, bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#eef6f5", mb: 1.5 }}>
       <Stack
         direction="row"
         justifyContent="space-between"
         alignItems="baseline"
       >
-        <Typography variant="body2" fontWeight={800} sx={{ color: "#0d6c6a" }}>
+        <Typography variant="body2" fontWeight={800} sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}>
           {progress.collected.toLocaleString()} collected
         </Typography>
-        <Typography variant="body2" fontWeight={800} sx={{ color: "#d96f10" }}>
+        <Typography variant="body2" fontWeight={800} sx={{ color: (t) => t.palette.mode === "dark" ? "#ebba8e" : "#d96f10" }}>
           {progress.left.toLocaleString()} left
         </Typography>
       </Stack>
@@ -343,8 +343,8 @@ const CollectionHover = ({ progress }) => (
               p: 1.25,
               borderRadius: 1.5,
               border: "1px solid",
-              borderColor: "grey.200",
-              bgcolor: "#fff",
+              borderColor: "divider",
+              bgcolor: "background.paper",
             }}
           >
             <Stack direction="row" alignItems="center" spacing={1}>
@@ -402,7 +402,7 @@ const CollectionHover = ({ progress }) => (
               <Typography
                 variant="caption"
                 fontWeight={700}
-                sx={{ color: done ? "#16a34a" : "#d96f10" }}
+                sx={{ color: done ? (t) => t.palette.mode === "dark" ? "#8eebb1" : "#16a34a" : (t) => t.palette.mode === "dark" ? "#ebba8e" : "#d96f10" }}
               >
                 {done ? "Fully collected" : `${it.left.toLocaleString()} left`}
               </Typography>
@@ -432,7 +432,7 @@ const CollectionHover = ({ progress }) => (
 
 const PartialPulse = ({ status, children }) => {
   const colors = getStatusColors(status);
-  const ring = STATUS_COLORS[status] ? colors.text : colors.bg;
+  const ring = STATUS_COLORS[status] ? colors.text : colors.text;
   return (
     <Box
       component="span"
@@ -460,7 +460,7 @@ const ItemsStatusHover = ({ items }) => (
       p: 2,
       borderRadius: 2,
       borderColor: "divider",
-      bgcolor: "#fafafa",
+      bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa",
       width: 420,
       boxShadow: 6,
       color: "text.primary",
@@ -498,8 +498,8 @@ const ItemsStatusHover = ({ items }) => (
               p: 1.25,
               borderRadius: 1.5,
               border: "1px solid",
-              borderColor: "grey.200",
-              bgcolor: "#fff",
+              borderColor: "divider",
+              bgcolor: "background.paper",
             }}
           >
             <Typography
@@ -723,14 +723,11 @@ const OrdersList = () => {
   const [modalError, setModalError] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [exportMenuAnchor, setExportMenuAnchor] = useState(null);
-  // true when the table currently shows a filtered/searched result
   const [hasActiveFilter, setHasActiveFilter] = useState(false);
   const [tempOrderId, setTempOrderId] = useState(null);
   const [selectedOrders, setSelectedOrders] = useState([]);
-  // Header "select all" = every order matching the current filters (all pages)
   const [selectAllFiltered, setSelectAllFiltered] = useState(false);
   const selectAllFilteredRef = useRef(false);
-  // Filters used by the last table load, so an export matches what is on screen
   const lastQueryRef = useRef({
     status: "",
     search: "",
@@ -1158,7 +1155,6 @@ const OrdersList = () => {
       const ordersData =
         response.data.data || response.data.orders || response.data || [];
       if (filtersChanged) {
-        // Filters changed: the old selection no longer applies
         selectAllFilteredRef.current = false;
         setSelectAllFiltered(false);
         setSelectedOrders([]);
@@ -1230,21 +1226,21 @@ const OrdersList = () => {
       label: "Partially Collected",
       hint: "Some packages collected, some still left",
       color: "#f58220",
-      bg: "#fff4e8",
+      bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff4e8",
     },
     {
       key: "noTracking",
       label: "No Tracking ID",
       hint: "Orders that have no tracking ID yet",
-      color: "#0d6c6a",
-      bg: "#e8f5f4",
+      color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
+      bg: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e8f5f4",
     },
     {
       key: "multipleContainers",
       label: "Multiple Containers",
       hint: "Orders loaded in more than one container",
-      color: "#0277bd",
-      bg: "#e1f5fe",
+      color: (t) => t.palette.mode === "dark" ? "#8ec8eb" : "#0277bd",
+      bg: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e1f5fe",
     },
   ];
   const activeFilterCount = FILTER_OPTIONS.filter((f) => filters[f.key]).length;
@@ -1536,7 +1532,7 @@ const OrdersList = () => {
           <Box
             sx={{
               p: 2,
-              border: "1px solid #e3f2fd",
+              border: (t) => t.palette.mode === "dark" ? "1px solid rgba(25,118,210,0.4)" : "1px solid #e3f2fd",
               borderRadius: 2,
               bgcolor: "linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)",
               transition: "all 0.3s ease",
@@ -2280,7 +2276,7 @@ const OrdersList = () => {
           borderRadius: 2,
           border: "1px solid",
           borderColor: "divider",
-          backgroundColor: "#fafafa",
+          backgroundColor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa",
           width: 600,
           boxShadow: "none",
         }}
@@ -2325,8 +2321,8 @@ const OrdersList = () => {
                     p: 1.5,
                     borderRadius: 1.5,
                     border: "1px solid",
-                    borderColor: "grey.200",
-                    backgroundColor: "#fff",
+                    borderColor: "divider",
+                    backgroundColor: "background.paper",
                     boxShadow: "none",
                   }}
                 >
@@ -2571,7 +2567,7 @@ const OrdersList = () => {
                   "& .MuiChip-icon": { color: "secondary.main" },
                   fontSize: "0.75rem",
                   height: 24,
-                  "&:hover": { backgroundColor: "#e9ecef" },
+                  "&:hover": { backgroundColor: (t) => t.palette.mode === "dark" ? "#2f3b52" : "#e9ecef" },
                 }}
               />
             ))
@@ -2583,7 +2579,7 @@ const OrdersList = () => {
               sx={{
                 borderRadius: 1.5,
                 borderColor: "divider",
-                backgroundColor: "#f8f9fa",
+                backgroundColor: (t) => t.palette.mode === "dark" ? "#243044" : "#f8f9fa",
                 color: "text.secondary",
                 fontSize: "0.75rem",
                 height: 24,
@@ -4950,7 +4946,7 @@ const OrdersList = () => {
 
   if (isLoading) {
     return (
-      <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: "#fafafa" }}>
+      <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa" }}>
         <Stack
           direction="row"
           alignItems="center"
@@ -4967,7 +4963,7 @@ const OrdersList = () => {
   }
   if (error) {
     return (
-      <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: "#fafafa" }}>
+      <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa" }}>
         <Typography variant="h6" color="error">
           {error}
         </Typography>
@@ -5000,7 +4996,7 @@ const OrdersList = () => {
                 const docGroups = [
                   {
                     label: "Branded Documents",
-                    color: "#1a7a6e",
+                    color: (t) => t.palette.mode === "dark" ? "#92e8dd" : "#1a7a6e",
                     docs: [
                       "House Bill of Lading (HBL).pdf",
                       "WHARFAGE - CONSIGNMENT NOTE.pdf",
@@ -5008,7 +5004,7 @@ const OrdersList = () => {
                   },
                   {
                     label: "Customs & Undertakings",
-                    color: "#5c3d99",
+                    color: (t) => t.palette.mode === "dark" ? "#b3a0d9" : "#5c3d99",
                     docs: [
                       "3rd Party Shipper Undertaking for ANF.pdf",
                       "3rd Party Shipper Indemnity for each order format.pdf",
@@ -5038,8 +5034,8 @@ const OrdersList = () => {
                   <>
                     <Box
                       sx={{
-                        borderBottom: "1px solid #e0e0e0",
-                        bgcolor: "#fafafa",
+                        borderBottom: (t) => `1px solid ${t.palette.divider}`,
+                        bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa",
                       }}
                     >
                       <Tabs
@@ -5086,8 +5082,8 @@ const OrdersList = () => {
                                   sx={{
                                     height: 18,
                                     fontSize: "0.65rem",
-                                    bgcolor: docTab === i ? g.color : "#e0e0e0",
-                                    color: docTab === i ? "#fff" : "#555",
+                                    bgcolor: docTab === i ? g.color : (t) => t.palette.mode === "dark" ? "#2f3b52" : "#e0e0e0",
+                                    color: docTab === i ? "#fff" : "text.secondary",
                                     "& .MuiChip-label": { px: 0.75 },
                                   }}
                                 />
@@ -5106,7 +5102,7 @@ const OrdersList = () => {
                       >
                         <Table size="small">
                           <TableHead>
-                            <TableRow sx={{ bgcolor: "#f5f5f5" }}>
+                            <TableRow sx={{ bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5" }}>
                               <TableCell sx={{ fontWeight: "bold", width: 40 }}>
                                 #
                               </TableCell>
@@ -5129,11 +5125,11 @@ const OrdersList = () => {
                                 hover
                                 selected={activeDocKey === docName}
                                 sx={{
-                                  "&:nth-of-type(odd)": { bgcolor: "#fafafa" },
+                                  "&:nth-of-type(odd)": { bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa" },
                                 }}
                               >
                                 <TableCell
-                                  sx={{ color: "#999", fontSize: "0.75rem" }}
+                                  sx={{ color: "text.disabled", fontSize: "0.75rem" }}
                                 >
                                   {index + 1}
                                 </TableCell>
@@ -5205,7 +5201,7 @@ const OrdersList = () => {
                                             setActiveDocKey(docName)
                                           }
                                           sx={{
-                                            color: "#0d6c6a",
+                                            color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                                             "&:hover": {
                                               bgcolor: "rgba(13,108,106,0.1)",
                                             },
@@ -5271,7 +5267,7 @@ const OrdersList = () => {
                   mt: 0,
                   p: 2,
                   overflow: "auto",
-                  bgcolor: "#fff",
+                  bgcolor: "background.paper",
                 }}
               >
                 {!activeDocKey ? (
@@ -5302,7 +5298,7 @@ const OrdersList = () => {
         />
       </Dialog>
 
-      <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: "#fafafa" }}>
+      <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa" }}>
         <Stack
           direction="row"
           justifyContent="space-between"
@@ -5351,7 +5347,7 @@ const OrdersList = () => {
                 sx={{
                   borderRadius: 2,
                   borderColor: "#0d6c6a",
-                  color: "#0d6c6a",
+                  color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                   "&:hover": {
                     borderColor: "#0d6c6a",
                     backgroundColor: "#0d6c6a",
@@ -5506,10 +5502,10 @@ const OrdersList = () => {
                 borderRadius: 2,
                 textTransform: "none",
                 fontWeight: 700,
-                borderColor: activeFilterCount ? "#0d6c6a" : "#d0d5dd",
-                color: activeFilterCount ? "#0d6c6a" : "text.primary",
-                bgcolor: activeFilterCount ? "#e8f5f4" : "#fff",
-                "&:hover": { borderColor: "#0d6c6a", bgcolor: "#f3faf9" },
+                borderColor: activeFilterCount ? "#0d6c6a" : "divider",
+                color: activeFilterCount ? (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" : "text.primary",
+                bgcolor: activeFilterCount ? (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e8f5f4" : "background.paper",
+                "&:hover": { borderColor: "#0d6c6a", bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#f3faf9" },
               }}
             >
               Filters
@@ -5527,7 +5523,7 @@ const OrdersList = () => {
                 fontWeight: 700,
                 borderColor: "#f58220",
                 color: "#f58220",
-                "&:hover": { borderColor: "#f58220", bgcolor: "#fff4e8" },
+                "&:hover": { borderColor: "#f58220", bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff4e8" },
               }}
             >
               Sync Tracking IDs
@@ -5561,7 +5557,7 @@ const OrdersList = () => {
               "&:focus": { borderColor: "#0d6c6a" },
             },
             "& .MuiTablePagination-actions button": {
-              color: "#0d6c6a",
+              color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
               "& svg": { fontSize: "1.125rem" },
               "&:hover": { backgroundColor: "rgba(13, 108, 106, 0.08)" },
               "&:focus": { outline: "2px solid #0d6c6a" },
@@ -5788,7 +5784,7 @@ const OrdersList = () => {
                               cursor: "pointer",
                               fontWeight: 600,
                               "&:hover": {
-                                color: "#0d6c6a",
+                                color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                                 textDecoration: "underline",
                               },
                             }}
@@ -5813,7 +5809,7 @@ const OrdersList = () => {
                               cursor: "pointer",
                               fontWeight: 600,
                               "&:hover": {
-                                color: "#0d6c6a",
+                                color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                                 textDecoration: "underline",
                               },
                             }}
@@ -5841,7 +5837,7 @@ const OrdersList = () => {
                           PopperProps={{
                             sx: {
                               "& .MuiTooltip-tooltip": {
-                                border: "1px solid #e0e0e0",
+                                border: (t) => `1px solid ${t.palette.divider}`,
                                 background: "transparent",
                                 width: 600,
                               },
@@ -5896,7 +5892,7 @@ const OrdersList = () => {
                         sx={{
                           paddingLeft: 0,
                           fontWeight: "bold",
-                          color: "#000",
+                          color: "text.primary",
                         }}
                       >
                         {totalItems.toFixed()} Packages
@@ -5906,7 +5902,7 @@ const OrdersList = () => {
                         sx={{
                           marginLeft: 4,
                           fontWeight: "bold",
-                          color: "#555",
+                          color: "text.secondary",
                         }}
                       >
                         {totalWeight.toFixed()} kg
@@ -5937,8 +5933,8 @@ const OrdersList = () => {
                             height: 20,
                             fontSize: "0.65rem",
                             fontWeight: 700,
-                            bgcolor: "#e8f5f4",
-                            color: "#0a5250",
+                            bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e8f5f4",
+                            color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0a5250",
                             whiteSpace: "nowrap",
                           }}
                         />
@@ -5952,8 +5948,8 @@ const OrdersList = () => {
                             height: 24,
                             fontSize: "0.65rem",
                             fontWeight: 600,
-                            bgcolor: "#ffebee",
-                            color: "#c62828",
+                            bgcolor: (t) => t.palette.mode === "dark" ? "#492a38" : "#ffebee",
+                            color: (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828",
                           }}
                         />
                       )}
@@ -6051,7 +6047,7 @@ const OrdersList = () => {
         >
           <DialogTitle sx={{ pb: 1 }}>
             <Stack direction="row" alignItems="center" spacing={1}>
-              <FilterListIcon sx={{ color: "#0d6c6a" }} />
+              <FilterListIcon sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }} />
               <Typography variant="h6" fontWeight={800}>
                 Filters
               </Typography>
@@ -6077,8 +6073,8 @@ const OrdersList = () => {
                       cursor: "pointer",
                       userSelect: "none",
                       border: "1.5px solid",
-                      borderColor: on ? f.color : "#e5e7eb",
-                      bgcolor: on ? f.bg : "#fff",
+                      borderColor: on ? f.color : "divider",
+                      bgcolor: on ? f.bg : "background.paper",
                       transition: "all .15s",
                       "&:hover": { borderColor: f.color },
                     }}
@@ -6580,7 +6576,7 @@ const OrdersList = () => {
               onClick={handleNotify}
               disabled={isLoading || needsCid}
               variant="outlined"
-              sx={{ borderColor: "#0d6c6a", color: "#0d6c6a" }}
+              sx={{ borderColor: "#0d6c6a", color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
             >
               Notify
             </Button>

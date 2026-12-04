@@ -513,7 +513,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
           {...base}
           icon={<CheckCircleIcon style={{ color: "#2e7d32", fontSize: 16 }} />}
           label={m?.paidDate ? `Paid · ${fmtDMY(m.paidDate)}` : "Paid"}
-          sx={{ ...base.sx, bgcolor: "#e8f5e9", color: "#2e7d32" }}
+          sx={{ ...base.sx, bgcolor: (t) => t.palette.mode === "dark" ? "#223d39" : "#e8f5e9", color: (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32" }}
         />
       );
     else if (st === "partially_paid")
@@ -521,7 +521,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
         <Chip
           {...base}
           label="Partially paid"
-          sx={{ ...base.sx, bgcolor: "#fff8e1", color: "#b26a00" }}
+          sx={{ ...base.sx, bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff8e1", color: (t) => t.palette.mode === "dark" ? "#ebc68e" : "#b26a00" }}
         />
       );
     else if (st === "unpaid")
@@ -529,7 +529,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
         <Chip
           {...base}
           label="Unpaid"
-          sx={{ ...base.sx, bgcolor: "#fff3e0", color: "#ef6c00" }}
+          sx={{ ...base.sx, bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0", color: (t) => t.palette.mode === "dark" ? "#ebb88e" : "#ef6c00" }}
         />
       );
     else
@@ -537,7 +537,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
         <Chip
           {...base}
           label="No invoice"
-          sx={{ ...base.sx, bgcolor: "#eceff1", color: "#546e7a" }}
+          sx={{ ...base.sx, bgcolor: (t) => t.palette.mode === "dark" ? "#2f3b52" : "#eceff1", color: "text.secondary" }}
         />
       );
 
@@ -563,7 +563,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
         {m?.rateMissing && (
           <Typography
             variant="caption"
-            sx={{ color: "#b26a00", fontWeight: 600 }}
+            sx={{ color: (t) => t.palette.mode === "dark" ? "#ebc68e" : "#b26a00", fontWeight: 600 }}
           >
             Exchange rate missing on an invoice · amount excludes it
           </Typography>
@@ -926,12 +926,12 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                 height: 4,
                 borderRadius: 2,
                 mb: 2.5,
-                bgcolor: "#e0f2f1",
+                bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e0f2f1",
                 "& .MuiLinearProgress-bar": { bgcolor: "#0d6c6a" },
               }}
             />
             <Stack direction="row" spacing={1.5} alignItems="center" mb={2.5}>
-              <CircularProgress size={22} sx={{ color: "#0d6c6a" }} />
+              <CircularProgress size={22} sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }} />
               <Box>
                 <Typography variant="subtitle2" fontWeight={700}>
                   Loading order details…
@@ -954,15 +954,15 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                   alignItems="center"
                 >
                   {done ? (
-                    <CheckCircleIcon sx={{ fontSize: 16, color: "#2e7d32" }} />
+                    <CheckCircleIcon sx={{ fontSize: 16, color: (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32" }} />
                   ) : (
-                    <CircularProgress size={14} sx={{ color: "#0d6c6a" }} />
+                    <CircularProgress size={14} sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }} />
                   )}
                   <Typography
                     variant="caption"
                     sx={{
                       fontWeight: 600,
-                      color: done ? "#2e7d32" : "text.secondary",
+                      color: done ? (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32" : "text.secondary",
                     }}
                   >
                     {label}
@@ -980,8 +980,8 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
           <>
             <Box
               sx={{
-                bgcolor: "#fff4e8",
-                border: "1px solid #fbd9ae",
+                bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff4e8",
+                border: (t) => t.palette.mode === "dark" ? "1px solid rgba(245,130,32,0.4)" : "1px solid #fbd9ae",
                 borderRadius: 2,
                 p: 2,
                 mb: 3,
@@ -1056,8 +1056,8 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                     px: 1.5,
                     py: 0.75,
                     borderRadius: 1.5,
-                    bgcolor: "#fff",
-                    border: "1px solid #fbd9ae",
+                    bgcolor: "background.paper",
+                    border: (t) => t.palette.mode === "dark" ? "1px solid rgba(245,130,32,0.4)" : "1px solid #fbd9ae",
                   }}
                 >
                   <Typography variant="caption" color="text.secondary">
@@ -1075,8 +1075,8 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                 mb: 2,
                 p: 2,
                 borderRadius: 2,
-                border: "1px solid #cfe9e7",
-                bgcolor: "#f5fbfa",
+                border: (t) => t.palette.mode === "dark" ? "1px solid rgba(15,118,110,0.4)" : "1px solid #cfe9e7",
+                bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#f5fbfa",
               }}
             >
               <Stack
@@ -1089,7 +1089,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                   variant="caption"
                   sx={{
                     fontWeight: 800,
-                    color: "#0d6c6a",
+                    color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                     letterSpacing: 0.6,
                     textTransform: "uppercase",
                   }}
@@ -1114,7 +1114,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                 sx={{
                   height: 8,
                   borderRadius: 4,
-                  bgcolor: "#d7ebe9",
+                  bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#d7ebe9",
                   "& .MuiLinearProgress-bar": {
                     borderRadius: 4,
                     bgcolor: collectedPct >= 100 ? "#16a34a" : "#0d6c6a",
@@ -1142,7 +1142,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                       sx={{
                         mt: 1.25,
                         borderColor: "#0d6c6a",
-                        color: "#0d6c6a",
+                        color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                         textTransform: "none",
                         fontWeight: 700,
                       }}
@@ -1158,9 +1158,9 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
               sx={{
                 mb: 3,
                 borderRadius: 2,
-                border: "1px solid #e5e7eb",
+                border: (t) => `1px solid ${t.palette.divider}`,
                 overflow: "hidden",
-                bgcolor: "#fff",
+                bgcolor: "background.paper",
               }}
             >
               <Stack
@@ -1170,8 +1170,8 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                 sx={{
                   px: 2,
                   py: 1.25,
-                  bgcolor: "#f7f8fa",
-                  borderBottom: "1px solid #e5e7eb",
+                  bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#f7f8fa",
+                  borderBottom: (t) => `1px solid ${t.palette.divider}`,
                 }}
               >
                 <Stack direction="row" alignItems="center" spacing={1.25}>
@@ -1194,8 +1194,8 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                         height: 20,
                         fontSize: "0.68rem",
                         fontWeight: 700,
-                        bgcolor: "#e0f2f1",
-                        color: "#0d6c6a",
+                        bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e0f2f1",
+                        color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                       }}
                     />
                   )}
@@ -1214,7 +1214,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                   }
                   sx={{
                     borderColor: "#0d6c6a",
-                    color: "#0d6c6a",
+                    color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                     textTransform: "none",
                     fontWeight: 700,
                   }}
@@ -1227,13 +1227,13 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                 <LinearProgress
                   sx={{
                     height: 3,
-                    bgcolor: "#e0f2f1",
+                    bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e0f2f1",
                     "& .MuiLinearProgress-bar": { bgcolor: "#0d6c6a" },
                   }}
                 />
               )}
 
-              <Box sx={{ px: 2, py: 1, borderBottom: "1px solid #f0f0f0" }}>
+              <Box sx={{ px: 2, py: 1, borderBottom: (t) => `1px solid ${t.palette.divider}` }}>
                 {lastSync ? (
                   <Stack
                     direction="row"
@@ -1263,16 +1263,16 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                         fontWeight: 700,
                         bgcolor:
                           lastSync.status !== "success"
-                            ? "#ffebee"
+                            ? (t) => t.palette.mode === "dark" ? "#492a38" : "#ffebee"
                             : lastSync.paidAfter > lastSync.paidBefore
-                              ? "#e8f5e9"
-                              : "#eceff1",
+                              ? (t) => t.palette.mode === "dark" ? "#223d39" : "#e8f5e9"
+                              : (t) => t.palette.mode === "dark" ? "#2f3b52" : "#eceff1",
                         color:
                           lastSync.status !== "success"
-                            ? "#c62828"
+                            ? (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828"
                             : lastSync.paidAfter > lastSync.paidBefore
-                              ? "#2e7d32"
-                              : "#546e7a",
+                              ? (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32"
+                              : "text.secondary",
                       }}
                     />
                   </Stack>
@@ -1299,7 +1299,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                     sx={{
                       px: 2,
                       py: 1,
-                      borderBottom: "1px solid #f5f5f5",
+                      borderBottom: (t) => `1px solid ${t.palette.divider}`,
                       "&:last-child": { borderBottom: "none" },
                     }}
                   >
@@ -1315,10 +1315,10 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                             fontWeight: 600,
                             color:
                               isPartial(r.id) && !approved
-                                ? "#b26a00"
+                                ? (t) => t.palette.mode === "dark" ? "#ebc68e" : "#b26a00"
                                 : receiverHasReleasable(r)
-                                  ? "#2e7d32"
-                                  : "#c62828",
+                                  ? (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32"
+                                  : (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828",
                           }}
                         >
                           {approved && !paid
@@ -1356,7 +1356,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
               <Box
                 sx={{
                   mb: 3,
-                  border: "1px solid #e0f2f1",
+                  border: (t) => t.palette.mode === "dark" ? "1px solid rgba(15,118,110,0.4)" : "1px solid #e0f2f1",
                   borderRadius: 1.5,
                   overflow: "hidden",
                 }}
@@ -1370,13 +1370,13 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
-                    bgcolor: "#f5fbfa",
-                    "&:hover": { bgcolor: "#eef8f7" },
+                    bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#f5fbfa",
+                    "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#eef8f7" },
                   }}
                 >
                   <Typography
                     variant="caption"
-                    sx={{ fontWeight: 700, color: "#0d6c6a" }}
+                    sx={{ fontWeight: 700, color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
                   >
                     Previously Added Collections (
                     {receivers.reduce(
@@ -1388,7 +1388,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                   <ExpandMoreIcon
                     fontSize="small"
                     sx={{
-                      color: "#0d6c6a",
+                      color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                       transition: "transform 0.2s",
                       transform: historyExpanded
                         ? "rotate(180deg)"
@@ -1405,8 +1405,8 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                           <Box
                             key={c.id}
                             sx={{
-                              border: "1px solid #e0f2f1",
-                              bgcolor: "#f5fbfa",
+                              border: (t) => t.palette.mode === "dark" ? "1px solid rgba(15,118,110,0.4)" : "1px solid #e0f2f1",
+                              bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#f5fbfa",
                               borderRadius: 1.5,
                               p: 1.5,
                             }}
@@ -1534,10 +1534,10 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                   <Box
                     key={c._key}
                     sx={{
-                      border: "1px solid #e5e7eb",
+                      border: (t) => `1px solid ${t.palette.divider}`,
                       borderRadius: 2,
                       p: 2,
-                      bgcolor: "#fcfcfd",
+                      bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fcfcfd",
                     }}
                   >
                     <Stack
@@ -1550,10 +1550,10 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                         label={`Collection #${idx + 1}`}
                         size="small"
                         sx={{
-                          bgcolor: "#fff4e8",
-                          color: "#d96f10",
+                          bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff4e8",
+                          color: (t) => t.palette.mode === "dark" ? "#ebba8e" : "#d96f10",
                           fontWeight: 700,
-                          border: "1px solid #fbd9ae",
+                          border: (t) => t.palette.mode === "dark" ? "1px solid rgba(245,130,32,0.4)" : "1px solid #fbd9ae",
                         }}
                       />
                       {collections.length > 1 && (
@@ -1645,13 +1645,13 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                           px: 1.5,
                           py: 1,
                           borderRadius: 1.5,
-                          bgcolor: "#fff4e8",
-                          border: "1px dashed #f3c088",
+                          bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff4e8",
+                          border: (t) => t.palette.mode === "dark" ? "1px dashed rgba(245,130,32,0.4)" : "1px dashed #f3c088",
                         }}
                       >
                         <Typography
                           variant="caption"
-                          sx={{ fontWeight: 700, color: "#d96f10" }}
+                          sx={{ fontWeight: 700, color: (t) => t.palette.mode === "dark" ? "#ebba8e" : "#d96f10" }}
                         >
                           Release approved without payment
                         </Typography>
@@ -1787,7 +1787,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                       <Box
                         sx={{
                           mt: 2,
-                          border: "1px solid #e5e7eb",
+                          border: (t) => `1px solid ${t.palette.divider}`,
                           borderRadius: 1.5,
                           overflow: "hidden",
                         }}
@@ -1800,8 +1800,8 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                             gap: 1,
                             px: 1.5,
                             py: 1,
-                            bgcolor: "#f7f8fa",
-                            borderBottom: "1px solid #e5e7eb",
+                            bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#f7f8fa",
+                            borderBottom: (t) => `1px solid ${t.palette.divider}`,
                           }}
                         >
                           {[
@@ -1871,7 +1871,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                                 alignItems: "center",
                                 px: 1.5,
                                 py: 1,
-                                borderBottom: "1px solid #f0f0f0",
+                                borderBottom: (t) => `1px solid ${t.palette.divider}`,
                                 opacity: rowState.checked
                                   ? 1
                                   : selectable
@@ -1915,7 +1915,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                                   <Typography
                                     variant="caption"
                                     display="block"
-                                    sx={{ color: "#c62828", fontWeight: 600 }}
+                                    sx={{ color: (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828", fontWeight: 600 }}
                                   >
                                     {rel.reason}
                                   </Typography>
@@ -1924,7 +1924,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                                   <Typography
                                     variant="caption"
                                     display="block"
-                                    sx={{ color: "#c62828", fontWeight: 600 }}
+                                    sx={{ color: (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828", fontWeight: 600 }}
                                   >
                                     {`Status is ${item.status || "Created"} · must be Ready for Delivery`}
                                   </Typography>
@@ -1933,7 +1933,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                                   <Typography
                                     variant="caption"
                                     display="block"
-                                    sx={{ color: "#b26a00", fontWeight: 600 }}
+                                    sx={{ color: (t) => t.palette.mode === "dark" ? "#ebc68e" : "#b26a00", fontWeight: 600 }}
                                   >
                                     Partially paid · needs approval
                                   </Typography>
@@ -2007,7 +2007,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                       sx={{
                         mt: 2,
                         border: "1.5px dashed #f3c088",
-                        bgcolor: "#fffaf3",
+                        bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fffaf3",
                         borderRadius: 1.5,
                         p: 1.5,
                       }}
@@ -2019,7 +2019,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                       >
                         <Typography
                           variant="caption"
-                          sx={{ fontWeight: 700, color: "#d96f10" }}
+                          sx={{ fontWeight: 700, color: (t) => t.palette.mode === "dark" ? "#ebba8e" : "#d96f10" }}
                         >
                           Gatepass (Optional)
                         </Typography>
@@ -2064,7 +2064,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                                 height: 64,
                                 borderRadius: 1,
                                 overflow: "hidden",
-                                border: "1px solid #e5e7eb",
+                                border: (t) => `1px solid ${t.palette.divider}`,
                               }}
                             >
                               <img
@@ -2116,8 +2116,8 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                 sx={{
                   mt: 2,
                   border: "1.5px dashed #f58220",
-                  color: "#d96f10",
-                  "&:hover": { bgcolor: "#fff4e8" },
+                  color: (t) => t.palette.mode === "dark" ? "#ebba8e" : "#d96f10",
+                  "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff4e8" },
                 }}
               >
                 Add Another Collection
@@ -2127,7 +2127,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
         )}
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, py: 2, borderTop: "1px solid #e0e0e0" }}>
+      <DialogActions sx={{ px: 3, py: 2, borderTop: (t) => `1px solid ${t.palette.divider}` }}>
         <Button onClick={onClose}>Cancel</Button>
         <Button
           variant="contained"
@@ -2153,8 +2153,8 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
                 borderRadius: "50%",
                 display: "grid",
                 placeItems: "center",
-                bgcolor: approvalIds.length ? "#fff8e1" : "#e0f2f1",
-                color: approvalIds.length ? "#b26a00" : "#0d6c6a",
+                bgcolor: approvalIds.length ? (t) => t.palette.mode === "dark" ? "#523e35" : "#fff8e1" : (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e0f2f1",
+                color: approvalIds.length ? (t) => t.palette.mode === "dark" ? "#ebc68e" : "#b26a00" : (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
               }}
             >
               {approvalIds.length ? <ReportProblemIcon /> : <CheckCircleIcon />}
@@ -2184,8 +2184,8 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
               mb: 1.5,
               p: 1.5,
               borderRadius: 1.5,
-              bgcolor: "#f5fbfa",
-              border: "1px solid #cfe9e7",
+              bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#f5fbfa",
+              border: (t) => t.palette.mode === "dark" ? "1px solid rgba(15,118,110,0.4)" : "1px solid #cfe9e7",
             }}
           >
             {confirmRows.map((row, i) => (

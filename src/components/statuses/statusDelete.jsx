@@ -38,7 +38,7 @@ export function DeleteDialog({ open, onClose, onConfirm, deleting, rowName }) {
       </DialogContent>
 
       <DialogContent sx={{ pt: "24px !important" }}>
-        <Typography variant="body2" sx={{ color: "#555" }}>
+        <Typography variant="body2" sx={{ color: "text.secondary" }}>
           Are you sure you want to delete <strong>{rowName}</strong>? This
           action cannot be undone.
         </Typography>
@@ -50,8 +50,8 @@ export function DeleteDialog({ open, onClose, onConfirm, deleting, rowName }) {
           variant="outlined"
           size="small"
           sx={{
-            borderColor: "#ccc",
-            color: "#555",
+            borderColor: "divider",
+            color: "text.secondary",
             "&:hover": { borderColor: "#aaa" },
           }}
         >

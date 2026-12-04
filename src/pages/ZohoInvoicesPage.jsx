@@ -182,7 +182,7 @@ export default function ZohoInvoicesPage() {
             variant="h4"
             component="h1"
             gutterBottom
-            sx={{ color: "#0d6c6a" }}
+            sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
           >
             Zoho Invoices
           </Typography>

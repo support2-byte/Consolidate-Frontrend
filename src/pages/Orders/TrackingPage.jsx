@@ -103,7 +103,7 @@ const StepBar = ({ steps, idx, delivered }) => (
               ? "#16a34a"
               : k === idx
                 ? "#f58220"
-                : "#e0e0e0",
+                : (t) => t.palette.mode === "dark" ? "#2f3b52" : "#e0e0e0",
         }}
       />
     ))}
@@ -117,7 +117,7 @@ const ShipmentBlock = ({ sh, n, total, steps }) => {
   return (
     <Paper
       variant="outlined"
-      sx={{ p: 2, borderRadius: 2, bgcolor: "#fff", textAlign: "left" }}
+      sx={{ p: 2, borderRadius: 2, bgcolor: "background.paper", textAlign: "left" }}
     >
       <Stack
         direction={{ xs: "column", sm: "row" }}
@@ -126,13 +126,13 @@ const ShipmentBlock = ({ sh, n, total, steps }) => {
         spacing={1}
       >
         <Box>
-          <Typography fontWeight={700} sx={{ color: "#1e293b" }}>
+          <Typography fontWeight={700} sx={{ color: "text.primary" }}>
             Shipment {n + 1} of {total}
             {sh.container && (
               <Typography
                 component="span"
                 fontWeight={600}
-                sx={{ color: "#0d6c6a" }}
+                sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
               >
                 {" "}
                 · {sh.container}
@@ -395,7 +395,7 @@ const TrackingPage = () => {
   const progressPercent = (completedSteps / orderedStatuses.length) * 100;
 
   return (
-    <Box sx={{ minHeight: "100vh", bgcolor: "#f8f9fa", pb: 8 }}>
+    <Box sx={{ minHeight: "100vh", bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#f8f9fa", pb: 8 }}>
       <Box
         sx={{
           backgroundColor: "#0d6c6a",
@@ -572,7 +572,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
           variant="h4"
           fontWeight={800}
           sx={{
-            color: "#0d6c6a",
+            color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
             letterSpacing: "-0.5px",
             display: "block",
             mt: 3,
@@ -624,7 +624,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
                 <Typography
                   sx={{
                     fontSize: "0.75rem",
-                    color: "#000",
+                    color: "text.primary",
                     fontWeight: "bold",
                   }}
                 >
@@ -637,7 +637,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
               </Box>
             }
             variant="filled"
-            sx={{ background: "#fff", width: 310, height: "auto", py: 1.5 }}
+            sx={{ background: "background.paper", width: 310, height: "auto", py: 1.5 }}
           />
 
           <Chip
@@ -655,7 +655,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
               </Box>
             }
             variant="outlined"
-            sx={{ width: 180, background: "#fff", height: "auto", py: 1.5 }}
+            sx={{ width: 180, background: "background.paper", height: "auto", py: 1.5 }}
           />
 
           <Chip
@@ -673,7 +673,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
               </Box>
             }
             variant="outlined"
-            sx={{ width: 180, background: "#fff", height: "auto", py: 1.5 }}
+            sx={{ width: 180, background: "background.paper", height: "auto", py: 1.5 }}
           />
 
           <Chip
@@ -691,7 +691,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
               </Box>
             }
             variant="outlined"
-            sx={{ width: 180, background: "#fff", height: "auto", py: 1.5 }}
+            sx={{ width: 180, background: "background.paper", height: "auto", py: 1.5 }}
           />
 
           <Chip
@@ -715,7 +715,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
               </Box>
             }
             variant="outlined"
-            sx={{ width: 180, background: "#fff", height: "auto", py: 1.5 }}
+            sx={{ width: 180, background: "background.paper", height: "auto", py: 1.5 }}
           />
         </Stack>
         {partial ? (
@@ -740,7 +740,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
                   left: 0,
                   right: 0,
                   height: 8,
-                  bgcolor: "#e0e0e0",
+                  bgcolor: (t) => t.palette.mode === "dark" ? "#2f3b52" : "#e0e0e0",
                   borderRadius: 4,
                   transform: "translateY(-50%)",
                   marginBottom: 5,
@@ -792,7 +792,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
                               width: 38,
                               height: 38,
                               borderRadius: "50%",
-                              bgcolor: "#fff",
+                              bgcolor: "background.paper",
                               display: "flex",
                               alignItems: "center",
                               justifyContent: "center",
@@ -838,7 +838,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
                             <DirectionsBoatFilledIcon
                               sx={{
                                 fontSize: 23,
-                                color: "#0d6c6a",
+                                color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                                 animation:
                                   "shipFloat 2.2s ease-in-out infinite",
                               }}
@@ -847,11 +847,11 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
                         </Box>
                       ) : isCompleted ? (
                         <CheckCircleIcon
-                          sx={{ color: "#16a34a", fontSize: 30, mb: 1 }}
+                          sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebb1" : "#16a34a", fontSize: 30, mb: 1 }}
                         />
                       ) : (
                         <RadioButtonUncheckedIcon
-                          sx={{ color: "#bdbdbd", fontSize: 30, mb: 1 }}
+                          sx={{ color: "text.disabled", fontSize: 30, mb: 1 }}
                         />
                       )}
 
@@ -894,8 +894,8 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
             sx={{
               p: 3,
               mt: 3,
-              bgcolor: "#fffbeb",
-              border: "1px solid #fde68a",
+              bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fffbeb",
+              border: (t) => t.palette.mode === "dark" ? "1px solid rgba(245,130,32,0.4)" : "1px solid #fde68a",
               borderRadius: 2,
               textAlign: "center",
             }}
@@ -916,8 +916,8 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
             borderRadius: 4,
             position: "relative",
             overflow: "hidden",
-            bgcolor: "#fff",
-            border: "1px solid #e2e8f0",
+            bgcolor: "background.paper",
+            border: (t) => `1px solid ${t.palette.divider}`,
             boxShadow: "0 10px 35px rgba(0,0,0,0.06)",
 
             "@keyframes historyPulse": {
@@ -957,7 +957,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
               <Typography
                 variant="h5"
                 fontWeight={800}
-                sx={{ color: "#0d6c6a" }}
+                sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
               >
                 Shipment Status History
               </Typography>
@@ -976,7 +976,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
               size="small"
               sx={{
                 bgcolor: "rgba(22,163,74,0.10)",
-                color: "#16a34a",
+                color: (t) => t.palette.mode === "dark" ? "#8eebb1" : "#16a34a",
                 fontWeight: 700,
                 border: "1px solid rgba(22,163,74,0.25)",
               }}
@@ -991,7 +991,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
                 top: 20,
                 bottom: 20,
                 width: 3,
-                bgcolor: "#e2e8f0",
+                bgcolor: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e2e8f0",
                 borderRadius: 10,
               }}
             />
@@ -1030,7 +1030,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
                           width: 35,
                           height: 35,
                           borderRadius: "50%",
-                          bgcolor: "#fff",
+                          bgcolor: "background.paper",
                           border: "3px solid #f58220",
                           display: "flex",
                           alignItems: "center",
@@ -1050,7 +1050,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
                         <DirectionsBoatFilledIcon
                           sx={{
                             fontSize: 20,
-                            color: "#0d6c6a",
+                            color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                             animation: "historyFloat 2.2s ease-in-out infinite",
                           }}
                         />
@@ -1062,7 +1062,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
                           height: 30,
                           borderRadius: "50%",
                           bgcolor: "#16a34a",
-                          border: "4px solid #fff",
+                          border: (t) => `4px solid ${t.palette.background.paper}`,
                           boxShadow: "0 0 0 2px rgba(22,163,74,0.20)",
                           display: "flex",
                           alignItems: "center",
@@ -1099,7 +1099,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
                       "&:hover": {
                         bgcolor: isCurrent
                           ? "rgba(245,130,32,0.09)"
-                          : "#f8fafc",
+                          : (t) => t.palette.mode === "dark" ? "#243044" : "#f8fafc",
                         transform: "translateX(4px)",
                       },
                     }}
@@ -1124,7 +1124,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
                           variant="subtitle1"
                           fontWeight={700}
                           sx={{
-                            color: isCurrent ? "#f58220" : "#1e293b",
+                            color: isCurrent ? "#f58220" : "text.primary",
                           }}
                         >
                           {entry.status}
@@ -1180,7 +1180,7 @@ const ItemRefLayout = ({ trackingData, places, timelineSteps }) => {
               <Typography
                 variant="body1"
                 fontWeight={700}
-                sx={{ color: "#0d6c6a" }}
+                sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
               >
                 {new Date(receiver.eta).toLocaleDateString("en-GB", {
                   day: "numeric",
@@ -1278,7 +1278,7 @@ const ReceiverProgress = ({ steps, currentIndex }) => (
                   left: "-50%",
                   width: "100%",
                   height: 4,
-                  bgcolor: idx <= currentIndex ? "#16a34a" : "#e0e0e0",
+                  bgcolor: idx <= currentIndex ? "#16a34a" : (t) => t.palette.mode === "dark" ? "#2f3b52" : "#e0e0e0",
                   zIndex: 0,
                 }}
               />
@@ -1287,20 +1287,20 @@ const ReceiverProgress = ({ steps, currentIndex }) => (
               sx={{
                 position: "relative",
                 zIndex: 1,
-                bgcolor: "#fff",
+                bgcolor: "background.paper",
                 display: "inline-flex",
                 borderRadius: "50%",
               }}
             >
               {done ? (
-                <CheckCircleIcon sx={{ color: "#16a34a", fontSize: 30 }} />
+                <CheckCircleIcon sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebb1" : "#16a34a", fontSize: 30 }} />
               ) : current ? (
                 <RadioButtonCheckedIcon
                   sx={{ color: "#f58220", fontSize: 30 }}
                 />
               ) : (
                 <RadioButtonUncheckedIcon
-                  sx={{ color: "#bdbdbd", fontSize: 30 }}
+                  sx={{ color: "text.disabled", fontSize: 30 }}
                 />
               )}
             </Box>
@@ -1314,7 +1314,7 @@ const ReceiverProgress = ({ steps, currentIndex }) => (
                 color: current
                   ? "#f58220"
                   : done
-                    ? "#16a34a"
+                    ? (t) => t.palette.mode === "dark" ? "#8eebb1" : "#16a34a"
                     : "text.secondary",
               }}
             >
@@ -1608,7 +1608,7 @@ const OrderDetailedLayout = ({ trackingData, timelineSteps = [] }) => {
               </Box>
             </AccordionSummary>
 
-            <AccordionDetails sx={{ p: { xs: 2, md: 3 }, bgcolor: "#fff" }}>
+            <AccordionDetails sx={{ p: { xs: 2, md: 3 }, bgcolor: "background.paper" }}>
               {timelineSteps.length > 0 && items.length > 0 && (
                 <>
                   <Typography variant="subtitle2" color="text.secondary">
@@ -1624,11 +1624,11 @@ const OrderDetailedLayout = ({ trackingData, timelineSteps = [] }) => {
 
               <TableContainer
                 component={Paper}
-                sx={{ border: "1px solid #e2e8f0", borderRadius: 2, mt: 1 }}
+                sx={{ border: (t) => `1px solid ${t.palette.divider}`, borderRadius: 2, mt: 1 }}
               >
                 <Table size="medium">
                   <TableHead>
-                    <TableRow sx={{ bgcolor: "#f8fafc" }}>
+                    <TableRow sx={{ bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#f8fafc" }}>
                       <TableCell />
                       <TableCell>
                         <strong>Tracking ID</strong>
@@ -1682,8 +1682,8 @@ const OrderDetailedLayout = ({ trackingData, timelineSteps = [] }) => {
                   sx={{
                     p: 3,
                     mt: 3,
-                    bgcolor: "#fffbeb",
-                    border: "1px solid #fde68a",
+                    bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fffbeb",
+                    border: (t) => t.palette.mode === "dark" ? "1px solid rgba(245,130,32,0.4)" : "1px solid #fde68a",
                     borderRadius: 2,
                   }}
                 >
@@ -1951,8 +1951,8 @@ const ConsignmentLayout = ({ trackingData, timelineSteps = [] }) => {
           p: { xs: 3, md: 5 },
           mb: 6,
           borderRadius: 3,
-          bgcolor: "#f8fafc",
-          border: "1px solid #e0e7ff",
+          bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#f8fafc",
+          border: (t) => t.palette.mode === "dark" ? "1px solid rgba(25,118,210,0.4)" : "1px solid #e0e7ff",
         }}
       >
         <Typography variant="h5" fontWeight={700} sx={{ mb: 4 }}>
@@ -1995,7 +1995,7 @@ const ConsignmentLayout = ({ trackingData, timelineSteps = [] }) => {
                   mt: 1,
                   height: 8,
                   borderRadius: 4,
-                  bgcolor: "#e0e0e0",
+                  bgcolor: (t) => t.palette.mode === "dark" ? "#2f3b52" : "#e0e0e0",
                   overflow: "hidden",
                 }}
               >
@@ -2074,7 +2074,7 @@ const ConsignmentLayout = ({ trackingData, timelineSteps = [] }) => {
                 </Box>
               </AccordionSummary>
 
-              <AccordionDetails sx={{ p: { xs: 2, md: 3 }, bgcolor: "#fff" }}>
+              <AccordionDetails sx={{ p: { xs: 2, md: 3 }, bgcolor: "background.paper" }}>
                 <Stack spacing={3}>
                   {(order.receivers || []).map((receiver, idx) => {
                     const items = receiver.shippingDetails || [];
@@ -2171,7 +2171,7 @@ const ConsignmentLayout = ({ trackingData, timelineSteps = [] }) => {
                         </Box>
 
                         {timelineSteps.length > 0 && items.length > 0 && (
-                          <Box sx={{ px: 3, pt: 2, bgcolor: "#fff" }}>
+                          <Box sx={{ px: 3, pt: 2, bgcolor: "background.paper" }}>
                             <Typography
                               variant="subtitle2"
                               color="text.secondary"
@@ -2192,7 +2192,7 @@ const ConsignmentLayout = ({ trackingData, timelineSteps = [] }) => {
                         <TableContainer>
                           <Table size="medium">
                             <TableHead>
-                              <TableRow sx={{ bgcolor: "#f8fafc" }}>
+                              <TableRow sx={{ bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#f8fafc" }}>
                                 <TableCell />
                                 <TableCell>
                                   <strong>Tracking ID</strong>
@@ -2239,8 +2239,8 @@ const ConsignmentLayout = ({ trackingData, timelineSteps = [] }) => {
                           <Box
                             sx={{
                               p: 3,
-                              bgcolor: "#fffbeb",
-                              borderTop: "1px solid #fde68a",
+                              bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fffbeb",
+                              borderTop: (t) => t.palette.mode === "dark" ? "1px solid rgba(245,130,32,0.4)" : "1px solid #fde68a",
                             }}
                           >
                             <Typography

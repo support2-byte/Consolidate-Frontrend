@@ -102,15 +102,15 @@ const StyledTableHeadCell = styled(TableCell)(({ theme }) => ({
 }));
 
 const HOVER_STATUS_COLORS = {
-  "Ready for Loading": { bg: "#f3e5f5", text: "#7b1fa2" },
-  "Loaded Into Container": { bg: "#e0f2f1", text: "#00695c" },
-  "Shipment Processing": { bg: "#fff3e0", text: "#ef6c00" },
-  "In Transit": { bg: "#e1f5fe", text: "#0277bd" },
-  "Under Processing": { bg: "#fff3e0", text: "#f57c00" },
-  "Arrived at Sort Facility": { bg: "#f1f8e9", text: "#689f38" },
-  "Ready for Delivery": { bg: "#fce4ec", text: "#c2185b" },
-  "Shipment Delivered": { bg: "#e8f5e8", text: "#2e7d32" },
-  default: { bg: "#eeeeee", text: "#555555" },
+  "Ready for Loading": { bg: (t) => t.palette.mode === "dark" ? "#3c2957" : "#f3e5f5", text: (t) => t.palette.mode === "dark" ? "#cf90ea" : "#7b1fa2" },
+  "Loaded Into Container": { bg: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e0f2f1", text: (t) => t.palette.mode === "dark" ? "#8eebe0" : "#00695c" },
+  "Shipment Processing": { bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0", text: (t) => t.palette.mode === "dark" ? "#ebb88e" : "#ef6c00" },
+  "In Transit": { bg: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e1f5fe", text: (t) => t.palette.mode === "dark" ? "#8ec8eb" : "#0277bd" },
+  "Under Processing": { bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0", text: (t) => t.palette.mode === "dark" ? "#ebbd8e" : "#f57c00" },
+  "Arrived at Sort Facility": { bg: (t) => t.palette.mode === "dark" ? "#223d39" : "#f1f8e9", text: (t) => t.palette.mode === "dark" ? "#bbdc9d" : "#689f38" },
+  "Ready for Delivery": { bg: (t) => t.palette.mode === "dark" ? "#492a38" : "#fce4ec", text: (t) => t.palette.mode === "dark" ? "#eb8eb3" : "#c2185b" },
+  "Shipment Delivered": { bg: (t) => t.palette.mode === "dark" ? "#223d39" : "#e8f5e8", text: (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32" },
+  default: { bg: (t) => t.palette.mode === "dark" ? "#2f3b52" : "#eeeeee", text: "text.secondary" },
 };
 
 const hoverTooltipProps = {
@@ -157,9 +157,9 @@ const HoverPill = ({ icon, children, sx }) => (
       px: 1,
       height: 24,
       borderRadius: 12,
-      border: "1px solid #b2dfdb",
-      bgcolor: "#f1f8f7",
-      color: "#0a5250",
+      border: (t) => t.palette.mode === "dark" ? "1px solid rgba(15,118,110,0.4)" : "1px solid #b2dfdb",
+      bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#f1f8f7",
+      color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0a5250",
       fontSize: 12,
       fontWeight: 700,
       cursor: "help",
@@ -184,8 +184,8 @@ const HoverCard = ({ title, count, icon, children }) => (
     variant="outlined"
     sx={{
       borderRadius: 2.5,
-      borderColor: "#cfe9e7",
-      bgcolor: "#fff",
+      borderColor: "divider",
+      bgcolor: "background.paper",
       width: "min(380px, calc(100vw - 24px))",
       maxWidth: "calc(100vw - 16px)",
       wordBreak: "break-word",
@@ -201,19 +201,19 @@ const HoverCard = ({ title, count, icon, children }) => (
       sx={{
         px: 2,
         py: 1.25,
-        bgcolor: "#e8f5f4",
-        borderBottom: "1px solid #cfe9e7",
+        bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e8f5f4",
+        borderBottom: (t) => t.palette.mode === "dark" ? "1px solid rgba(15,118,110,0.4)" : "1px solid #cfe9e7",
       }}
     >
       <Stack direction="row" alignItems="center" spacing={1}>
         <Box
-          sx={{ display: "flex", color: "#0d6c6a", "& svg": { fontSize: 20 } }}
+          sx={{ display: "flex", color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a", "& svg": { fontSize: 20 } }}
         >
           {icon}
         </Box>
         <Typography
           variant="subtitle2"
-          sx={{ fontWeight: 800, color: "#0a5250" }}
+          sx={{ fontWeight: 800, color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0a5250" }}
         >
           {title}
         </Typography>
@@ -243,10 +243,10 @@ const hoverRowSx = {
   p: 1.25,
   borderRadius: 1.5,
   border: "1px solid",
-  borderColor: "grey.200",
-  bgcolor: "#fff",
+  borderColor: "divider",
+  bgcolor: "background.paper",
   transition: "background-color .12s, border-color .12s",
-  "&:hover": { bgcolor: "#f7fbfb", borderColor: "#b2dfdb" },
+  "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#f7fbfb", borderColor: "#b2dfdb" },
 };
 
 const CopyBtn = ({ text }) => {
@@ -716,7 +716,7 @@ export default function Consignments() {
   };
 
   return (
-    <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: "#fafafa" }}>
+    <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa" }}>
       <Stack
         direction="row"
         justifyContent="space-between"
@@ -733,7 +733,7 @@ export default function Consignments() {
               startIcon={<ManageAccountsIcon />}
               disabled={selected.length === 0}
               onClick={() => setAccessOpen(true)}
-              sx={{ borderColor: "#0d6c6a", color: "#0d6c6a" }}
+              sx={{ borderColor: "#0d6c6a", color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
             >
               Edit Access{selected.length ? ` (${selected.length})` : ""}
             </Button>
@@ -929,7 +929,7 @@ export default function Consignments() {
                             cursor: "pointer",
                             fontWeight: 600,
                             "&:hover": {
-                              color: "#0d6c6a",
+                              color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                               textDecoration: "underline",
                             },
                           }}

@@ -7,6 +7,34 @@ import CssBaseline from "@mui/material/CssBaseline";
 
 const ThemeContext = createContext(null);
 
+/* ------------------------------------------------------------------ */
+/*  Dark palette: deep navy base, layered surfaces, soft borders       */
+/* ------------------------------------------------------------------ */
+const DARK = {
+  bgDefault: "#0b1120", // page background
+  bgPaper: "#182235", // cards, dialogs, tables
+  bgElevated: "#1f2b42", // menus, popovers, hovered surfaces
+  bgChrome: "#0f172a", // app bar + drawer
+  divider: "#2a3650",
+  textPrimary: "#e8edf5",
+  textSecondary: "#9aa8c0",
+  textDisabled: "#5f6d86",
+  scrollThumb: "#3b4a68",
+  teal: "#2dd4bf", // teal accent text/icons on dark
+};
+
+const LIGHT = {
+  bgDefault: "#f4f6f8",
+  bgPaper: "#ffffff",
+  bgElevated: "#ffffff",
+  bgChrome: "#ffffff",
+  divider: "#e5e7eb",
+  textPrimary: "#111827",
+  textSecondary: "#6b7280",
+  textDisabled: "#9ca3af",
+  scrollThumb: "#cbd5e1",
+};
+
 export function ThemeProvider({ children }) {
   const getInitialMode = () => {
     const saved = localStorage.getItem("themeMode");
@@ -28,226 +56,368 @@ export function ThemeProvider({ children }) {
     });
   };
 
-  const theme = useMemo(
-    () =>
-      createTheme({
-        palette: {
-          mode,
+  const theme = useMemo(() => {
+    const isDark = mode === "dark";
+    const c = isDark ? DARK : LIGHT;
 
-          primary: {
-            main: "#f58220",
-            light: "#ff9f4d",
-            dark: "#d46d13",
-            contrastText: "#fff",
+    return createTheme({
+      palette: {
+        mode,
+
+        primary: {
+          main: "#f58220",
+          light: "#ff9f4d",
+          dark: "#d46d13",
+          contrastText: "#fff",
+        },
+
+        secondary: {
+          main: isDark ? "#14b8a6" : "#0f766e",
+          contrastText: "#fff",
+        },
+
+        background: {
+          default: c.bgDefault,
+          paper: c.bgPaper,
+        },
+
+        text: {
+          primary: c.textPrimary,
+          secondary: c.textSecondary,
+          disabled: c.textDisabled,
+        },
+
+        divider: c.divider,
+
+        // only override MUI's action colors in dark mode (never pass undefined)
+        ...(isDark && {
+          action: {
+            active: "#c3cde0",
+            hover: "rgba(148,163,184,0.10)",
+            selected: "rgba(148,163,184,0.16)",
+            disabled: "rgba(232,237,245,0.32)",
+            disabledBackground: "rgba(148,163,184,0.12)",
+            focus: "rgba(148,163,184,0.18)",
           },
+        }),
 
-          secondary: {
-            main: "#0f766e",
-          },
+        success: { main: isDark ? "#34a853" : "#2e7d32" },
+        warning: { main: isDark ? "#f59e0b" : "#ed6c02" },
+        error: { main: isDark ? "#ef5350" : "#d32f2f" },
+        info: { main: isDark ? "#4aa3f0" : "#0288d1" },
+      },
 
-          background: {
-            default: mode === "dark" ? "#0f172a" : "#f4f6f8",
-            paper: mode === "dark" ? "#1e293b" : "#ffffff",
-          },
+      shape: {
+        borderRadius: 12,
+      },
 
-          text: {
-            primary: mode === "dark" ? "#f1f5f9" : "#111827",
-            secondary: mode === "dark" ? "#94a3b8" : "#6b7280",
-          },
+      typography: {
+        fontFamily: "Roboto, Arial, sans-serif",
 
-          divider: mode === "dark" ? "#334155" : "#e5e7eb",
+        h1: { fontWeight: 700 },
+        h2: { fontWeight: 700 },
+        h3: { fontWeight: 700 },
+        h4: { fontWeight: 600 },
+        h5: { fontWeight: 600 },
+        h6: { fontWeight: 600 },
 
-          success: {
-            main: "#2e7d32",
-          },
+        button: {
+          textTransform: "none",
+          fontWeight: 600,
+        },
+      },
 
-          warning: {
-            main: "#ed6c02",
-          },
+      components: {
+        MuiCssBaseline: {
+          styleOverrides: (theme) => ({
+            // Color tokens used as var(--rg-*) by the pages (opaque in dark mode)
+            ":root": {
+              colorScheme: isDark ? "dark" : "light", // dark date pickers, scrollbars, native inputs
+              "--rg-white": c.bgPaper,
+              "--rg-grey50": isDark ? "#1c283d" : "#fafafa",
+              "--rg-grey100": isDark ? "#212e46" : "#f5f5f5",
+              "--rg-grey200": isDark ? "#2a3650" : "#eeeeee",
+              "--rg-border": isDark ? "#2a3650" : "#e0e0e0",
+              "--rg-tealLight": isDark ? "#173a42" : "#e8f5f4",
+              "--rg-tealMid": isDark ? "#1c5256" : "#b2dfdb",
+              "--rg-tealDark": isDark ? "#5eead4" : "#0a5250",
+              "--rg-orangeLight": isDark ? "#352d2f" : "#fff3e0",
+              "--rg-orangeMid": isDark ? "#4f3b30" : "#ffe0b2",
+              "--rg-orangeDark": isDark ? "#fb923c" : "#e65100",
+              "--rg-blueLight": isDark ? "#1b3150" : "#e3f2fd",
+              "--rg-text": isDark ? "#e8edf5" : "#1a1a2e",
+              "--rg-textSoft": isDark ? "#9aa8c0" : "#555770",
+            },
 
-          error: {
-            main: "#d32f2f",
+            body: {
+              backgroundColor: theme.palette.background.default,
+              color: theme.palette.text.primary,
+            },
+
+            "*::-webkit-scrollbar": {
+              width: "8px",
+              height: "8px",
+            },
+
+            "*::-webkit-scrollbar-track": {
+              background: "transparent",
+            },
+
+            "*::-webkit-scrollbar-thumb": {
+              background: c.scrollThumb,
+              borderRadius: "10px",
+            },
+
+            "*::-webkit-scrollbar-thumb:hover": {
+              background: isDark ? "#52648a" : "#94a3b8",
+            },
+          }),
+        },
+
+        MuiPaper: {
+          styleOverrides: {
+            root: ({ theme }) => ({
+              backgroundImage: "none",
+              backgroundColor: theme.palette.background.paper,
+            }),
           },
         },
 
-        shape: {
-          borderRadius: 12,
-        },
+        MuiCard: {
+          styleOverrides: {
+            root: ({ theme }) => ({
+              backgroundColor: theme.palette.background.paper,
+              backgroundImage: "none",
+              border: `1px solid ${theme.palette.divider}`,
 
-        typography: {
-          fontFamily: "Roboto, Arial, sans-serif",
-
-          h1: { fontWeight: 700 },
-          h2: { fontWeight: 700 },
-          h3: { fontWeight: 700 },
-          h4: { fontWeight: 600 },
-          h5: { fontWeight: 600 },
-          h6: { fontWeight: 600 },
-
-          button: {
-            textTransform: "none",
-            fontWeight: 600,
+              boxShadow: isDark
+                ? "0 8px 24px rgba(2,6,23,0.45)"
+                : "0 4px 12px rgba(0,0,0,0.08)",
+            }),
           },
         },
 
-        components: {
-          MuiCssBaseline: {
-            styleOverrides: (theme) => ({
-              body: {
-                backgroundColor: theme.palette.background.default,
-                color: theme.palette.text.primary,
+        MuiDialog: {
+          styleOverrides: {
+            paper: ({ theme }) => ({
+              backgroundColor: theme.palette.background.paper,
+              backgroundImage: "none",
+              border: isDark ? `1px solid ${theme.palette.divider}` : "none",
+            }),
+          },
+        },
+
+        // Menus, select lists, autocomplete popups, popovers: solid, never see-through
+        MuiMenu: {
+          styleOverrides: {
+            paper: ({ theme }) => ({
+              backgroundColor: isDark
+                ? c.bgElevated
+                : theme.palette.background.paper,
+              border: `1px solid ${theme.palette.divider}`,
+              boxShadow: isDark ? "0 12px 32px rgba(2,6,23,0.6)" : undefined,
+            }),
+          },
+        },
+
+        MuiPopover: {
+          styleOverrides: {
+            paper: ({ theme }) => ({
+              backgroundColor: isDark
+                ? c.bgElevated
+                : theme.palette.background.paper,
+              backgroundImage: "none",
+            }),
+          },
+        },
+
+        MuiAutocomplete: {
+          styleOverrides: {
+            paper: ({ theme }) => ({
+              backgroundColor: isDark
+                ? c.bgElevated
+                : theme.palette.background.paper,
+              border: `1px solid ${theme.palette.divider}`,
+            }),
+          },
+        },
+
+        MuiTooltip: {
+          styleOverrides: {
+            tooltip: {
+              backgroundColor: isDark ? "#2a3650" : "rgba(55,65,81,0.95)",
+              color: "#f1f5f9",
+              fontSize: 12,
+              border: isDark ? "1px solid #3b4a68" : "none",
+            },
+            arrow: {
+              color: isDark ? "#2a3650" : "rgba(55,65,81,0.95)",
+            },
+          },
+        },
+
+        MuiButton: {
+          styleOverrides: {
+            root: {
+              borderRadius: 10,
+              textTransform: "none",
+              fontWeight: 600,
+            },
+          },
+        },
+
+        MuiOutlinedInput: {
+          styleOverrides: {
+            root: ({ theme }) => ({
+              backgroundColor: theme.palette.background.paper,
+              color: theme.palette.text.primary,
+
+              "& fieldset": {
+                borderColor: theme.palette.divider,
               },
 
-              "*::-webkit-scrollbar": {
-                width: "8px",
-                height: "8px",
+              "&:hover fieldset": {
+                borderColor: theme.palette.primary.main,
               },
 
-              "*::-webkit-scrollbar-thumb": {
-                background:
-                  theme.palette.mode === "dark" ? "#475569" : "#cbd5e1",
-                borderRadius: "10px",
+              "&.Mui-focused fieldset": {
+                borderColor: theme.palette.primary.main,
+              },
+
+              "&.Mui-disabled": {
+                backgroundColor: isDark ? "#141d30" : undefined,
+              },
+            }),
+
+            input: ({ theme }) => ({
+              color: theme.palette.text.primary,
+              "&::placeholder": {
+                color: theme.palette.text.secondary,
+                opacity: 0.8,
               },
             }),
           },
+        },
 
-          MuiPaper: {
-            styleOverrides: {
-              root: ({ theme }) => ({
-                backgroundImage: "none",
-                backgroundColor: theme.palette.background.paper,
-              }),
-            },
+        MuiInputLabel: {
+          styleOverrides: {
+            root: ({ theme }) => ({
+              color: theme.palette.text.secondary,
+            }),
           },
+        },
 
-          MuiCard: {
-            styleOverrides: {
-              root: ({ theme }) => ({
-                backgroundColor: theme.palette.background.paper,
-                backgroundImage: "none",
-                border:
-                  theme.palette.mode === "dark"
-                    ? "1px solid #334155"
-                    : "1px solid #e5e7eb",
-
-                boxShadow:
-                  theme.palette.mode === "dark"
-                    ? "0 6px 18px rgba(0,0,0,0.35)"
-                    : "0 4px 12px rgba(0,0,0,0.08)",
-              }),
-            },
+        MuiCheckbox: {
+          styleOverrides: {
+            root: ({ theme }) => ({
+              color: isDark ? "#64748b" : undefined,
+              "&.Mui-checked": { color: theme.palette.primary.main },
+            }),
           },
+        },
 
-          MuiButton: {
-            styleOverrides: {
-              root: {
-                borderRadius: 10,
-                textTransform: "none",
-                fontWeight: 600,
+        MuiChip: {
+          styleOverrides: {
+            root: {
+              fontWeight: 600,
+            },
+            outlined: ({ theme }) => ({
+              borderColor: theme.palette.divider,
+            }),
+          },
+        },
+
+        MuiTab: {
+          styleOverrides: {
+            root: ({ theme }) => ({
+              color: theme.palette.text.secondary,
+              "&.Mui-selected": { color: theme.palette.primary.main },
+            }),
+          },
+        },
+
+        MuiTableContainer: {
+          styleOverrides: {
+            root: ({ theme }) => ({
+              backgroundColor: theme.palette.background.paper,
+            }),
+          },
+        },
+
+        MuiTableRow: {
+          styleOverrides: {
+            root: {
+              "&.MuiTableRow-hover:hover": {
+                backgroundColor: isDark ? "rgba(148,163,184,0.09)" : undefined,
               },
-            },
-          },
-
-          MuiOutlinedInput: {
-            styleOverrides: {
-              root: ({ theme }) => ({
-                backgroundColor: theme.palette.background.paper,
-                color: theme.palette.text.primary,
-
-                "& fieldset": {
-                  borderColor: theme.palette.divider,
-                },
-
-                "&:hover fieldset": {
-                  borderColor: theme.palette.primary.main,
-                },
-
-                "&.Mui-focused fieldset": {
-                  borderColor: theme.palette.primary.main,
-                },
-              }),
-
-              input: ({ theme }) => ({
-                color: theme.palette.text.primary,
-              }),
-            },
-          },
-
-          MuiInputLabel: {
-            styleOverrides: {
-              root: ({ theme }) => ({
-                color: theme.palette.text.secondary,
-              }),
-            },
-          },
-
-          MuiTableContainer: {
-            styleOverrides: {
-              root: ({ theme }) => ({
-                backgroundColor: theme.palette.background.paper,
-              }),
-            },
-          },
-
-          MuiTableCell: {
-            styleOverrides: {
-              root: ({ theme }) => ({
-                borderColor: theme.palette.divider,
-                color: theme.palette.text.primary,
-              }),
-
-              head: {
-                backgroundColor: "#0f766e",
-                color: "#fff",
-                fontWeight: 700,
-              },
-            },
-          },
-
-          MuiDrawer: {
-            styleOverrides: {
-              paper: ({ theme }) => ({
-                backgroundColor:
-                  theme.palette.mode === "dark" ? "#111827" : "#ffffff",
-
-                color: theme.palette.text.primary,
-
-                borderRight: `1px solid ${theme.palette.divider}`,
-              }),
-            },
-          },
-
-          MuiAppBar: {
-            styleOverrides: {
-              root: ({ theme }) => ({
-                backgroundColor:
-                  theme.palette.mode === "dark" ? "#111827" : "#ffffff",
-
-                color: theme.palette.text.primary,
-              }),
-            },
-          },
-
-          MuiListItemButton: {
-            styleOverrides: {
-              root: ({ theme }) => ({
-                borderRadius: 10,
-
-                "&.Mui-selected": {
-                  backgroundColor: theme.palette.primary.main,
-                  color: "#fff",
-                },
-
-                "&.Mui-selected:hover": {
-                  backgroundColor: theme.palette.primary.dark,
-                },
-              }),
             },
           },
         },
-      }),
-    [mode],
-  );
+
+        MuiTableCell: {
+          styleOverrides: {
+            root: ({ theme }) => ({
+              borderColor: theme.palette.divider,
+              color: theme.palette.text.primary,
+            }),
+
+            head: {
+              backgroundColor: isDark ? "#0f766e" : "#0f766e",
+              color: "#fff",
+              fontWeight: 700,
+            },
+          },
+        },
+
+        MuiDivider: {
+          styleOverrides: {
+            root: ({ theme }) => ({
+              borderColor: theme.palette.divider,
+            }),
+          },
+        },
+
+        MuiDrawer: {
+          styleOverrides: {
+            paper: ({ theme }) => ({
+              backgroundColor: c.bgChrome,
+
+              color: theme.palette.text.primary,
+
+              borderRight: `1px solid ${theme.palette.divider}`,
+            }),
+          },
+        },
+
+        MuiAppBar: {
+          styleOverrides: {
+            root: ({ theme }) => ({
+              backgroundColor: c.bgChrome,
+
+              color: theme.palette.text.primary,
+            }),
+          },
+        },
+
+        MuiListItemButton: {
+          styleOverrides: {
+            root: ({ theme }) => ({
+              borderRadius: 10,
+
+              "&.Mui-selected": {
+                backgroundColor: theme.palette.primary.main,
+                color: "#fff",
+              },
+
+              "&.Mui-selected:hover": {
+                backgroundColor: theme.palette.primary.dark,
+              },
+            }),
+          },
+        },
+      },
+    });
+  }, [mode]);
 
   return (
     <ThemeContext.Provider

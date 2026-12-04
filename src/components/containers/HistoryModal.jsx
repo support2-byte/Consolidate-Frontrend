@@ -77,7 +77,7 @@ const HistoryModal = ({
             variant="h5"
             sx={{
               fontWeight: "bold",
-              color: "#0d6c6a",
+              color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
               fontSize: { xs: "1.1rem", sm: "1.5rem" },
               wordBreak: "break-word",
             }}
@@ -89,8 +89,8 @@ const HistoryModal = ({
                 size="small"
                 sx={{
                   ml: 1.5,
-                  bgcolor: "#e6f4f3",
-                  color: "#0d6c6a",
+                  bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e6f4f3",
+                  color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                   fontWeight: 700,
                 }}
               />
@@ -117,7 +117,7 @@ const HistoryModal = ({
                 sx={{
                   borderRadius: 2,
                   borderColor: "#0d6c6a",
-                  color: "#0d6c6a",
+                  color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                   whiteSpace: "nowrap",
                   "&:hover": { backgroundColor: "rgba(13, 108, 106, 0.1)" },
                 }}
@@ -169,8 +169,8 @@ const HistoryModal = ({
                       sx={{
                         height: 18,
                         fontSize: 11,
-                        bgcolor: "#e6f4f3",
-                        color: "#0d6c6a",
+                        bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e6f4f3",
+                        color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                       }}
                     />
                   )}
@@ -194,8 +194,8 @@ const HistoryModal = ({
                       sx={{
                         height: 18,
                         fontSize: 11,
-                        bgcolor: "#fff3e0",
-                        color: "#e65100",
+                        bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
+                        color: (t) => t.palette.mode === "dark" ? "#ebaf8e" : "#e65100",
                       }}
                     />
                   )}
