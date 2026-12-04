@@ -40,6 +40,18 @@ const REPORTS = {
     path: "/api/reports/collections",
     file: "Delivery-Collection",
   },
+  collected: {
+    label: "Collected",
+    short: "Collected",
+    path: "/api/reports/collected",
+    file: "Collected",
+  },
+  due: {
+    label: "Due Collection",
+    short: "Due",
+    path: "/api/reports/due",
+    file: "Due-Collection",
+  },
 };
 
 const splitEmails = (raw) =>
