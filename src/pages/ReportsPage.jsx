@@ -34,12 +34,6 @@ const REPORTS = {
     path: "/api/reports/rfd-outstanding",
     file: "Warehouse-Outstanding",
   },
-  collections: {
-    label: "Delivery & Collection",
-    short: "Delivery & Collection",
-    path: "/api/reports/collections",
-    file: "Delivery-Collection",
-  },
   collected: {
     label: "Collected",
     short: "Collected",
