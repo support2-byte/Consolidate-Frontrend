@@ -53,15 +53,15 @@ const UnassignedOrdersTab = ({
           px: 2,
           py: 1,
           borderRadius: 2,
-          bgcolor: "#fff8f0",
-          border: "1px solid #ffe0b2",
+          bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff8f0",
+          border: (t) => t.palette.mode === "dark" ? "1px solid rgba(245,130,32,0.4)" : "1px solid #ffe0b2",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           gap: 1,
         }}
       >
-        <Typography variant="body2" sx={{ color: "#e65100", fontWeight: 600 }}>
+        <Typography variant="body2" sx={{ color: (t) => t.palette.mode === "dark" ? "#ebaf8e" : "#e65100", fontWeight: 600 }}>
           {unassignedOrders.length} assignment event
           {unassignedOrders.length !== 1 ? "s" : ""} with no consignment linked
         </Typography>
@@ -75,12 +75,12 @@ const UnassignedOrdersTab = ({
           disabled={generatingPDF}
           sx={{
             borderColor: "#e65100",
-            color: "#e65100",
+            color: (t) => t.palette.mode === "dark" ? "#ebaf8e" : "#e65100",
             fontSize: 12,
             py: 0.4,
             px: 1.5,
             whiteSpace: "nowrap",
-            "&:hover": { bgcolor: "#fff3e0", borderColor: "#e65100" },
+            "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0", borderColor: "#e65100" },
           }}
         >
           {generatingPDF ? "Generating..." : "Generate Manifest"}
@@ -112,8 +112,8 @@ const UnassignedOrdersTab = ({
               <TableRow
                 key={`unassigned-${idx}`}
                 sx={{
-                  bgcolor: idx % 2 === 0 ? "#fff8f0" : "white",
-                  "&:hover": { bgcolor: "#ffe0b2" },
+                  bgcolor: idx % 2 === 0 ? (t) => t.palette.mode === "dark" ? "#523e35" : "#fff8f0" : "background.paper",
+                  "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#ffe0b2" },
                 }}
               >
                 <TableCell sx={{ fontSize: 12, color: "text.secondary" }}>
@@ -123,7 +123,7 @@ const UnassignedOrdersTab = ({
                   {event.eventTime || "—"}
                 </TableCell>
                 <TableCell
-                  sx={{ fontWeight: 500, color: "#0d6c6a", fontSize: 13 }}
+                  sx={{ fontWeight: 500, color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a", fontSize: 13 }}
                 >
                   {event.bookingRef || event.orderId || "N/A"}
                 </TableCell>
@@ -154,8 +154,8 @@ const UnassignedOrdersTab = ({
                     sx={{
                       fontSize: 11,
                       height: 20,
-                      bgcolor: "#fff3e0",
-                      color: "#e65100",
+                      bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
+                      color: (t) => t.palette.mode === "dark" ? "#ebaf8e" : "#e65100",
                     }}
                   />
                 </TableCell>

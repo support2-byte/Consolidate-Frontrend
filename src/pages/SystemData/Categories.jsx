@@ -440,7 +440,7 @@ const Categories = () => {
                 variant="h4"
                 component="h1"
                 gutterBottom
-                sx={{ color: "#0d6c6a", fontWeight: "bold" }}
+                sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a", fontWeight: "bold" }}
               >
                 Manage Categories
               </Typography>
@@ -479,17 +479,17 @@ const Categories = () => {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: "rgba(255,255,255,0.7)",
+                  backgroundColor: (t) => t.palette.mode === "dark" ? "rgba(15,23,42,0.7)" : "rgba(255,255,255,0.7)",
                   zIndex: 10,
                 }}
               >
-                <CircularProgress sx={{ color: "#0d6c6a" }} />
+                <CircularProgress sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }} />
               </Box>
             )}
 
             <Box sx={{ overflowX: "auto" }}>
               <Table>
-                <TableHead sx={{ backgroundColor: "#f4f6f8" }}>
+                <TableHead sx={{ backgroundColor: (t) => t.palette.mode === "dark" ? "#243044" : "#f4f6f8" }}>
                   <TableRow>
                     <TableCell padding="checkbox">
                       <Checkbox
@@ -575,7 +575,7 @@ const Categories = () => {
                 justifyContent: "space-between",
                 alignItems: "center",
                 p: 2,
-                borderTop: "1px solid #eee",
+                borderTop: (t) => `1px solid ${t.palette.divider}`,
               }}
             >
               <Box sx={{ display: "flex", alignItems: "center" }}>
@@ -619,7 +619,7 @@ const Categories = () => {
                 variant="h4"
                 component="h1"
                 gutterBottom
-                sx={{ color: "#0d6c6a", fontWeight: "bold" }}
+                sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a", fontWeight: "bold" }}
               >
                 Manage Subcategories
               </Typography>
@@ -660,17 +660,17 @@ const Categories = () => {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: "rgba(255,255,255,0.7)",
+                  backgroundColor: (t) => t.palette.mode === "dark" ? "rgba(15,23,42,0.7)" : "rgba(255,255,255,0.7)",
                   zIndex: 10,
                 }}
               >
-                <CircularProgress sx={{ color: "#0d6c6a" }} />
+                <CircularProgress sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }} />
               </Box>
             )}
 
             <Box sx={{ overflowX: "auto" }}>
               <Table>
-                <TableHead sx={{ backgroundColor: "#f4f6f8" }}>
+                <TableHead sx={{ backgroundColor: (t) => t.palette.mode === "dark" ? "#243044" : "#f4f6f8" }}>
                   <TableRow>
                     <TableCell padding="checkbox">
                       <Checkbox
@@ -770,7 +770,7 @@ const Categories = () => {
                 justifyContent: "space-between",
                 alignItems: "center",
                 p: 2,
-                borderTop: "1px solid #eee",
+                borderTop: (t) => `1px solid ${t.palette.divider}`,
               }}
             >
               <Box sx={{ display: "flex", alignItems: "center" }}>

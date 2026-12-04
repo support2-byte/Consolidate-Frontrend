@@ -14,10 +14,10 @@ const KYC_LABELS = {
 const NOT_SUBMITTED = "Not Submitted";
 
 const KYC_CHIP_STYLES = {
-  Verified: { color: "#1a7a6e", bgcolor: "#e6f3f1" },
-  Rejected: { color: "#c0392b", bgcolor: "#fbebea" },
-  "Pending Review": { color: "#e07b2a", bgcolor: "#fdf1e6" },
-  [NOT_SUBMITTED]: { color: "#666", bgcolor: "#eeeeee" },
+  Verified: { color: (t) => t.palette.mode === "dark" ? "#92e8dd" : "#1a7a6e", bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e6f3f1" },
+  Rejected: { color: (t) => t.palette.mode === "dark" ? "#e79b93" : "#c0392b", bgcolor: (t) => t.palette.mode === "dark" ? "#492a38" : "#fbebea" },
+  "Pending Review": { color: "#e07b2a", bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fdf1e6" },
+  [NOT_SUBMITTED]: { color: "text.secondary", bgcolor: (t) => t.palette.mode === "dark" ? "#2f3b52" : "#eeeeee" },
 };
 
 export default function Customers() {

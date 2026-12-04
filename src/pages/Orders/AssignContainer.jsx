@@ -71,15 +71,15 @@ import { toast } from "react-toastify";
 const theme = {
   primary: "#f58220",
   secondary: "#1a9c8f",
-  background: "#f8f9fa",
-  surface: "#ffffff",
-  border: "#e0e0e0",
-  textPrimary: "#212121",
-  textSecondary: "#757575",
+  background: (t) => t.palette.mode === "dark" ? "#243044" : "#f8f9fa",
+  surface: "var(--rg-white)",
+  border: "divider",
+  textPrimary: "var(--rg-text)",
+  textSecondary: "var(--rg-textSoft)",
   success: "#4caf50",
   warning: "#ff9800",
   error: "#f44336",
-  divider: "#e0e0e0",
+  divider: "var(--rg-border)",
 };
 
 const AssignModal = ({

@@ -28,7 +28,7 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import SearchIcon from "@mui/icons-material/Search";
 import { toast } from "react-toastify";
 import { api } from "../api";
-import { getStatusColors } from "../Utlis/statusColors";
+import { getStatusColors } from "../Utlis/statusColorsTheme";
 
 const TEAL = "#1a7a6e";
 const ORANGE = "#f58220";
@@ -62,18 +62,22 @@ const OUTCOME = {
         ? `Grace +${r.grace_days_added} days`
         : "ETA changed manually",
     color: "#2e7d32",
-    bg: "#e8f5e9",
+    bg: (t) => (t.palette.mode === "dark" ? "#223d39" : "#e8f5e9"),
   },
-  delayed: { label: () => "Marked Delayed", color: "#c62828", bg: "#ffebee" },
+  delayed: {
+    label: () => "Marked Delayed",
+    color: "#c62828",
+    bg: (t) => (t.palette.mode === "dark" ? "#492a38" : "#ffebee"),
+  },
   auto_delayed: {
     label: () => "Auto-marked Delayed",
     color: "#c62828",
-    bg: "#ffebee",
+    bg: (t) => (t.palette.mode === "dark" ? "#492a38" : "#ffebee"),
   },
   superseded: {
     label: () => "Status changed",
     color: "#616161",
-    bg: "#f0f0f0",
+    bg: (t) => (t.palette.mode === "dark" ? "#2f3b52" : "#f0f0f0"),
   },
 };
 
@@ -322,7 +326,13 @@ export default function AdminNotificationsPage() {
             <Typography variant="body2" fontWeight={600}>
               {formatDate(r.eta)}
               {previewEta && (
-                <Box component="span" sx={{ color: TEAL }}>
+                <Box
+                  component="span"
+                  sx={{
+                    color: (t) =>
+                      t.palette.mode === "dark" ? "#92e8dd" : TEAL,
+                  }}
+                >
                   {" → "}
                   {formatDate(previewEta)}
                 </Box>
@@ -395,7 +405,7 @@ export default function AdminNotificationsPage() {
     const o = OUTCOME[r.state] || {
       label: () => r.state,
       color: "#616161",
-      bg: "#f0f0f0",
+      bg: (t) => (t.palette.mode === "dark" ? "#2f3b52" : "#f0f0f0"),
     };
 
     return (
@@ -557,7 +567,9 @@ export default function AdminNotificationsPage() {
             borderColor: isOpen ? TEAL : "divider",
             borderLeft: `4px solid ${TEAL}`,
             borderRadius: 2.5,
-            bgcolor: isOpen ? "#d9eeec" : "background.paper",
+            bgcolor: isOpen
+              ? (t) => (t.palette.mode === "dark" ? "#1a3b47" : "#d9eeec")
+              : "background.paper",
             cursor: "pointer",
             display: "flex",
             alignItems: "center",
@@ -583,7 +595,12 @@ export default function AdminNotificationsPage() {
               flexWrap="wrap"
               useFlexGap
             >
-              <Typography fontWeight={700} sx={{ color: TEAL }}>
+              <Typography
+                fontWeight={700}
+                sx={{
+                  color: (t) => (t.palette.mode === "dark" ? "#92e8dd" : TEAL),
+                }}
+              >
                 {g.formNo || "-"}
               </Typography>
               <Typography variant="body2" color="text.secondary">
@@ -605,8 +622,10 @@ export default function AdminNotificationsPage() {
               label={`${n} item${n > 1 ? "s" : ""}`}
               size="small"
               sx={{
-                bgcolor: isPending ? ORANGE : "#e0e0e0",
-                color: isPending ? "#fff" : "#616161",
+                bgcolor: isPending
+                  ? ORANGE
+                  : (t) => (t.palette.mode === "dark" ? "#2f3b52" : "#e0e0e0"),
+                color: isPending ? "#fff" : "text.secondary",
                 fontWeight: 700,
               }}
             />
@@ -621,7 +640,8 @@ export default function AdminNotificationsPage() {
               p: { xs: 1.5, sm: 2 },
               pb: 0.5,
               borderLeft: `4px solid ${ORANGE}`,
-              bgcolor: "#fff8f1",
+              bgcolor: (t) =>
+                t.palette.mode === "dark" ? "#523e35" : "#fff8f1",
               borderRadius: 2,
             }}
           >
@@ -631,7 +651,8 @@ export default function AdminNotificationsPage() {
                 display: "block",
                 mb: 1,
                 fontWeight: 700,
-                color: "#8a4b0f",
+                color: (t) =>
+                  t.palette.mode === "dark" ? "#ebbc8e" : "#8a4b0f",
                 textTransform: "uppercase",
                 letterSpacing: 0.5,
               }}
@@ -669,7 +690,11 @@ export default function AdminNotificationsPage() {
             />
           }
           onClick={() => setShowInfo((s) => !s)}
-          sx={{ textTransform: "none", color: TEAL, fontWeight: 600 }}
+          sx={{
+            textTransform: "none",
+            color: (t) => (t.palette.mode === "dark" ? "#92e8dd" : TEAL),
+            fontWeight: 600,
+          }}
         >
           How it works
         </Button>
@@ -805,8 +830,11 @@ export default function AdminNotificationsPage() {
                     height: 20,
                     fontSize: "0.7rem",
                     fontWeight: 700,
-                    bgcolor: filteredPending.length ? ORANGE : "#e0e0e0",
-                    color: filteredPending.length ? "#fff" : "#616161",
+                    bgcolor: filteredPending.length
+                      ? ORANGE
+                      : (t) =>
+                          t.palette.mode === "dark" ? "#2f3b52" : "#e0e0e0",
+                    color: filteredPending.length ? "#fff" : "text.secondary",
                   }}
                 />
               )}
@@ -826,8 +854,9 @@ export default function AdminNotificationsPage() {
                     height: 20,
                     fontSize: "0.7rem",
                     fontWeight: 700,
-                    bgcolor: "#e0e0e0",
-                    color: "#616161",
+                    bgcolor: (t) =>
+                      t.palette.mode === "dark" ? "#2f3b52" : "#e0e0e0",
+                    color: "text.secondary",
                   }}
                 />
               )}
@@ -838,7 +867,12 @@ export default function AdminNotificationsPage() {
 
       {loading ? (
         <Box sx={{ py: 8, textAlign: "center" }}>
-          <CircularProgress size={28} sx={{ color: TEAL }} />
+          <CircularProgress
+            size={28}
+            sx={{
+              color: (t) => (t.palette.mode === "dark" ? "#92e8dd" : TEAL),
+            }}
+          />
         </Box>
       ) : list.length === 0 ? (
         <Paper
@@ -938,7 +972,13 @@ export default function AdminNotificationsPage() {
                             {formatDate(row.eta)}
                           </Typography>
                         </Box>
-                        <Typography variant="body2" sx={{ color: TEAL }}>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            color: (t) =>
+                              t.palette.mode === "dark" ? "#92e8dd" : TEAL,
+                          }}
+                        >
                           →
                         </Typography>
                         <TextField

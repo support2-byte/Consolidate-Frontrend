@@ -17,7 +17,7 @@ import {
 } from "@mui/material";
 import { toast } from "react-toastify";
 import { api } from "../api";
-import { getStatusColors } from "../Utlis/statusColors";
+import { getStatusColors } from "../Utlis/statusColorsTheme";
 
 const TEAL = "#1a7a6e";
 const ORANGE = "#e07b2a";
@@ -118,26 +118,26 @@ export default function OrderTrackingPage() {
     switch (module?.toLowerCase()) {
       case "orders":
         return {
-          bg: "#e3f2fd",
-          text: "#1565c0",
+          bg: (t) => (t.palette.mode === "dark" ? "#1d3b5f" : "#e3f2fd"),
+          text: (t) => (t.palette.mode === "dark" ? "#8ebaeb" : "#1565c0"),
         };
 
       case "containers":
         return {
-          bg: "#fff3e0",
-          text: "#e65100",
+          bg: (t) => (t.palette.mode === "dark" ? "#523e35" : "#fff3e0"),
+          text: (t) => (t.palette.mode === "dark" ? "#ebaf8e" : "#e65100"),
         };
 
       case "consignments":
         return {
-          bg: "#e8f5e9",
-          text: "#2e7d32",
+          bg: (t) => (t.palette.mode === "dark" ? "#223d39" : "#e8f5e9"),
+          text: (t) => (t.palette.mode === "dark" ? "#9edba1" : "#2e7d32"),
         };
 
       default:
         return {
-          bg: "#f5f5f5",
-          text: "#616161",
+          bg: (t) => (t.palette.mode === "dark" ? "#243044" : "#f5f5f5"),
+          text: "text.secondary",
         };
     }
   };
@@ -155,7 +155,7 @@ export default function OrderTrackingPage() {
         sx={{
           p: 2,
           mb: 2,
-          border: "1px solid #e8e8e8",
+          border: (t) => `1px solid ${t.palette.divider}`,
           borderRadius: 2,
         }}
       >
@@ -177,7 +177,7 @@ export default function OrderTrackingPage() {
       <Paper
         elevation={0}
         sx={{
-          border: "1px solid #e8e8e8",
+          border: (t) => `1px solid ${t.palette.divider}`,
           borderRadius: 2,
           overflow: "hidden",
         }}
@@ -226,7 +226,13 @@ export default function OrderTrackingPage() {
               {loading ? (
                 <TableRow>
                   <TableCell colSpan={11} align="center" sx={{ py: 6 }}>
-                    <CircularProgress size={28} sx={{ color: TEAL }} />
+                    <CircularProgress
+                      size={28}
+                      sx={{
+                        color: (t) =>
+                          t.palette.mode === "dark" ? "#92e8dd" : TEAL,
+                      }}
+                    />
                   </TableCell>
                 </TableRow>
               ) : paginatedRows.length === 0 ? (
@@ -234,7 +240,7 @@ export default function OrderTrackingPage() {
                   <TableCell
                     colSpan={11}
                     align="center"
-                    sx={{ py: 6, color: "#aaa" }}
+                    sx={{ py: 6, color: "text.disabled" }}
                   >
                     No tracking records match your filters.
                   </TableCell>

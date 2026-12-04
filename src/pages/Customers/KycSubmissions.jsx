@@ -35,9 +35,9 @@ const formatDate = (value) => {
 
 const statusStyle = (status) => {
   if (status === "approved")
-    return { color: TEAL, bg: "#e6f3f1", border: TEAL };
-  if (status === "rejected") return { color: RED, bg: "#fbebea", border: RED };
-  return { color: ORANGE, bg: "#fdf1e6", border: ORANGE };
+    return { color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL, bg: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e6f3f1", border: TEAL };
+  if (status === "rejected") return { color: (t) => t.palette.mode === "dark" ? "#e79b93" : RED, bg: (t) => t.palette.mode === "dark" ? "#492a38" : "#fbebea", border: RED };
+  return { color: ORANGE, bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fdf1e6", border: ORANGE };
 };
 
 export default function KycSubmissionsPage() {
@@ -118,7 +118,7 @@ export default function KycSubmissionsPage() {
   if (loading) {
     return (
       <Box sx={{ p: 4, display: "flex", justifyContent: "center" }}>
-        <CircularProgress sx={{ color: TEAL }} />
+        <CircularProgress sx={{ color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL }} />
       </Box>
     );
   }

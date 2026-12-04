@@ -88,7 +88,7 @@ import {
   pdfDrawSectionHeader,
 } from "../../Utlis/containerBuilder";
 import HistoryIcon from "@mui/icons-material/History";
-import { getStatusColors } from "../../Utlis/statusColors";
+import { getStatusColors } from "../../Utlis/statusColorsTheme";
 import dayjs from "dayjs";
 
 applyPlugin(jsPDF);
@@ -102,25 +102,25 @@ const PAYMENT_STATUS = {
 
 const T = {
   teal: "#0d6c6a",
-  tealDark: "#0a5250",
-  tealLight: "#e8f5f4",
-  tealMid: "#b2dfdb",
+  tealDark: "var(--rg-tealDark)",
+  tealLight: "var(--rg-tealLight)",
+  tealMid: "var(--rg-tealMid)",
   orange: "#f58220",
-  orangeDark: "#e65100",
-  orangeLight: "#fff3e0",
-  grey50: "#fafafa",
-  grey100: "#f5f5f5",
-  grey200: "#eeeeee",
+  orangeDark: "var(--rg-orangeDark)",
+  orangeLight: "var(--rg-orangeLight)",
+  grey50: "var(--rg-grey50)",
+  grey100: "var(--rg-grey100)",
+  grey200: "var(--rg-grey200)",
   grey600: "#757575",
-  text: "#1a1a2e",
-  textSoft: "#555770",
-  white: "#ffffff",
+  text: "text.primary",
+  textSoft: "var(--rg-textSoft)",
+  white: "var(--rg-white)",
 };
 
 const SectionHeader = ({ icon, title, count, action, mb = 2.5 }) => (
   <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb }}>
     <Avatar sx={{ bgcolor: T.tealLight, width: 36, height: 36 }}>{icon}</Avatar>
-    <Typography variant="h6" fontWeight={700} color={T.teal}>
+    <Typography variant="h6" fontWeight={700} color="var(--rg-tealText)">
       {title}
     </Typography>
     {count != null && (
@@ -1209,7 +1209,10 @@ const OrderModalView = ({
                             ? setPreviewFile(file)
                             : window.open(url, "_blank", "noopener,noreferrer")
                         }
-                        sx={{ color: T.teal }}
+                        sx={{
+                          color: (t) =>
+                            t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                        }}
                       >
                         <VisibilityIcon fontSize="small" />
                       </IconButton>
@@ -1263,7 +1266,13 @@ const OrderModalView = ({
                       sx={{ mt: 0.5 }}
                     >
                       <Stack direction="row" spacing={0.5} alignItems="center">
-                        <PersonIcon sx={{ fontSize: 14, color: T.teal }} />
+                        <PersonIcon
+                          sx={{
+                            fontSize: 14,
+                            color: (t) =>
+                              t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                          }}
+                        />
                         <Typography
                           variant="caption"
                           sx={{
@@ -1275,7 +1284,13 @@ const OrderModalView = ({
                         </Typography>
                       </Stack>
                       <Stack direction="row" spacing={0.5} alignItems="center">
-                        <EventIcon sx={{ fontSize: 14, color: T.teal }} />
+                        <EventIcon
+                          sx={{
+                            fontSize: 14,
+                            color: (t) =>
+                              t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                          }}
+                        />
                         <Typography variant="caption" sx={{ color: T.grey600 }}>
                           {at || "Date not recorded"}
                         </Typography>
@@ -1366,8 +1381,10 @@ const OrderModalView = ({
                       label={`ETA: ${formatDate(rec.eta)}`}
                       size="small"
                       sx={{
-                        bgcolor: "#e3f2fd",
-                        color: "#1565c0",
+                        bgcolor: (t) =>
+                          t.palette.mode === "dark" ? "#1d3b5f" : "#e3f2fd",
+                        color: (t) =>
+                          t.palette.mode === "dark" ? "#8ebaeb" : "#1565c0",
                         fontWeight: 600,
                         fontSize: 11,
                       }}
@@ -1449,7 +1466,8 @@ const OrderModalView = ({
                           clickable
                           sx={{
                             borderColor: T.teal,
-                            color: T.teal,
+                            color: (t) =>
+                              t.palette.mode === "dark" ? "#5eead4" : T.teal,
                             fontWeight: 600,
                           }}
                         />
@@ -1598,7 +1616,7 @@ const OrderModalView = ({
     >
       <ExpandMoreIcon
         sx={{
-          color: T.teal,
+          color: (t) => (t.palette.mode === "dark" ? "#5eead4" : T.teal),
           transition: "transform 0.2s",
           transform: expanded[key] ? "rotate(180deg)" : "rotate(0deg)",
         }}
@@ -1644,7 +1662,7 @@ const OrderModalView = ({
         >
           <ExpandMoreIcon
             sx={{
-              color: T.teal,
+              color: (t) => (t.palette.mode === "dark" ? "#5eead4" : T.teal),
               transition: "transform 0.2s",
               transform: expanded[ikey] ? "rotate(180deg)" : "rotate(0deg)",
             }}
@@ -1689,7 +1707,7 @@ const OrderModalView = ({
           {summaryChip(
             inThis?.item_status || item.status || "Order Created",
             "#00695c",
-            "#fff",
+            "var(--rg-white)",
           )}
         </Box>
 
@@ -1804,11 +1822,20 @@ const OrderModalView = ({
                               sx={{
                                 bgcolor:
                                   cd.status === "Occupied"
-                                    ? "#e8f5e9"
-                                    : "#fff3e0",
+                                    ? (t) =>
+                                        t.palette.mode === "dark"
+                                          ? "#223d39"
+                                          : "#e8f5e9"
+                                    : (t) =>
+                                        t.palette.mode === "dark"
+                                          ? "#523e35"
+                                          : "#fff3e0",
                                 color:
                                   cd.status === "Occupied"
-                                    ? "#2e7d32"
+                                    ? (t) =>
+                                        t.palette.mode === "dark"
+                                          ? "#9edba1"
+                                          : "#2e7d32"
                                     : T.orangeDark,
                                 fontWeight: 600,
                                 fontSize: 11,
@@ -1824,7 +1851,12 @@ const OrderModalView = ({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 underline="hover"
-                                sx={{ color: T.teal }}
+                                sx={{
+                                  color: (t) =>
+                                    t.palette.mode === "dark"
+                                      ? "#5eead4"
+                                      : T.teal,
+                                }}
                               >
                                 {cd.container.container_number}
                               </Link>
@@ -1839,7 +1871,12 @@ const OrderModalView = ({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 underline="hover"
-                                sx={{ color: T.teal }}
+                                sx={{
+                                  color: (t) =>
+                                    t.palette.mode === "dark"
+                                      ? "#5eead4"
+                                      : T.teal,
+                                }}
                               >
                                 {cd.consignment_number}
                               </Link>
@@ -1918,7 +1955,7 @@ const OrderModalView = ({
                 clickable={!!cId}
                 onClick={(e) => e.stopPropagation()}
                 sx={{
-                  bgcolor: "#fff",
+                  bgcolor: "background.paper",
                   color: T.orangeDark,
                   border: `1px solid ${T.orange}88`,
                   fontWeight: 700,
@@ -1929,20 +1966,24 @@ const OrderModalView = ({
             <Box sx={{ flex: 1 }} />
             {summaryChip(
               `${receiverCount} receiver${receiverCount > 1 ? "s" : ""}`,
-              "#fff",
+              "var(--rg-white)",
               T.tealDark,
             )}
             {summaryChip(
               `${g.rows.length} item${g.rows.length > 1 ? "s" : ""}`,
-              "#fff",
+              "var(--rg-white)",
               T.tealDark,
             )}
-            {summaryChip(`${boxes} boxes`, "#fff", T.tealDark)}
-            {summaryChip(`${weight.toLocaleString()} kg`, "#fff", T.tealDark)}
+            {summaryChip(`${boxes} boxes`, "var(--rg-white)", T.tealDark)}
+            {summaryChip(
+              `${weight.toLocaleString()} kg`,
+              "var(--rg-white)",
+              T.tealDark,
+            )}
             {g.eta &&
               summaryChip(
                 `${etaLabel(g.etaStatus)} ${formatDate(g.eta)}`,
-                "#e3f2fd",
+                "var(--rg-blueLight)",
                 "#1565c0",
               )}
           </>,
@@ -1973,7 +2014,7 @@ const OrderModalView = ({
         {groupHeader(
           key,
           T.orangeLight,
-          "#ffe0b2",
+          "var(--rg-orangeMid)",
           <>
             <Typography fontWeight={700} color={T.orangeDark}>
               Not Assigned to a Container
@@ -1981,12 +2022,12 @@ const OrderModalView = ({
             <Box sx={{ flex: 1 }} />
             {summaryChip(
               `${unassigned.length} item${unassigned.length > 1 ? "s" : ""}`,
-              "#fff",
+              "var(--rg-white)",
               T.orangeDark,
             )}
             {summaryChip(
               `${sumBy(unassigned, (r) => r.item.totalNumber)} boxes`,
-              "#fff",
+              "var(--rg-white)",
               T.orangeDark,
             )}
           </>,
@@ -2031,16 +2072,16 @@ const OrderModalView = ({
             </Typography>
             <Box sx={{ flex: 1 }} />
             {paymentOf(rec.id) &&
-              summaryChip(paymentOf(rec.id), "#fff", T.tealDark)}
+              summaryChip(paymentOf(rec.id), "var(--rg-white)", T.tealDark)}
             {summaryChip(
               `${items.length} item${items.length > 1 ? "s" : ""}`,
-              "#fff",
+              "var(--rg-white)",
               T.tealDark,
             )}
-            {summaryChip(`${qty} boxes`, "#fff", T.tealDark)}
+            {summaryChip(`${qty} boxes`, "var(--rg-white)", T.tealDark)}
             {summaryChip(
               `${containerSet.size} container${containerSet.size === 1 ? "" : "s"}`,
-              "#fff",
+              "var(--rg-white)",
               T.tealDark,
             )}
           </>,
@@ -2146,7 +2187,10 @@ const OrderModalView = ({
                 allOpen ? {} : Object.fromEntries(keys.map((k) => [k, true])),
               )
             }
-            sx={{ color: T.teal, textTransform: "none" }}
+            sx={{
+              color: (t) => (t.palette.mode === "dark" ? "#5eead4" : T.teal),
+              textTransform: "none",
+            }}
           >
             {allOpen ? "Collapse all" : "Expand all"}
           </Button>
@@ -2193,7 +2237,10 @@ const OrderModalView = ({
                   px: 2.5,
                   py: 1.5,
                   bgcolor: T.orangeLight,
-                  borderBottom: "1px solid #ffe0b2",
+                  borderBottom: (t) =>
+                    t.palette.mode === "dark"
+                      ? "1px solid rgba(245,130,32,0.4)"
+                      : "1px solid #ffe0b2",
                 }}
               >
                 <Typography
@@ -2318,7 +2365,7 @@ const OrderModalView = ({
           <Typography
             variant="caption"
             fontWeight={800}
-            color={T.teal}
+            color="var(--rg-tealText)"
             sx={{ textTransform: "uppercase", letterSpacing: 0.6 }}
           >
             Collection progress
@@ -2406,7 +2453,10 @@ const OrderModalView = ({
                   px: 2.5,
                   py: 1.5,
                   bgcolor: T.orangeLight,
-                  borderBottom: "1px solid #ffe0b2",
+                  borderBottom: (t) =>
+                    t.palette.mode === "dark"
+                      ? "1px solid rgba(245,130,32,0.4)"
+                      : "1px solid #ffe0b2",
                 }}
               >
                 <Typography
@@ -2499,7 +2549,10 @@ const OrderModalView = ({
                                   variant="outlined"
                                   sx={{
                                     borderColor: T.teal,
-                                    color: T.teal,
+                                    color: (t) =>
+                                      t.palette.mode === "dark"
+                                        ? "#5eead4"
+                                        : T.teal,
                                     fontWeight: 600,
                                   }}
                                 />
@@ -2621,13 +2674,25 @@ const OrderModalView = ({
   const getModuleColors = (module) => {
     switch (module?.toLowerCase()) {
       case "orders":
-        return { bg: "#e3f2fd", text: "#1565c0" };
+        return {
+          bg: (t) => (t.palette.mode === "dark" ? "#1d3b5f" : "#e3f2fd"),
+          text: (t) => (t.palette.mode === "dark" ? "#8ebaeb" : "#1565c0"),
+        };
       case "containers":
-        return { bg: "#fff3e0", text: "#e65100" };
+        return {
+          bg: (t) => (t.palette.mode === "dark" ? "#523e35" : "#fff3e0"),
+          text: (t) => (t.palette.mode === "dark" ? "#ebaf8e" : "#e65100"),
+        };
       case "consignments":
-        return { bg: "#e8f5e9", text: "#2e7d32" };
+        return {
+          bg: (t) => (t.palette.mode === "dark" ? "#223d39" : "#e8f5e9"),
+          text: (t) => (t.palette.mode === "dark" ? "#9edba1" : "#2e7d32"),
+        };
       default:
-        return { bg: "#f5f5f5", text: "#616161" };
+        return {
+          bg: (t) => (t.palette.mode === "dark" ? "#243044" : "#f5f5f5"),
+          text: "text.secondary",
+        };
     }
   };
 
@@ -2813,7 +2878,10 @@ const OrderModalView = ({
         const took = prev
           ? elapsedText(prev.created_time, e.created_time)
           : null;
-        const linkSx = { color: T.teal, fontWeight: 600 };
+        const linkSx = {
+          color: (t) => (t.palette.mode === "dark" ? "#5eead4" : T.teal),
+          fontWeight: 600,
+        };
         return (
           <Box
             key={`${e.id}-${i}`}
@@ -2926,7 +2994,11 @@ const OrderModalView = ({
             allOpen ? {} : Object.fromEntries(keys.map((k) => [k, true])),
           )
         }
-        sx={{ color: T.teal, textTransform: "none", fontWeight: 600 }}
+        sx={{
+          color: (t) => (t.palette.mode === "dark" ? "#5eead4" : T.teal),
+          textTransform: "none",
+          fontWeight: 600,
+        }}
       >
         {allOpen ? "Collapse all" : "Expand all"}
       </Button>
@@ -3076,7 +3148,13 @@ const OrderModalView = ({
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         underline="hover"
-                                        sx={{ color: T.teal, fontWeight: 600 }}
+                                        sx={{
+                                          color: (t) =>
+                                            t.palette.mode === "dark"
+                                              ? "#5eead4"
+                                              : T.teal,
+                                          fontWeight: 600,
+                                        }}
                                       >
                                         {sh.container}
                                       </Link>
@@ -3097,7 +3175,10 @@ const OrderModalView = ({
                                           rel="noopener noreferrer"
                                           underline="hover"
                                           sx={{
-                                            color: T.teal,
+                                            color: (t) =>
+                                              t.palette.mode === "dark"
+                                                ? "#5eead4"
+                                                : T.teal,
                                             fontWeight: 600,
                                           }}
                                         >
@@ -3305,7 +3386,8 @@ const OrderModalView = ({
                           <ExpandMoreIcon
                             fontSize="small"
                             sx={{
-                              color: T.teal,
+                              color: (t) =>
+                                t.palette.mode === "dark" ? "#5eead4" : T.teal,
                               transition: "transform 0.2s",
                               transform: open
                                 ? "rotate(0deg)"
@@ -3612,37 +3694,90 @@ const OrderModalView = ({
   const tabs = [
     {
       label: "Overview",
-      icon: <InfoIcon sx={{ fontSize: 18, color: T.teal }} />,
+      icon: (
+        <InfoIcon
+          sx={{
+            fontSize: 18,
+            color: (t) => (t.palette.mode === "dark" ? "#5eead4" : T.teal),
+          }}
+        />
+      ),
     },
     {
       label: "Parties",
-      icon: <PersonIcon sx={{ fontSize: 18, color: T.teal }} />,
+      icon: (
+        <PersonIcon
+          sx={{
+            fontSize: 18,
+            color: (t) => (t.palette.mode === "dark" ? "#5eead4" : T.teal),
+          }}
+        />
+      ),
     },
     {
       label: "Shipping",
-      icon: <InventoryIcon sx={{ fontSize: 18, color: T.teal }} />,
+      icon: (
+        <InventoryIcon
+          sx={{
+            fontSize: 18,
+            color: (t) => (t.palette.mode === "dark" ? "#5eead4" : T.teal),
+          }}
+        />
+      ),
     },
     ...(isReadOnlyRole
       ? []
       : [
           {
             label: "History",
-            icon: <HistoryIcon sx={{ fontSize: 18, color: T.teal }} />,
+            icon: (
+              <HistoryIcon
+                sx={{
+                  fontSize: 18,
+                  color: (t) =>
+                    t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                }}
+              />
+            ),
           },
           {
             label: "Transport",
-            icon: <DriveEtaIcon sx={{ fontSize: 18, color: T.teal }} />,
+            icon: (
+              <DriveEtaIcon
+                sx={{
+                  fontSize: 18,
+                  color: (t) =>
+                    t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                }}
+              />
+            ),
           },
           {
             label: "Files",
-            icon: <AttachFileIcon sx={{ fontSize: 18, color: T.teal }} />,
+            icon: (
+              <AttachFileIcon
+                sx={{
+                  fontSize: 18,
+                  color: (t) =>
+                    t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                }}
+              />
+            ),
           },
         ]),
     ...(canViewJobDetails
       ? [
           {
             label: "Finance",
-            icon: <PaymentsIcon sx={{ fontSize: 18, color: T.teal }} />,
+            icon: (
+              <PaymentsIcon
+                sx={{
+                  fontSize: 18,
+                  color: (t) =>
+                    t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                }}
+              />
+            ),
           },
         ]
       : []),
@@ -3767,7 +3902,13 @@ const OrderModalView = ({
                 gap: 2,
               }}
             >
-              <CircularProgress size={36} sx={{ color: T.teal }} />
+              <CircularProgress
+                size={36}
+                sx={{
+                  color: (t) =>
+                    t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                }}
+              />
               <Typography color="text.secondary">
                 Loading order details…
               </Typography>
@@ -3785,7 +3926,15 @@ const OrderModalView = ({
                 >
                   <CardContent sx={{ p: 3 }}>
                     <SectionHeader
-                      icon={<InfoIcon sx={{ color: T.teal, fontSize: 20 }} />}
+                      icon={
+                        <InfoIcon
+                          sx={{
+                            color: (t) =>
+                              t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                            fontSize: 20,
+                          }}
+                        />
+                      }
                       title="Order Information"
                     />
                     <FieldGrid
@@ -3839,7 +3988,13 @@ const OrderModalView = ({
                     <CardContent sx={{ p: 3 }}>
                       <SectionHeader
                         icon={
-                          <PersonIcon sx={{ color: T.teal, fontSize: 20 }} />
+                          <PersonIcon
+                            sx={{
+                              color: (t) =>
+                                t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                              fontSize: 20,
+                            }}
+                          />
                         }
                         title="Sender Details"
                       />
@@ -3865,7 +4020,13 @@ const OrderModalView = ({
                     <CardContent sx={{ p: 3 }}>
                       <SectionHeader
                         icon={
-                          <PersonIcon sx={{ color: T.teal, fontSize: 20 }} />
+                          <PersonIcon
+                            sx={{
+                              color: (t) =>
+                                t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                              fontSize: 20,
+                            }}
+                          />
                         }
                         title="Receivers"
                         count={(selectedOrder.receivers || []).length}
@@ -3884,7 +4045,13 @@ const OrderModalView = ({
                   <CardContent sx={{ p: 3 }}>
                     <SectionHeader
                       icon={
-                        <InventoryIcon sx={{ color: T.teal, fontSize: 20 }} />
+                        <InventoryIcon
+                          sx={{
+                            color: (t) =>
+                              t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                            fontSize: 20,
+                          }}
+                        />
                       }
                       title="Shipping Details"
                     />
@@ -3902,7 +4069,13 @@ const OrderModalView = ({
                     <CardContent sx={{ p: 3 }}>
                       <SectionHeader
                         icon={
-                          <HistoryIcon sx={{ color: T.teal, fontSize: 20 }} />
+                          <HistoryIcon
+                            sx={{
+                              color: (t) =>
+                                t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                              fontSize: 20,
+                            }}
+                          />
                         }
                         title="Status History"
                         count={(selectedOrder.tracking || []).length}
@@ -3929,7 +4102,13 @@ const OrderModalView = ({
                           <SectionHeader
                             icon={
                               <DriveEtaIcon
-                                sx={{ color: T.teal, fontSize: 20 }}
+                                sx={{
+                                  color: (t) =>
+                                    t.palette.mode === "dark"
+                                      ? "#5eead4"
+                                      : T.teal,
+                                  fontSize: 20,
+                                }}
                               />
                             }
                             title="Transport Details"
@@ -3964,7 +4143,13 @@ const OrderModalView = ({
                           <SectionHeader
                             icon={
                               <LocalShippingIcon
-                                sx={{ color: T.teal, fontSize: 20 }}
+                                sx={{
+                                  color: (t) =>
+                                    t.palette.mode === "dark"
+                                      ? "#5eead4"
+                                      : T.teal,
+                                  fontSize: 20,
+                                }}
                               />
                             }
                             title="Drop-Off Details"
@@ -3985,7 +4170,13 @@ const OrderModalView = ({
                         <SectionHeader
                           icon={
                             <InventoryIcon
-                              sx={{ color: T.teal, fontSize: 20 }}
+                              sx={{
+                                color: (t) =>
+                                  t.palette.mode === "dark"
+                                    ? "#5eead4"
+                                    : T.teal,
+                                fontSize: 20,
+                              }}
                             />
                           }
                           title="Collections"
@@ -4017,7 +4208,11 @@ const OrderModalView = ({
                           }}
                         >
                           <AttachFileIcon
-                            sx={{ color: T.teal, fontSize: 18 }}
+                            sx={{
+                              color: (t) =>
+                                t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                              fontSize: 18,
+                            }}
                           />
                           <Typography fontWeight={700} color={T.tealDark}>
                             Attachments
@@ -4052,7 +4247,11 @@ const OrderModalView = ({
                           }}
                         >
                           <AttachFileIcon
-                            sx={{ color: T.teal, fontSize: 18 }}
+                            sx={{
+                              color: (t) =>
+                                t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                              fontSize: 18,
+                            }}
                           />
                           <Typography fontWeight={700} color={T.tealDark}>
                             Gatepass
@@ -4088,7 +4287,13 @@ const OrderModalView = ({
                             }}
                           >
                             <PictureAsPdfIcon
-                              sx={{ color: T.teal, fontSize: 18 }}
+                              sx={{
+                                color: (t) =>
+                                  t.palette.mode === "dark"
+                                    ? "#5eead4"
+                                    : T.teal,
+                                fontSize: 18,
+                              }}
                             />
                             <Typography fontWeight={700} color={T.tealDark}>
                               House Bill of Lading (HBL)
@@ -4128,7 +4333,13 @@ const OrderModalView = ({
                                   <VisibilityIcon />
                                 )
                               }
-                              sx={{ borderColor: T.teal, color: T.teal }}
+                              sx={{
+                                borderColor: T.teal,
+                                color: (t) =>
+                                  t.palette.mode === "dark"
+                                    ? "#5eead4"
+                                    : T.teal,
+                              }}
                             >
                               Preview
                             </Button>
@@ -4168,7 +4379,13 @@ const OrderModalView = ({
                         <SectionHeader
                           icon={
                             <PaymentsIcon
-                              sx={{ color: T.teal, fontSize: 20 }}
+                              sx={{
+                                color: (t) =>
+                                  t.palette.mode === "dark"
+                                    ? "#5eead4"
+                                    : T.teal,
+                                fontSize: 20,
+                              }}
                             />
                           }
                           title="Finance"
@@ -4193,7 +4410,11 @@ const OrderModalView = ({
                                 <SyncIcon />
                               )
                             }
-                            sx={{ borderColor: T.teal, color: T.teal }}
+                            sx={{
+                              borderColor: T.teal,
+                              color: (t) =>
+                                t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                            }}
                           >
                             {syncingZoho ? "Syncing…" : "Sync Zoho"}
                           </Button>
@@ -4267,7 +4488,8 @@ const OrderModalView = ({
                 sx={{
                   borderRadius: 2,
                   borderColor: T.teal,
-                  color: T.teal,
+                  color: (t) =>
+                    t.palette.mode === "dark" ? "#5eead4" : T.teal,
                   "&:hover": { bgcolor: T.tealLight, borderColor: T.tealDark },
                 }}
               >

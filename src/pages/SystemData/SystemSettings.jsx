@@ -291,10 +291,10 @@ export default function SystemRatesPage() {
             startIcon={<AddIcon />}
             onClick={() => setAddOpen(true)}
             sx={{
-              bgcolor: "#fff",
-              color: "#0f172a",
+              bgcolor: "background.paper",
+              color: (t) => t.palette.mode === "dark" ? "#9db0dc" : "#0f172a",
               fontWeight: 700,
-              "&:hover": { bgcolor: "#e2e8f0" },
+              "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e2e8f0" },
             }}
           >
             Add Variable

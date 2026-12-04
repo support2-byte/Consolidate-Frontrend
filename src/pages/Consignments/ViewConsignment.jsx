@@ -109,7 +109,7 @@ import { applyPlugin } from "jspdf-autotable";
 import logoPic from "../../assets/logo-2.png";
 import { useAuth } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
-import { getStatusColors } from "../../Utlis/statusColors";
+import { getStatusColors } from "../../Utlis/statusColorsTheme";
 import { buildMblPages, mblCss } from "../../documents/mblGenerator";
 import { buildHblPages, hblCss } from "../../documents/hblGenerator";
 import RichTextEditor from "../../components/RichTextEditor";
@@ -1620,9 +1620,9 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
   const themeColors = {
     primary: "#f58220",
     secondary: "#1a9c8f",
-    background: "#f8f9fa",
+    background: (t) => (t.palette.mode === "dark" ? "#243044" : "#f8f9fa"),
     surface: "#ffffff",
-    border: "#e0e0e0",
+    border: "divider",
     textPrimary: "#212121",
     textSecondary: "#757575",
     success: "#4caf50",
@@ -2034,7 +2034,8 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
           borderRadius: 2,
           border: "1px solid",
           borderColor: "divider",
-          backgroundColor: "#fafafa",
+          backgroundColor: (t) =>
+            t.palette.mode === "dark" ? "#243044" : "#fafafa",
           width: 600,
           boxShadow: "none",
         }}
@@ -2079,8 +2080,8 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                     p: 1.5,
                     borderRadius: 1.5,
                     border: "1px solid",
-                    borderColor: "grey.200",
-                    backgroundColor: "#fff",
+                    borderColor: "divider",
+                    backgroundColor: "background.paper",
                     boxShadow: "none",
                   }}
                 >
@@ -2623,7 +2624,7 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
 
   const StyledTooltip = styled(Tooltip)(({ theme }) => ({
     [`& .MuiTooltip-tooltip`]: {
-      backgroundColor: theme.palette.common.white,
+      backgroundColor: theme.palette.background.paper,
       color: theme.palette.text.primary,
       boxShadow: theme.shadows[3],
       borderRadius: theme.shape.borderRadius,
@@ -5993,7 +5994,13 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                                           rel="noopener noreferrer"
                                           underline="hover"
                                           onClick={(e) => e.stopPropagation()}
-                                          sx={{ fontWeight: 600, color: teal }}
+                                          sx={{
+                                            fontWeight: 600,
+                                            color: (t) =>
+                                              t.palette.mode === "dark"
+                                                ? "#8eebe9"
+                                                : teal,
+                                          }}
                                         >
                                           {row.formNo}
                                         </Link>
@@ -6225,7 +6232,11 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                               loading={billingSyncing}
                               disabled={billingLoading}
                               startIcon={<UpdateIcon />}
-                              sx={{ borderColor: teal, color: teal }}
+                              sx={{
+                                borderColor: teal,
+                                color: (t) =>
+                                  t.palette.mode === "dark" ? "#8eebe9" : teal,
+                              }}
                             >
                               Sync Zoho
                             </LoadingBtn>
@@ -6769,7 +6780,14 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                     </IconButton>
                   </Box>
                 </DialogTitle>
-                <DialogContent dividers sx={{ p: 0, bgcolor: "#e9e9e9" }}>
+                <DialogContent
+                  dividers
+                  sx={{
+                    p: 0,
+                    bgcolor: (t) =>
+                      t.palette.mode === "dark" ? "#2f3b52" : "#e9e9e9",
+                  }}
+                >
                   {docPreview && (
                     <iframe
                       title="document-preview"

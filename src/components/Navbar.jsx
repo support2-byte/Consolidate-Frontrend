@@ -163,7 +163,7 @@ export default function Navbar() {
                   disabled
                   sx={{
                     fontWeight: "bold",
-                    color: user.role === "admin" ? "#4caf50" : "#f58220",
+                    color: user.role === "admin" ? (t) => t.palette.mode === "dark" ? "#a3d7a5" : "#4caf50" : "#f58220",
                     justifyContent: "center",
                     py: 1.5,
                     borderBottom: `1px solid ${mode === "dark" ? "#334155" : "#e0e0e0"}`,

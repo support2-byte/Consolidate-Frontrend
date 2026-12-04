@@ -111,7 +111,7 @@ function Slideshow() {
               height: 6,
               width: i === active ? 28 : 8,
               borderRadius: 3,
-              bgcolor: i === active ? "#fff" : "rgba(255,255,255,0.45)",
+              bgcolor: i === active ? "background.paper" : "rgba(255,255,255,0.45)",
               transition: "all .35s ease",
             }}
           />

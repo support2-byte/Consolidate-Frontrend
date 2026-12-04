@@ -279,7 +279,7 @@ export default function CustomerRequests() {
                   Checking for unpaid balances...
                 </Typography>
               ) : dueContext?.dueAmount > 0 ? (
-                <Box sx={{ bgcolor: "#fff3e0", borderRadius: 1, p: 1.5 }}>
+                <Box sx={{ bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0", borderRadius: 1, p: 1.5 }}>
                   <Typography variant="body2" fontWeight={700}>
                     {dueContext.dueInvoices.length} unpaid invoice(s) will be
                     added — {dueContext.dueAmount.toFixed(2)} AED

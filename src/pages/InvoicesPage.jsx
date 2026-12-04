@@ -64,11 +64,11 @@ const TABS = [
 ];
 
 const STATUS_COLORS = {
-  paid: { bg: "#e8f5e9", text: "#2e7d32" },
-  pending: { bg: "#fff3e0", text: "#ef6c00" },
-  overdue: { bg: "#ffebee", text: "#c62828" },
-  failed: { bg: "#ffebee", text: "#c62828" },
-  default: { bg: "#f5f5f5", text: "#666" },
+  paid: { bg: (t) => t.palette.mode === "dark" ? "#223d39" : "#e8f5e9", text: (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32" },
+  pending: { bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0", text: (t) => t.palette.mode === "dark" ? "#ebb88e" : "#ef6c00" },
+  overdue: { bg: (t) => t.palette.mode === "dark" ? "#492a38" : "#ffebee", text: (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828" },
+  failed: { bg: (t) => t.palette.mode === "dark" ? "#492a38" : "#ffebee", text: (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828" },
+  default: { bg: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5", text: "text.secondary" },
 };
 
 const getColors = (map, key) => map[key] || map.default;

@@ -306,7 +306,7 @@ export default function CustomerForm({ mode = "add" }) {
           href={`/api/customers/${id}/documents/${params.row.document_id}/download`}
           download={params.value}
           style={{
-            color: "#1976d2",
+            color: (t) => t.palette.mode === "dark" ? "#8ebdeb" : "#1976d2",
             textDecoration: "underline",
             cursor: "pointer",
           }}

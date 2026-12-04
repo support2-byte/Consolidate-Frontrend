@@ -8,7 +8,7 @@ import {
   Box,
 } from "@mui/material";
 
-const fieldSx = { bgcolor: "white" };
+const fieldSx = { bgcolor: "background.paper" };
 
 export const StyledTextField = ({
   label,

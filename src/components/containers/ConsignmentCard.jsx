@@ -101,7 +101,7 @@ export const ConsignmentCard = ({
     <>
       <TableRow hover>
         <TableCell sx={{ fontSize: 13 }}>{groupIndex + 1}</TableCell>
-        <TableCell sx={{ fontWeight: 600, color: "#0d6c6a", fontSize: 13 }}>
+        <TableCell sx={{ fontWeight: 600, color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a", fontSize: 13 }}>
           {consignment.consignmentNo || firstEvent.consignmentNo || "N/A"}
         </TableCell>
         <TableCell sx={{ fontSize: 13 }}>
@@ -117,8 +117,8 @@ export const ConsignmentCard = ({
             label={firstEvent.consignmentStatus || "N/A"}
             size="small"
             sx={{
-              bgcolor: "#e8f5e9",
-              color: "#2e7d32",
+              bgcolor: (t) => t.palette.mode === "dark" ? "#223d39" : "#e8f5e9",
+              color: (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32",
               fontWeight: 600,
               height: 24,
             }}
@@ -132,7 +132,7 @@ export const ConsignmentCard = ({
               onClick={() => setOpen((v) => !v)}
               sx={{
                 borderColor: "#0d6c6a",
-                color: "#0d6c6a",
+                color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                 fontSize: 12,
                 py: 0.4,
                 px: 1.5,
@@ -162,7 +162,7 @@ export const ConsignmentCard = ({
                     borderColor: "divider",
                     borderRadius: 1,
                     p: 0.6,
-                    color: "#0d6c6a",
+                    color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                   }}
                 >
                   {generatingPDF ? (
@@ -202,7 +202,7 @@ export const ConsignmentCard = ({
                     fontSize: 12,
                     py: 0.4,
                     px: 1.5,
-                    "&:hover": { bgcolor: "#fff8f3", borderColor: "#f58220" },
+                    "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff8f3", borderColor: "#f58220" },
                   }}
                 >
                   Manifest
@@ -215,10 +215,10 @@ export const ConsignmentCard = ({
 
       {open && (
         <TableRow>
-          <TableCell colSpan={8} sx={{ bgcolor: "#f8f9fa", p: 2 }}>
+          <TableCell colSpan={8} sx={{ bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#f8f9fa", p: 2 }}>
             <Typography
               variant="subtitle2"
-              sx={{ mb: 1, fontWeight: 600, color: "#0d6c6a" }}
+              sx={{ mb: 1, fontWeight: 600, color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
             >
               Order Details ({orderRows.length})
             </Typography>
@@ -261,7 +261,7 @@ export const ConsignmentCard = ({
                         </IconButton>
                       </TableCell>
                       <TableCell
-                        sx={{ fontWeight: 500, color: "#0d6c6a", fontSize: 13 }}
+                        sx={{ fontWeight: 500, color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a", fontSize: 13 }}
                       >
                         {r.bookingRef}
                       </TableCell>
@@ -312,7 +312,7 @@ export const ConsignmentCard = ({
                                     <TableCell
                                       sx={{
                                         fontWeight: 500,
-                                        color: "#0d6c6a",
+                                        color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                                         fontSize: 13,
                                       }}
                                     >
@@ -356,8 +356,8 @@ export const ConsignmentCard = ({
                                         sx={{
                                           fontSize: 11,
                                           height: 20,
-                                          bgcolor: "#e6f4f3",
-                                          color: "#0d6c6a",
+                                          bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e6f4f3",
+                                          color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                                         }}
                                       />
                                     </TableCell>

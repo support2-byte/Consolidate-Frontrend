@@ -249,7 +249,7 @@ export default function RolePermissions() {
   }
 
   return (
-    <Box sx={{ p: { xs: 2, md: 3 }, bgcolor: "grey.50", minHeight: "100vh" }}>
+    <Box sx={{ p: { xs: 2, md: 3 }, bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : t.palette.grey[50], minHeight: "100vh" }}>
       <Stack
         direction={{ xs: "column", sm: "row" }}
         justifyContent="space-between"
@@ -427,7 +427,7 @@ export default function RolePermissions() {
                     >
                       <AccordionSummary
                         expandIcon={<ExpandMoreIcon />}
-                        sx={{ bgcolor: "grey.50", minHeight: 52 }}
+                        sx={{ bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : t.palette.grey[50], minHeight: 52 }}
                       >
                         <Stack
                           direction="row"

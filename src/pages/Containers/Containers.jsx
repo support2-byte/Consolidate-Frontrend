@@ -664,7 +664,7 @@ const ContainerModule = ({
   };
 
   return (
-    <Box sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: "#fafafa" }}>
+    <Box sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa" }}>
       <Box
         sx={{
           maxWidth: 1440,
@@ -736,8 +736,8 @@ const ContainerModule = ({
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 1,
                   transition: "all 0.3s ease",
-                  backgroundColor: "#fff",
-                  "& fieldset": { borderColor: "#ddd" },
+                  backgroundColor: "background.paper",
+                  "& fieldset": { borderColor: "divider" },
                   "&:hover fieldset": { borderColor: "primary.main" },
                   "&.Mui-focused fieldset": {
                     borderColor: "primary.main",
@@ -760,8 +760,8 @@ const ContainerModule = ({
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 1,
                   transition: "all 0.3s ease",
-                  backgroundColor: "#fff",
-                  "& fieldset": { borderColor: "#ddd" },
+                  backgroundColor: "background.paper",
+                  "& fieldset": { borderColor: "divider" },
                   "&:hover fieldset": { borderColor: "primary.main" },
                   "&.Mui-focused fieldset": {
                     borderColor: "primary.main",
@@ -799,8 +799,8 @@ const ContainerModule = ({
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 1,
                   transition: "all 0.3s ease",
-                  backgroundColor: "#fff",
-                  "& fieldset": { borderColor: "#ddd" },
+                  backgroundColor: "background.paper",
+                  "& fieldset": { borderColor: "divider" },
                   "&:hover fieldset": { borderColor: "primary.main" },
                   "&.Mui-focused fieldset": {
                     borderColor: "primary.main",
@@ -838,8 +838,8 @@ const ContainerModule = ({
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 1,
                   transition: "all 0.3s ease",
-                  backgroundColor: "#fff",
-                  "& fieldset": { borderColor: "#ddd" },
+                  backgroundColor: "background.paper",
+                  "& fieldset": { borderColor: "divider" },
                   "&:hover fieldset": { borderColor: "primary.main" },
                   "&.Mui-focused fieldset": {
                     borderColor: "primary.main",
@@ -877,8 +877,8 @@ const ContainerModule = ({
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 1,
                   transition: "all 0.3s ease",
-                  backgroundColor: "#fff",
-                  "& fieldset": { borderColor: "#ddd" },
+                  backgroundColor: "background.paper",
+                  "& fieldset": { borderColor: "divider" },
                   "&:hover fieldset": { borderColor: "primary.main" },
                   "&.Mui-focused fieldset": {
                     borderColor: "primary.main",
@@ -916,8 +916,8 @@ const ContainerModule = ({
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 1,
                   transition: "all 0.3s ease",
-                  backgroundColor: "#fff",
-                  "& fieldset": { borderColor: "#ddd" },
+                  backgroundColor: "background.paper",
+                  "& fieldset": { borderColor: "divider" },
                   "&:hover fieldset": { borderColor: "primary.main" },
                   "&.Mui-focused fieldset": {
                     borderColor: "primary.main",
@@ -955,7 +955,7 @@ const ContainerModule = ({
               sx={{
                 textTransform: "none",
                 borderColor: "#0d6c6a",
-                color: "#0d6c6a",
+                color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                 height: "100%",
               }}
             >
@@ -1092,8 +1092,8 @@ const ContainerModule = ({
                       <TableRow
                         key={container.cid || index}
                         sx={{
-                          bgcolor: index % 2 === 0 ? "#f9f9f9" : "white",
-                          "&:hover": { bgcolor: "#e3f2fd" },
+                          bgcolor: index % 2 === 0 ? (t) => t.palette.mode === "dark" ? "#243044" : "#f9f9f9" : "background.paper",
+                          "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e3f2fd" },
                         }}
                       >
                         {onToggle ? (
@@ -1110,7 +1110,7 @@ const ContainerModule = ({
                         <TableCell
                           sx={{
                             cursor: "pointer",
-                            color: "#0d6c6a",
+                            color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                             "&:hover": { textDecoration: "underline" },
                           }}
                           onClick={() => openHistory(container.cid)}
@@ -1242,7 +1242,7 @@ const ContainerModule = ({
                               <Tooltip title="View History">
                                 <IconButton
                                   onClick={() => openHistory(container.cid)}
-                                  sx={{ color: "#0d6c6a" }}
+                                  sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
                                   disabled={loadingHistory}
                                 >
                                   {loadingHistory ? (
@@ -1324,7 +1324,7 @@ const ContainerModule = ({
             <Typography
               variant="h5"
               gutterBottom
-              sx={{ fontWeight: "bold", color: "#0d6c6a", mb: 1 }}
+              sx={{ fontWeight: "bold", color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a", mb: 1 }}
             >
               {isEditing ? "Edit Container" : "Add New Container"}
             </Typography>
@@ -1361,14 +1361,14 @@ const ContainerModule = ({
                   helperText="Format: 4 letters + 7 digits (e.g., RGSLU1234567)"
                   variant="outlined"
                   disabled={isEditing}
-                  sx={{ bgcolor: "white", mb: 1 }}
+                  sx={{ bgcolor: "background.paper", mb: 1 }}
                 />
               </Box>
               <Box sx={{ flex: 1, mx: 0.5 }}>
                 <FormControl
                   fullWidth
                   variant="outlined"
-                  sx={{ bgcolor: "white" }}
+                  sx={{ bgcolor: "background.paper" }}
                 >
                   <InputLabel>Physical Status</InputLabel>
                   <Select
@@ -1391,7 +1391,7 @@ const ContainerModule = ({
                 <FormControl
                   fullWidth
                   variant="outlined"
-                  sx={{ bgcolor: "white" }}
+                  sx={{ bgcolor: "background.paper" }}
                 >
                   <InputLabel>Size</InputLabel>
                   <Select
@@ -1413,7 +1413,7 @@ const ContainerModule = ({
                 <FormControl
                   fullWidth
                   variant="outlined"
-                  sx={{ bgcolor: "white" }}
+                  sx={{ bgcolor: "background.paper" }}
                 >
                   <InputLabel>Type</InputLabel>
                   <Select
@@ -1436,7 +1436,7 @@ const ContainerModule = ({
               <FormControl
                 fullWidth
                 variant="outlined"
-                sx={{ bgcolor: "white" }}
+                sx={{ bgcolor: "background.paper" }}
               >
                 <InputLabel>Available At</InputLabel>
                 <Select
@@ -1462,7 +1462,7 @@ const ContainerModule = ({
                     required
                     variant="outlined"
                     // disabled={isEditing}
-                    sx={{ bgcolor: 'white' }}
+                    sx={{ bgcolor: "background.paper" }}
                   /> */}
             </Box>
             {formData.ownership === "soc" && (
@@ -1478,7 +1478,7 @@ const ContainerModule = ({
                     required
                     variant="outlined"
                     disabled={isEditing}
-                    sx={{ bgcolor: "white" }}
+                    sx={{ bgcolor: "background.paper" }}
                   />
                 </Box>
                 <Box sx={{ display: "flex", mb: 1 }}>
@@ -1493,7 +1493,7 @@ const ContainerModule = ({
                       required
                       variant="outlined"
                       disabled={isEditing}
-                      sx={{ bgcolor: "white" }}
+                      sx={{ bgcolor: "background.paper" }}
                     />
                   </Box>
                   <Box
@@ -1514,12 +1514,12 @@ const ContainerModule = ({
                       required
                       variant="outlined"
                       disabled={isEditing}
-                      sx={{ bgcolor: "white", marginRight: 2 }}
+                      sx={{ bgcolor: "background.paper", marginRight: 2 }}
                     />
                     <FormControl
                       fullWidth
                       variant="outlined"
-                      sx={{ bgcolor: "white", width: 100 }}
+                      sx={{ bgcolor: "background.paper", width: 100 }}
                       disabled={isEditing}
                     >
                       <InputLabel>Currency</InputLabel>
@@ -1545,7 +1545,7 @@ const ContainerModule = ({
                     <FormControl
                       fullWidth
                       variant="outlined"
-                      sx={{ bgcolor: "white" }}
+                      sx={{ bgcolor: "background.paper" }}
                     >
                       <TextField
                         label="Purchase From"
@@ -1557,7 +1557,7 @@ const ContainerModule = ({
                         required
                         variant="outlined"
                         disabled={isEditing}
-                        sx={{ bgcolor: "white" }}
+                        sx={{ bgcolor: "background.paper" }}
                       />
 
                       {/* <InputLabel>Purchase From</InputLabel>
@@ -1578,7 +1578,7 @@ const ContainerModule = ({
                       required
                       variant="outlined"
                       disabled={isEditing}
-                      sx={{ bgcolor: "white" }}
+                      sx={{ bgcolor: "background.paper" }}
                     />
                   </Box>
                 </Box>
@@ -1602,7 +1602,7 @@ const ContainerModule = ({
                       required
                       variant="outlined"
                       disabled={isEditing}
-                      sx={{ bgcolor: "white" }}
+                      sx={{ bgcolor: "background.paper" }}
                     />
                   </Box>
                   <Box sx={{ flex: 1, mx: 0.5 }}>
@@ -1616,7 +1616,7 @@ const ContainerModule = ({
                       required
                       variant="outlined"
                       disabled={isEditing}
-                      sx={{ bgcolor: "white" }}
+                      sx={{ bgcolor: "background.paper" }}
                     />
                   </Box>
                 </Box>
@@ -1631,7 +1631,7 @@ const ContainerModule = ({
                       fullWidth
                       variant="outlined"
                       disabled={isEditing}
-                      sx={{ bgcolor: "white" }}
+                      sx={{ bgcolor: "background.paper" }}
                     />
                   </Box>
                   <Box sx={{ flex: 1, mx: 0.5 }}>
@@ -1644,7 +1644,7 @@ const ContainerModule = ({
                       required
                       variant="outlined"
                       disabled={isEditing}
-                      sx={{ bgcolor: "white" }}
+                      sx={{ bgcolor: "background.paper" }}
                     />
                   </Box>
                 </Box>
@@ -1660,7 +1660,7 @@ const ContainerModule = ({
                       required
                       variant="outlined"
                       disabled={isEditing}
-                      sx={{ bgcolor: "white" }}
+                      sx={{ bgcolor: "background.paper" }}
                     />
                   </Box>
                   <Box sx={{ flex: 1, mx: 0.5 }}>
@@ -1673,7 +1673,7 @@ const ContainerModule = ({
                       required
                       variant="outlined"
                       disabled={isEditing}
-                      sx={{ bgcolor: "white" }}
+                      sx={{ bgcolor: "background.paper" }}
                     />
                   </Box>
                   <Box sx={{ flex: 1, mx: 0.5 }}>
@@ -1687,7 +1687,7 @@ const ContainerModule = ({
                       required
                       variant="outlined"
                       disabled={isEditing}
-                      sx={{ bgcolor: "white" }}
+                      sx={{ bgcolor: "background.paper" }}
                     />
                   </Box>
                 </Box>
@@ -1712,7 +1712,7 @@ const ContainerModule = ({
                 sx={{
                   textTransform: "none",
                   borderColor: "#0d6c6a",
-                  color: "#0d6c6a",
+                  color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                 }}
               >
                 Cancel
@@ -1744,7 +1744,7 @@ const ContainerModule = ({
             <Typography
               variant="h5"
               gutterBottom
-              sx={{ fontWeight: "bold", color: "#0d6c6a", mb: 2 }}
+              sx={{ fontWeight: "bold", color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a", mb: 2 }}
             >
               Usage History for Container {selectedContainerNo || "N/A"}
             </Typography>
@@ -1841,14 +1841,14 @@ const ContainerModule = ({
                         <TableRow
                           key={history.jobNo || index}
                           sx={{
-                            bgcolor: index % 2 === 0 ? "#f9f9f9" : "white",
-                            "&:hover": { bgcolor: "#e3f2fd" },
+                            bgcolor: index % 2 === 0 ? (t) => t.palette.mode === "dark" ? "#243044" : "#f9f9f9" : "background.paper",
+                            "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e3f2fd" },
                           }}
                         >
                           <TableCell
                             sx={{
                               cursor: "pointer",
-                              color: "#0d6c6a",
+                              color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                               "&:hover": { textDecoration: "underline" },
                             }}
                             onClick={() =>

@@ -518,7 +518,7 @@ export default function UsersManagement() {
   const activeCount = state.users.filter((u) => u.active).length;
 
   return (
-    <Box sx={{ p: { xs: 2, md: 3 }, bgcolor: "grey.50", minHeight: "100vh" }}>
+    <Box sx={{ p: { xs: 2, md: 3 }, bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : t.palette.grey[50], minHeight: "100vh" }}>
       <ToastContainer
         position="bottom-right"
         autoClose={4000}
@@ -962,7 +962,7 @@ export default function UsersManagement() {
             sx={{
               borderBottom: "1px solid",
               borderColor: "divider",
-              bgcolor: "grey.50",
+              bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : t.palette.grey[50],
               px: 2,
             }}
           >
@@ -984,7 +984,7 @@ export default function UsersManagement() {
                 sx={{
                   position: "absolute",
                   inset: 0,
-                  bgcolor: "rgba(255,255,255,0.85)",
+                  bgcolor: (t) => t.palette.mode === "dark" ? "rgba(15,23,42,0.85)" : "rgba(255,255,255,0.85)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -1204,7 +1204,7 @@ export default function UsersManagement() {
                         >
                           <AccordionSummary
                             expandIcon={<ExpandMoreIcon />}
-                            sx={{ bgcolor: "grey.50", minHeight: 52 }}
+                            sx={{ bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : t.palette.grey[50], minHeight: 52 }}
                           >
                             <Stack
                               direction="row"
@@ -1473,7 +1473,7 @@ export default function UsersManagement() {
           </Stack>
         </DialogTitle>
 
-        <DialogContent sx={{ p: { xs: 2, md: 3 }, bgcolor: "grey.50" }}>
+        <DialogContent sx={{ p: { xs: 2, md: 3 }, bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : t.palette.grey[50] }}>
           {state.viewLoading ? (
             <Box
               sx={{
@@ -1519,7 +1519,7 @@ export default function UsersManagement() {
                         borderRadius: 3,
                         border: "1px solid",
                         borderColor: "divider",
-                        bgcolor: "white",
+                        bgcolor: "background.paper",
                         display: "flex",
                         alignItems: "center",
                         gap: 2,
@@ -1572,7 +1572,7 @@ export default function UsersManagement() {
                   borderRadius: 3,
                   border: "1px solid",
                   borderColor: "divider",
-                  bgcolor: "white",
+                  bgcolor: "background.paper",
                 }}
               >
                 <Stack
@@ -1645,7 +1645,7 @@ export default function UsersManagement() {
                   borderRadius: 3,
                   border: "1px solid",
                   borderColor: overrideCount > 0 ? "warning.light" : "divider",
-                  bgcolor: "white",
+                  bgcolor: "background.paper",
                 }}
               >
                 <Stack

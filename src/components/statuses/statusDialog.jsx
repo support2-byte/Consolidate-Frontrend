@@ -66,8 +66,8 @@ export function StatusDialog({
           variant="outlined"
           size="small"
           sx={{
-            borderColor: "#ccc",
-            color: "#555",
+            borderColor: "divider",
+            color: "text.secondary",
             "&:hover": { borderColor: "#aaa" },
           }}
         >
