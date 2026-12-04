@@ -259,7 +259,12 @@ export default function ReportsPage() {
 
   return (
     <Box sx={{ p: { xs: 2, md: 3 } }}>
-      <Typography variant="h5" fontWeight={700} color={TEAL} sx={{ mb: 0.5 }}>
+      <Typography
+        variant="h5"
+        fontWeight={700}
+        color="var(--rg-tealText)"
+        sx={{ mb: 0.5 }}
+      >
         Reports
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
@@ -278,7 +283,11 @@ export default function ReportsPage() {
       >
         <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2.5 }}>
           <Stack spacing={2}>
-            <Typography variant="subtitle1" fontWeight={700} color={TEAL}>
+            <Typography
+              variant="subtitle1"
+              fontWeight={700}
+              color="var(--rg-tealText)"
+            >
               Queue an email
             </Typography>
 
@@ -300,7 +309,12 @@ export default function ReportsPage() {
                             [key]: e.target.checked,
                           }))
                         }
-                        sx={{ "&.Mui-checked": { color: (t) => t.palette.mode === "dark" ? "#8eebe9" : TEAL } }}
+                        sx={{
+                          "&.Mui-checked": {
+                            color: (t) =>
+                              t.palette.mode === "dark" ? "#8eebe9" : TEAL,
+                          },
+                        }}
                       />
                     }
                     label={r.label}
@@ -374,7 +388,11 @@ export default function ReportsPage() {
             alignItems="center"
             justifyContent="space-between"
             flexWrap="wrap"
-            sx={{ p: 1.5, bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e8f5f4" }}
+            sx={{
+              p: 1.5,
+              bgcolor: (t) =>
+                t.palette.mode === "dark" ? "#1a3b47" : "#e8f5f4",
+            }}
           >
             <ToggleButtonGroup
               exclusive

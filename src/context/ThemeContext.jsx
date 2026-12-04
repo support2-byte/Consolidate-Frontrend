@@ -145,6 +145,7 @@ export function ThemeProvider({ children }) {
               "--rg-orangeMid": isDark ? "#4f3b30" : "#ffe0b2",
               "--rg-orangeDark": isDark ? "#fb923c" : "#e65100",
               "--rg-blueLight": isDark ? "#1b3150" : "#e3f2fd",
+              "--rg-tealText": isDark ? "#5eead4" : "#0d6c6a",
               "--rg-text": isDark ? "#e8edf5" : "#1a1a2e",
               "--rg-textSoft": isDark ? "#9aa8c0" : "#555770",
             },

@@ -109,7 +109,7 @@ import { applyPlugin } from "jspdf-autotable";
 import logoPic from "../../assets/logo-2.png";
 import { useAuth } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
-import { getStatusColors } from "../../Utlis/statusColors";
+import { getStatusColors } from "../../Utlis/statusColorsTheme";
 import { buildMblPages, mblCss } from "../../documents/mblGenerator";
 import { buildHblPages, hblCss } from "../../documents/hblGenerator";
 import RichTextEditor from "../../components/RichTextEditor";
@@ -1620,7 +1620,7 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
   const themeColors = {
     primary: "#f58220",
     secondary: "#1a9c8f",
-    background: (t) => t.palette.mode === "dark" ? "#243044" : "#f8f9fa",
+    background: (t) => (t.palette.mode === "dark" ? "#243044" : "#f8f9fa"),
     surface: "#ffffff",
     border: "divider",
     textPrimary: "#212121",
@@ -2034,7 +2034,8 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
           borderRadius: 2,
           border: "1px solid",
           borderColor: "divider",
-          backgroundColor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa",
+          backgroundColor: (t) =>
+            t.palette.mode === "dark" ? "#243044" : "#fafafa",
           width: 600,
           boxShadow: "none",
         }}
@@ -5993,7 +5994,13 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                                           rel="noopener noreferrer"
                                           underline="hover"
                                           onClick={(e) => e.stopPropagation()}
-                                          sx={{ fontWeight: 600, color: (t) => t.palette.mode === "dark" ? "#8eebe9" : teal }}
+                                          sx={{
+                                            fontWeight: 600,
+                                            color: (t) =>
+                                              t.palette.mode === "dark"
+                                                ? "#8eebe9"
+                                                : teal,
+                                          }}
                                         >
                                           {row.formNo}
                                         </Link>
@@ -6225,7 +6232,11 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                               loading={billingSyncing}
                               disabled={billingLoading}
                               startIcon={<UpdateIcon />}
-                              sx={{ borderColor: teal, color: (t) => t.palette.mode === "dark" ? "#8eebe9" : teal }}
+                              sx={{
+                                borderColor: teal,
+                                color: (t) =>
+                                  t.palette.mode === "dark" ? "#8eebe9" : teal,
+                              }}
                             >
                               Sync Zoho
                             </LoadingBtn>
@@ -6769,7 +6780,14 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                     </IconButton>
                   </Box>
                 </DialogTitle>
-                <DialogContent dividers sx={{ p: 0, bgcolor: (t) => t.palette.mode === "dark" ? "#2f3b52" : "#e9e9e9" }}>
+                <DialogContent
+                  dividers
+                  sx={{
+                    p: 0,
+                    bgcolor: (t) =>
+                      t.palette.mode === "dark" ? "#2f3b52" : "#e9e9e9",
+                  }}
+                >
                   {docPreview && (
                     <iframe
                       title="document-preview"
