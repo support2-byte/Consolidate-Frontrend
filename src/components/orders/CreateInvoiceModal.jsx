@@ -240,7 +240,7 @@ const CreateInvoiceModal = ({
               variant="caption"
               sx={{
                 fontWeight: 700,
-                color: "#0d6c6a",
+                color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                 display: "block",
                 mb: 1,
               }}
@@ -312,7 +312,7 @@ const CreateInvoiceModal = ({
 
               <Box
                 sx={{
-                  bgcolor: "#f7f8fa",
+                  bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#f7f8fa",
                   borderRadius: 1.5,
                   p: 1.5,
                 }}
@@ -377,7 +377,7 @@ const CreateInvoiceModal = ({
             >
               <Typography
                 variant="caption"
-                sx={{ fontWeight: 700, color: "#0d6c6a" }}
+                sx={{ fontWeight: 700, color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
               >
                 Invoice Preview
               </Typography>
@@ -386,8 +386,8 @@ const CreateInvoiceModal = ({
                   variant="caption"
                   sx={{
                     fontWeight: 700,
-                    color: "#2e7d32",
-                    bgcolor: "#e8f5e9",
+                    color: (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32",
+                    bgcolor: (t) => t.palette.mode === "dark" ? "#223d39" : "#e8f5e9",
                     px: 1,
                     py: 0.25,
                     borderRadius: 1,
@@ -400,11 +400,11 @@ const CreateInvoiceModal = ({
             </Stack>
             <Box
               sx={{
-                border: "1px solid #e5e7eb",
+                border: (t) => `1px solid ${t.palette.divider}`,
                 borderRadius: 1.5,
                 p: previewUrl ? 1 : 3,
                 minHeight: 460,
-                bgcolor: "#f0f1f3",
+                bgcolor: (t) => t.palette.mode === "dark" ? "#2f3b52" : "#f0f1f3",
                 display: "flex",
                 alignItems: previewUrl ? "flex-start" : "center",
                 justifyContent: "center",
@@ -418,7 +418,7 @@ const CreateInvoiceModal = ({
                     position: "absolute",
                     top: 8,
                     right: 8,
-                    bgcolor: "rgba(255,255,255,0.9)",
+                    bgcolor: (t) => t.palette.mode === "dark" ? "rgba(15,23,42,0.9)" : "rgba(255,255,255,0.9)",
                     borderRadius: "50%",
                     p: 0.5,
                     display: "flex",
@@ -436,7 +436,7 @@ const CreateInvoiceModal = ({
                     width: "100%",
                     borderRadius: 1,
                     boxShadow: "0 1px 4px rgba(0,0,0,0.15)",
-                    bgcolor: "#fff",
+                    bgcolor: "background.paper",
                   }}
                 />
               ) : (
@@ -458,7 +458,7 @@ const CreateInvoiceModal = ({
         </Grid>
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, py: 2, borderTop: "1px solid #e0e0e0" }}>
+      <DialogActions sx={{ px: 3, py: 2, borderTop: (t) => `1px solid ${t.palette.divider}` }}>
         <Button onClick={onClose}>Close</Button>
         <Button
           variant="contained"

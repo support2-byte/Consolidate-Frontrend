@@ -40,14 +40,14 @@ const ContainerTableRow = ({
   return (
     <TableRow
       sx={{
-        bgcolor: index % 2 === 0 ? "#f9f9f9" : "white",
-        "&:hover": { bgcolor: "#e3f2fd" },
+        bgcolor: index % 2 === 0 ? (t) => t.palette.mode === "dark" ? "#243044" : "#f9f9f9" : "background.paper",
+        "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e3f2fd" },
       }}
     >
       <TableCell
         sx={{
           cursor: "pointer",
-          color: "#0d6c6a",
+          color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
           "&:hover": { textDecoration: "underline" },
         }}
         onClick={() => onOpenHistory(container.cid, container.container_number)}
@@ -115,7 +115,7 @@ const ContainerTableRow = ({
             }}
           >
             <ListItemIcon>
-              <UpdateIcon fontSize="small" sx={{ color: "#0d6c6a" }} />
+              <UpdateIcon fontSize="small" sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }} />
             </ListItemIcon>
             <ListItemText>Update ETA Status &amp; ETA</ListItemText>
           </MenuItem>
@@ -143,7 +143,7 @@ const ContainerTableRow = ({
               ) : (
                 <YoutubeSearchedForIcon
                   fontSize="small"
-                  sx={{ color: "#0d6c6a" }}
+                  sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
                 />
               )}
             </ListItemIcon>

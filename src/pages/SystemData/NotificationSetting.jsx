@@ -125,33 +125,33 @@ const DATE_COLUMNS = new Set([
 ]);
 
 const EMAIL_STATUS_COLORS = {
-  sent: { bg: "#e8f5e9", text: "#2e7d32" },
-  pending: { bg: "#fff3e0", text: "#ef6c00" },
-  failed: { bg: "#ffebee", text: "#c62828" },
-  processing: { bg: "#e3f2fd", text: "#1565c0" },
-  skipped: { bg: "#f5f5f5", text: "#757575" },
-  default: { bg: "#f5f5f5", text: "#666" },
+  sent: { bg: (t) => t.palette.mode === "dark" ? "#223d39" : "#e8f5e9", text: (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32" },
+  pending: { bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0", text: (t) => t.palette.mode === "dark" ? "#ebb88e" : "#ef6c00" },
+  failed: { bg: (t) => t.palette.mode === "dark" ? "#492a38" : "#ffebee", text: (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828" },
+  processing: { bg: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e3f2fd", text: (t) => t.palette.mode === "dark" ? "#8ebaeb" : "#1565c0" },
+  skipped: { bg: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5", text: "text.secondary" },
+  default: { bg: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5", text: "text.secondary" },
 };
 
 const COMPANY_COLORS = {
-  RGSL: { bg: "#e6f3f1", text: "#0f4f47" },
-  MF: { bg: "#eef0fb", text: "#1a2060" },
-  CAS: { bg: "#e8eef5", text: "#03182d" },
-  default: { bg: "#f5f5f5", text: "#666" },
+  RGSL: { bg: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e6f3f1", text: (t) => t.palette.mode === "dark" ? "#90eadf" : "#0f4f47" },
+  MF: { bg: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#eef0fb", text: (t) => t.palette.mode === "dark" ? "#979de3" : "#1a2060" },
+  CAS: { bg: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e8eef5", text: (t) => t.palette.mode === "dark" ? "#8ebdeb" : "#03182d" },
+  default: { bg: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5", text: "text.secondary" },
 };
 
 const EMAIL_TYPE_COLORS = {
-  order_created: { bg: "#ede7f6", text: "#512da8" },
-  order_update: { bg: "#e1f5fe", text: "#0277bd" },
-  order_status_update: { bg: "#e1f5fe", text: "#0277bd" },
-  container_assigned: { bg: "#f3e5f5", text: "#7b1fa2" },
-  default: { bg: "#f5f5f5", text: "#666" },
+  order_created: { bg: (t) => t.palette.mode === "dark" ? "#3c2957" : "#ede7f6", text: (t) => t.palette.mode === "dark" ? "#ad96e3" : "#512da8" },
+  order_update: { bg: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e1f5fe", text: (t) => t.palette.mode === "dark" ? "#8ec8eb" : "#0277bd" },
+  order_status_update: { bg: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e1f5fe", text: (t) => t.palette.mode === "dark" ? "#8ec8eb" : "#0277bd" },
+  container_assigned: { bg: (t) => t.palette.mode === "dark" ? "#3c2957" : "#f3e5f5", text: (t) => t.palette.mode === "dark" ? "#cf90ea" : "#7b1fa2" },
+  default: { bg: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5", text: "text.secondary" },
 };
 
 const RECIPIENT_TYPE_COLORS = {
-  receiver: { bg: "#fce4ec", text: "#c2185b" },
-  sender: { bg: "#f1f8e9", text: "#689f38" },
-  default: { bg: "#f5f5f5", text: "#666" },
+  receiver: { bg: (t) => t.palette.mode === "dark" ? "#492a38" : "#fce4ec", text: (t) => t.palette.mode === "dark" ? "#eb8eb3" : "#c2185b" },
+  sender: { bg: (t) => t.palette.mode === "dark" ? "#223d39" : "#f1f8e9", text: (t) => t.palette.mode === "dark" ? "#bbdc9d" : "#689f38" },
+  default: { bg: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5", text: "text.secondary" },
 };
 
 const getColors = (map, key) => map[key] || map.default;
@@ -1321,7 +1321,7 @@ const NotificationSettings = () => {
                 width: 44,
                 height: 44,
                 borderRadius: "50%",
-                bgcolor: "#fff3e0",
+                bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
                 color: "#f58220",
                 display: "flex",
                 alignItems: "center",
@@ -1371,7 +1371,7 @@ const NotificationSettings = () => {
               <Chip
                 label={`${batch.pending} pending`}
                 size="small"
-                sx={{ bgcolor: "#fff3e0", color: "#ef6c00", fontWeight: 600 }}
+                sx={{ bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0", color: (t) => t.palette.mode === "dark" ? "#ebb88e" : "#ef6c00", fontWeight: 600 }}
               />
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>

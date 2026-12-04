@@ -474,7 +474,7 @@ const OrderConfirmationEmailModal = ({
 
   const accordionSx = {
     boxShadow: "none",
-    border: "1px solid #e0e0e0",
+    border: (t) => `1px solid ${t.palette.divider}`,
     borderRadius: "8px !important",
     mb: 1.25,
     "&:before": { display: "none" },
@@ -508,10 +508,10 @@ const OrderConfirmationEmailModal = ({
           sx={{
             width: 600,
             flexShrink: 0,
-            borderRight: "1px solid #e0e0e0",
+            borderRight: (t) => `1px solid ${t.palette.divider}`,
             p: 2,
             overflowY: "auto",
-            bgcolor: "#fafafa",
+            bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa",
           }}
         >
           <Accordion
@@ -522,7 +522,7 @@ const OrderConfirmationEmailModal = ({
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
               <SectionHeader
                 icon={
-                  <BusinessIcon fontSize="small" sx={{ color: "#0d6c6a" }} />
+                  <BusinessIcon fontSize="small" sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }} />
                 }
                 title="Company"
               />
@@ -558,7 +558,7 @@ const OrderConfirmationEmailModal = ({
                 icon={
                   <PeopleAltOutlinedIcon
                     fontSize="small"
-                    sx={{ color: "#7b1fa2" }}
+                    sx={{ color: (t) => t.palette.mode === "dark" ? "#cf90ea" : "#7b1fa2" }}
                   />
                 }
                 title="Sender & Receiver"
@@ -684,7 +684,7 @@ const OrderConfirmationEmailModal = ({
                 icon={
                   <LocalShippingOutlinedIcon
                     fontSize="small"
-                    sx={{ color: "#0277bd" }}
+                    sx={{ color: (t) => t.palette.mode === "dark" ? "#8ec8eb" : "#0277bd" }}
                   />
                 }
                 title="Shipment Mode"
@@ -730,7 +730,7 @@ const OrderConfirmationEmailModal = ({
                   icon={
                     <Inventory2OutlinedIcon
                       fontSize="small"
-                      sx={{ color: "#c62828" }}
+                      sx={{ color: (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828" }}
                     />
                   }
                   title={`Order Items (${items.length})`}
@@ -1004,7 +1004,7 @@ const OrderConfirmationEmailModal = ({
             display: "flex",
             flexDirection: "column",
             minWidth: 0,
-            bgcolor: "#eef0f1",
+            bgcolor: (t) => t.palette.mode === "dark" ? "#2f3b52" : "#eef0f1",
           }}
         >
           <Stack
@@ -1014,8 +1014,8 @@ const OrderConfirmationEmailModal = ({
             sx={{
               px: 2,
               py: 1.25,
-              bgcolor: "#fff",
-              borderBottom: "1px solid #e0e0e0",
+              bgcolor: "background.paper",
+              borderBottom: (t) => `1px solid ${t.palette.divider}`,
             }}
           >
             <Stack direction="row" spacing={2}>
@@ -1076,7 +1076,7 @@ const OrderConfirmationEmailModal = ({
                   width: 680,
                   maxWidth: "100%",
                   height: "fit-content",
-                  bgcolor: "#fff",
+                  bgcolor: "background.paper",
                   overflow: "hidden",
                 }}
               >
@@ -1093,7 +1093,7 @@ const OrderConfirmationEmailModal = ({
                   width: 800,
                   maxWidth: "100%",
                   height: "fit-content",
-                  bgcolor: "#fff",
+                  bgcolor: "background.paper",
                   "& .container": {
                     boxShadow: "none !important",
                     border: "none !important",
@@ -1106,7 +1106,7 @@ const OrderConfirmationEmailModal = ({
           </Box>
         </Box>
       </DialogContent>
-      <DialogActions sx={{ p: 2, borderTop: "1px solid #e0e0e0" }}>
+      <DialogActions sx={{ p: 2, borderTop: (t) => `1px solid ${t.palette.divider}` }}>
         <Button onClick={handleClose}>Cancel</Button>
         <Button
           variant="contained"

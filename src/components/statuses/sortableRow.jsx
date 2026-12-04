@@ -12,7 +12,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { useSortable } from "@dnd-kit/sortable";
 
 const TEAL = "#1a7a6e";
-const TEAL_LIGHT = "#e8f5f3";
+const TEAL_LIGHT = "var(--rg-tealLight)";
 
 export function SortableRow({
   row,
@@ -47,12 +47,12 @@ export function SortableRow({
           {...attributes}
           {...listeners}
           disableRipple
-          sx={{ cursor: "grab", color: "#aaa" }}
+          sx={{ cursor: "grab", color: "text.disabled" }}
         >
           <DragIndicator fontSize="small" />
         </IconButton>
       </TableCell>
-      <TableCell align="center" sx={{ color: "#555", fontWeight: 500 }}>
+      <TableCell align="center" sx={{ color: "text.secondary", fontWeight: 500 }}>
         {row.sorting_number}
       </TableCell>
       <TableCell sx={{ fontWeight: 500 }}>{row.order_status}</TableCell>
@@ -67,8 +67,8 @@ export function SortableRow({
           label={row.status ? "Active" : "Inactive"}
           size="small"
           sx={{
-            bgcolor: row.status ? "#e8f5e9" : "#f5f5f5",
-            color: row.status ? "#2e7d32" : "#9e9e9e",
+            bgcolor: row.status ? (t) => t.palette.mode === "dark" ? "#223d39" : "#e8f5e9" : (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5",
+            color: row.status ? (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32" : "text.disabled",
             fontWeight: 600,
             fontSize: 12,
             border: "none",
@@ -82,7 +82,7 @@ export function SortableRow({
             onChange={() => onToggleSendEmail(row)}
             size="small"
             sx={{
-              "& .MuiSwitch-switchBase.Mui-checked": { color: TEAL },
+              "& .MuiSwitch-switchBase.Mui-checked": { color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL },
               "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": {
                 bgcolor: TEAL,
               },
@@ -105,7 +105,7 @@ export function SortableRow({
             <IconButton
               size="small"
               onClick={() => onEdit(row)}
-              sx={{ color: TEAL, "&:hover": { bgcolor: TEAL_LIGHT } }}
+              sx={{ color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL, "&:hover": { bgcolor: TEAL_LIGHT } }}
             >
               <Edit fontSize="small" />
             </IconButton>
@@ -114,7 +114,7 @@ export function SortableRow({
             <IconButton
               size="small"
               onClick={() => onDelete(row)}
-              sx={{ color: "#d32f2f", "&:hover": { bgcolor: "#fdecea" } }}
+              sx={{ color: "#d32f2f", "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#492a38" : "#fdecea" } }}
             >
               <Delete fontSize="small" />
             </IconButton>
@@ -125,7 +125,7 @@ export function SortableRow({
               onChange={() => onToggle(row)}
               size="small"
               sx={{
-                "& .MuiSwitch-switchBase.Mui-checked": { color: TEAL },
+                "& .MuiSwitch-switchBase.Mui-checked": { color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL },
                 "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": {
                   bgcolor: TEAL,
                 },

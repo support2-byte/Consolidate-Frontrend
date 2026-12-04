@@ -280,7 +280,7 @@ export default function StatusesPage() {
           variant="h4"
           component="h1"
           gutterBottom
-          sx={{ color: "#0d6c6a" }}
+          sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
         >
           ETA Setup
         </Typography>
@@ -302,7 +302,7 @@ export default function StatusesPage() {
       <Paper
         elevation={0}
         sx={{
-          border: "1px solid #e8e8e8",
+          border: (t) => `1px solid ${t.palette.divider}`,
           borderRadius: 2,
           overflow: "hidden",
         }}
@@ -363,7 +363,7 @@ export default function StatusesPage() {
                 {statusLoading ? (
                   <TableRow>
                     <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
-                      <CircularProgress size={28} sx={{ color: TEAL }} />
+                      <CircularProgress size={28} sx={{ color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL }} />
                     </TableCell>
                   </TableRow>
                 ) : state.rows.length === 0 ? (
@@ -371,7 +371,7 @@ export default function StatusesPage() {
                     <TableCell
                       colSpan={8}
                       align="center"
-                      sx={{ py: 6, color: "#aaa" }}
+                      sx={{ py: 6, color: "text.disabled" }}
                     >
                       No statuses found.
                     </TableCell>

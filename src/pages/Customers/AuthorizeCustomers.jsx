@@ -677,9 +677,9 @@ export default function AuthorizeCustomers() {
                       sx={
                         row.authorized
                           ? {
-                              bgcolor: "#eaf7ee",
+                              bgcolor: (t) => t.palette.mode === "dark" ? "#223d39" : "#eaf7ee",
                               borderLeft: "4px solid #2e7d32",
-                              "&:hover": { bgcolor: "#d9f0e0" },
+                              "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#223d39" : "#d9f0e0" },
                             }
                           : undefined
                       }

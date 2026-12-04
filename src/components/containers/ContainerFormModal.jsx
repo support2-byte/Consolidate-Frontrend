@@ -56,7 +56,7 @@ const getFileIcon = (fileName) => {
     return <PdfIcon sx={{ color: "#d32f2f" }} />;
   }
   if (["xls", "xlsx", "csv"].includes(ext)) {
-    return <ExcelIcon sx={{ color: "#2e7d32" }} />;
+    return <ExcelIcon sx={{ color: (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32" }} />;
   }
   return <FileIcon color="action" />;
 };
@@ -138,7 +138,7 @@ const ContainerFormModal = ({
         <Typography
           variant="h5"
           gutterBottom
-          sx={{ fontWeight: "bold", color: "#0d6c6a", mb: 1 }}
+          sx={{ fontWeight: "bold", color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a", mb: 1 }}
         >
           {isEditing ? "Edit Container" : "Add New Container"}
         </Typography>
@@ -404,7 +404,7 @@ const ContainerFormModal = ({
                       alignItems: "center",
                       justifyContent: "space-between",
                       borderRadius: 1,
-                      bgcolor: "#fff",
+                      bgcolor: "background.paper",
                     }}
                   >
                     <Box
@@ -478,8 +478,8 @@ const ContainerFormModal = ({
               borderRadius: 1.5,
               borderStyle: "dashed",
               borderWidth: 1.5,
-              borderColor: isDragging ? "#0d6c6a" : "grey.300",
-              bgcolor: isDragging ? "rgba(13, 108, 106, 0.04)" : "#fafafa",
+              borderColor: isDragging ? "#0d6c6a" : "divider",
+              bgcolor: isDragging ? "rgba(13, 108, 106, 0.04)" : (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa",
               transition: "all 0.2s ease-in-out",
               "&:hover": {
                 borderColor: "#0d6c6a",
@@ -496,7 +496,7 @@ const ContainerFormModal = ({
               onChange={onFileChange}
             />
             <UploadIcon
-              sx={{ fontSize: 26, color: "#0d6c6a", flexShrink: 0 }}
+              sx={{ fontSize: 26, color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a", flexShrink: 0 }}
             />
             <Box sx={{ textAlign: "left" }}>
               <Typography
@@ -538,7 +538,7 @@ const ContainerFormModal = ({
                     alignItems: "center",
                     justifyContent: "space-between",
                     borderRadius: 1,
-                    bgcolor: "#fff",
+                    bgcolor: "background.paper",
                   }}
                 >
                   <Box
@@ -598,7 +598,7 @@ const ContainerFormModal = ({
             sx={{
               textTransform: "none",
               borderColor: "#0d6c6a",
-              color: "#0d6c6a",
+              color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
             }}
           >
             Cancel

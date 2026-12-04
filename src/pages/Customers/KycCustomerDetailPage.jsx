@@ -36,7 +36,7 @@ function SignatureImage({ url }) {
 
   if (failed) {
     return (
-      <Typography variant="body2" sx={{ color: RED }}>
+      <Typography variant="body2" sx={{ color: (t) => t.palette.mode === "dark" ? "#e79b93" : RED }}>
         Signature could not be loaded.{" "}
         <a href={url} target="_blank" rel="noopener noreferrer">
           Open in new tab
@@ -56,8 +56,8 @@ function SignatureImage({ url }) {
         maxWidth: 320,
         maxHeight: 140,
         objectFit: "contain",
-        bgcolor: "#fff",
-        border: "1px solid #e5e7eb",
+        bgcolor: "background.paper",
+        border: (t) => `1px solid ${t.palette.divider}`,
         borderRadius: 1,
         p: 1,
       }}
@@ -72,9 +72,9 @@ const formatDate = (value) => {
 
 const statusStyle = (status) => {
   if (status === "approved")
-    return { color: TEAL, bg: "#e6f3f1", border: TEAL };
-  if (status === "rejected") return { color: RED, bg: "#fbebea", border: RED };
-  return { color: ORANGE, bg: "#fdf1e6", border: ORANGE };
+    return { color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL, bg: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e6f3f1", border: TEAL };
+  if (status === "rejected") return { color: (t) => t.palette.mode === "dark" ? "#e79b93" : RED, bg: (t) => t.palette.mode === "dark" ? "#492a38" : "#fbebea", border: RED };
+  return { color: ORANGE, bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fdf1e6", border: ORANGE };
 };
 
 export default function KycCustomerDetailPage() {
@@ -222,7 +222,7 @@ export default function KycCustomerDetailPage() {
   if (loading) {
     return (
       <Box sx={{ p: 4, display: "flex", justifyContent: "center" }}>
-        <CircularProgress sx={{ color: TEAL }} />
+        <CircularProgress sx={{ color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL }} />
       </Box>
     );
   }
@@ -353,7 +353,7 @@ export default function KycCustomerDetailPage() {
                       mt: 0.5,
                       fontWeight: 600,
                       color: customer.status ? TEAL : RED,
-                      bgcolor: customer.status ? "#e6f3f1" : "#fbebea",
+                      bgcolor: customer.status ? (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e6f3f1" : (t) => t.palette.mode === "dark" ? "#492a38" : "#fbebea",
                     }}
                   />
                 </Paper>
@@ -413,7 +413,7 @@ export default function KycCustomerDetailPage() {
                 </Typography>
                 <Typography
                   variant="body1"
-                  sx={{ color: TEAL, fontWeight: 700 }}
+                  sx={{ color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL, fontWeight: 700 }}
                 >
                   {submissions.length}
                 </Typography>
@@ -475,7 +475,7 @@ export default function KycCustomerDetailPage() {
                             sx={{
                               fontWeight: 600,
                               color: style.color,
-                              bgcolor: "#fff",
+                              bgcolor: "background.paper",
                               border: `1px solid ${style.border}`,
                             }}
                           />
@@ -488,8 +488,8 @@ export default function KycCustomerDetailPage() {
                               bgcolor: TEAL,
                               "&:hover": { bgcolor: "#155f56" },
                               "&.Mui-disabled": {
-                                bgcolor: "#e0e0e0",
-                                color: "#9e9e9e",
+                                bgcolor: (t) => t.palette.mode === "dark" ? "#2f3b52" : "#e0e0e0",
+                                color: "text.disabled",
                               },
                             }}
                           >
@@ -618,7 +618,7 @@ export default function KycCustomerDetailPage() {
                         {submission.remarks && (
                           <Paper
                             variant="outlined"
-                            sx={{ p: 2, bgcolor: "#fafafa" }}
+                            sx={{ p: 2, bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa" }}
                           >
                             <Typography
                               variant="subtitle2"
@@ -656,7 +656,7 @@ export default function KycCustomerDetailPage() {
                                   href={att.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  sx={{ borderColor: TEAL, color: TEAL }}
+                                  sx={{ borderColor: TEAL, color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL }}
                                 >
                                   Attachment #{index + 1}
                                 </Button>
@@ -689,11 +689,11 @@ export default function KycCustomerDetailPage() {
                           <Stack spacing={1.5}>
                             <Box
                               sx={{
-                                border: "1px solid #e5e7eb",
+                                border: (t) => `1px solid ${t.palette.divider}`,
                                 borderLeft: `3px solid ${TEAL}`,
                                 borderRadius: 1,
                                 p: 1.5,
-                                backgroundColor: "#f8fafc",
+                                backgroundColor: (t) => t.palette.mode === "dark" ? "#243044" : "#f8fafc",
                               }}
                             >
                               <Typography variant="subtitle2" fontWeight={700}>
@@ -716,11 +716,11 @@ export default function KycCustomerDetailPage() {
                               <Box
                                 key={log.id}
                                 sx={{
-                                  border: "1px solid #e5e7eb",
+                                  border: (t) => `1px solid ${t.palette.divider}`,
                                   borderLeft: `3px solid ${ORANGE}`,
                                   borderRadius: 1,
                                   p: 1.5,
-                                  backgroundColor: "#fff",
+                                  backgroundColor: "background.paper",
                                 }}
                               >
                                 <Typography
@@ -794,7 +794,7 @@ export default function KycCustomerDetailPage() {
             />
 
             {saveError && (
-              <Typography variant="body2" sx={{ color: RED }}>
+              <Typography variant="body2" sx={{ color: (t) => t.palette.mode === "dark" ? "#e79b93" : RED }}>
                 {saveError}
               </Typography>
             )}

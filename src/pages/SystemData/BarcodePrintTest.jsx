@@ -52,7 +52,7 @@ const BarcodePrintTest = () => {
                   sx={{
                     my: 2,
                     p: 2,
-                    border: "1px solid #ccc",
+                    border: (t) => `1px solid ${t.palette.divider}`,
                     borderRadius: 1,
                   }}
                 >

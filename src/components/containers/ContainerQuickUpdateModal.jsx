@@ -35,7 +35,7 @@ const Section = ({ icon, title, subtitle, children }) => (
       borderColor: "divider",
       borderRadius: 2,
       p: 2,
-      bgcolor: "#fafcfc",
+      bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#fafcfc",
     }}
   >
     <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5 }}>
@@ -45,7 +45,7 @@ const Section = ({ icon, title, subtitle, children }) => (
           height: 30,
           borderRadius: 1.5,
           bgcolor: "rgba(13,108,106,0.1)",
-          color: TEAL,
+          color: (t) => t.palette.mode === "dark" ? "#8eebe9" : TEAL,
           display: "grid",
           placeItems: "center",
         }}
@@ -53,7 +53,7 @@ const Section = ({ icon, title, subtitle, children }) => (
         {icon}
       </Box>
       <Box>
-        <Typography sx={{ fontWeight: 700, color: TEAL, lineHeight: 1.2 }}>
+        <Typography sx={{ fontWeight: 700, color: (t) => t.palette.mode === "dark" ? "#8eebe9" : TEAL, lineHeight: 1.2 }}>
           {title}
         </Typography>
         {subtitle && (
@@ -264,7 +264,7 @@ const ContainerQuickUpdateModal = ({
         <Button
           onClick={onClose}
           disabled={saving}
-          sx={{ textTransform: "none", color: TEAL }}
+          sx={{ textTransform: "none", color: (t) => t.palette.mode === "dark" ? "#8eebe9" : TEAL }}
         >
           Cancel
         </Button>

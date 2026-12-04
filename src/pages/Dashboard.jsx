@@ -875,7 +875,7 @@ export default function DashboardLayout() {
             overflow: "hidden",
             background: mode === "dark" ? " #0f172a" : "#f8fafc",
             borderRight:
-              mode === "dark" ? "1px solid #334155" : "1px solid #e2e8f0",
+              mode === "dark" ? "1px solid #334155" : (t) => `1px solid ${t.palette.divider}`,
             boxShadow:
               mode === "dark"
                 ? "4px 0 20px rgba(0,0,0,.5)"

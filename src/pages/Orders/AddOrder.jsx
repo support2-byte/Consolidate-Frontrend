@@ -65,22 +65,22 @@ const CustomTextField = ({ disabled, ...props }) => (
       minWidth: 0,
       "& .MuiOutlinedInput-root": {
         transition: "all 0.3s ease",
-        backgroundColor: "#fff",
-        "& fieldset": { borderColor: "#ddd" },
+        backgroundColor: "background.paper",
+        "& fieldset": { borderColor: "divider" },
         "&:hover fieldset": { borderColor: "#f58220" },
         "&.Mui-focused fieldset": {
           borderColor: "#f58220",
           boxShadow: "0 0 8px rgba(245, 130, 32, 0.3)",
         },
         ...(props.error && { "& fieldset": { borderColor: "#d32f2f" } }),
-        ...(disabled && { backgroundColor: "#f5f5f5", color: "#999" }),
+        ...(disabled && { backgroundColor: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5", color: "text.disabled" }),
       },
       "& .MuiInputLabel-root": {
         letterSpacing: 0.5,
         textTransform: "capitalize",
         color: "rgba(180, 174, 174, 1)",
         ...(props.error && { color: "#d32f2f" }),
-        ...(disabled && { color: "#999" }),
+        ...(disabled && { color: "text.disabled" }),
       },
     }}
   />
@@ -105,7 +105,7 @@ const CustomSelect = ({
       minWidth: 0,
       width: "100%",
       ...selectSx,
-      background: "#fff",
+      background: "background.paper",
     }}
     error={error}
     required={required}
@@ -113,7 +113,7 @@ const CustomSelect = ({
     <InputLabel
       sx={{
         color: "rgba(180, 174, 174, 1)",
-        ...(disabled && { color: "#999" }),
+        ...(disabled && { color: "text.disabled" }),
       }}
     >
       {label}
@@ -133,22 +133,22 @@ const CustomSelect = ({
         "& .MuiOutlinedInput-root": {
           borderRadius: 2,
           transition: "all 0.3s ease",
-          backgroundColor: "#fff",
-          "& fieldset": { borderColor: "#ddd" },
+          backgroundColor: "background.paper",
+          "& fieldset": { borderColor: "divider" },
           "&:hover fieldset": { borderColor: "#f58220" },
           "&.Mui-focused fieldset": {
             borderColor: "#f58220",
             boxShadow: "0 0 8px rgba(245, 130, 32, 0.3)",
           },
           ...(error && { "& fieldset": { borderColor: "#d32f2f" } }),
-          ...(disabled && { backgroundColor: "#f5f5f5", color: "#999" }),
+          ...(disabled && { backgroundColor: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5", color: "text.disabled" }),
         },
         "& .MuiInputLabel-root": {
           letterSpacing: 0.5,
           textTransform: "capitalize",
           color: "rgba(180, 174, 174, 1)",
           ...(error && { color: "#d32f2f" }),
-          ...(disabled && { color: "#999" }),
+          ...(disabled && { color: "text.disabled" }),
         },
       }}
     >
@@ -2683,7 +2683,7 @@ const OrderForm = () => {
 
   if (isLoading) {
     return (
-      <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: "#fafafa" }}>
+      <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa" }}>
         <Stack
           direction="row"
           alignItems="center"
@@ -2709,7 +2709,7 @@ const OrderForm = () => {
       : formData.receiverName;
   return (
     <>
-      <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: "#fafafa" }}>
+      <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa" }}>
         <Box sx={{ p: 3 }}>
           <Stack
             direction="row"
@@ -2726,7 +2726,7 @@ const OrderForm = () => {
               sx={{
                 position: "sticky",
                 top: 63,
-                background: "white",
+                background: "background.paper",
               }}
               gap={1}
             >
@@ -2736,7 +2736,7 @@ const OrderForm = () => {
                 sx={{
                   borderRadius: 2,
                   borderColor: "#0d6c6a",
-                  color: "#0d6c6a",
+                  color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                   px: 3,
                 }}
                 disabled={isLoading}
@@ -2912,7 +2912,7 @@ const OrderForm = () => {
               disabled={isFieldDisabled("orderRemarks")}
             />
           </Stack>
-          <Divider sx={{ my: 3, borderColor: "#e0e0e0" }} />
+          <Divider sx={{ my: 3, borderColor: "divider" }} />
           <Stack spacing={2}>
             {!isEditMode && emailStatuses.length > 0 && (
               <Accordion
@@ -2930,7 +2930,7 @@ const OrderForm = () => {
                   sx={{
                     bgcolor: expanded.has("emailConfig")
                       ? "#0d6c6a"
-                      : "#fff3e0",
+                      : (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
                     borderRadius: 2,
                     "& .MuiAccordionSummary-content": {
                       fontWeight: "bold",
@@ -2951,7 +2951,7 @@ const OrderForm = () => {
                       fontWeight: 600,
                       bgcolor: expanded.has("emailConfig")
                         ? "rgba(255,255,255,0.2)"
-                        : "#fff",
+                        : "background.paper",
                       color: expanded.has("emailConfig") ? "#fff" : "#f58220",
                     }}
                   />
@@ -2968,7 +2968,7 @@ const OrderForm = () => {
                     />
                   )}
                 </AccordionSummary>
-                <AccordionDetails sx={{ p: 3, bgcolor: "#fff" }}>
+                <AccordionDetails sx={{ p: 3, bgcolor: "background.paper" }}>
                   <Stack spacing={2.5}>
                     <Stack
                       direction={{ xs: "column", md: "row" }}
@@ -3049,8 +3049,8 @@ const OrderForm = () => {
                               cursor: "pointer",
                               borderRadius: 2,
                               border: "1px solid",
-                              borderColor: on ? "#0d6c6a" : "#e6e6e6",
-                              bgcolor: on ? "#f0f9f8" : "#fff",
+                              borderColor: on ? "#0d6c6a" : "divider",
+                              bgcolor: on ? (t) => t.palette.mode === "dark" ? "#1a3b47" : "#f0f9f8" : "background.paper",
                               transition: "all 0.15s",
                               "&::before": {
                                 content: '""',
@@ -3059,7 +3059,7 @@ const OrderForm = () => {
                                 top: 0,
                                 bottom: 0,
                                 width: 4,
-                                bgcolor: on ? "#0d6c6a" : "#e0e0e0",
+                                bgcolor: on ? "#0d6c6a" : (t) => t.palette.mode === "dark" ? "#2f3b52" : "#e0e0e0",
                               },
                               "&:hover": {
                                 boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
@@ -3077,8 +3077,8 @@ const OrderForm = () => {
                                 justifyContent: "center",
                                 fontSize: 12,
                                 fontWeight: 700,
-                                bgcolor: on ? "#0d6c6a" : "#f1f1f1",
-                                color: on ? "#fff" : "#757575",
+                                bgcolor: on ? "#0d6c6a" : (t) => t.palette.mode === "dark" ? "#2f3b52" : "#f1f1f1",
+                                color: on ? "#fff" : "text.secondary",
                               }}
                             >
                               {idx + 1}
@@ -3100,7 +3100,7 @@ const OrderForm = () => {
                                 <Typography
                                   variant="caption"
                                   sx={{
-                                    color: on ? "#0d6c6a" : "text.secondary",
+                                    color: on ? (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" : "text.secondary",
                                   }}
                                 >
                                   {on ? "Email will be sent" : "No email"}
@@ -3113,7 +3113,7 @@ const OrderForm = () => {
                                       height: 16,
                                       fontSize: 10,
                                       fontWeight: 700,
-                                      bgcolor: "#fff3e0",
+                                      bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
                                       color: "#f58220",
                                     }}
                                   />
@@ -3148,7 +3148,7 @@ const OrderForm = () => {
               <AccordionSummary
                 expandIcon={<ExpandMoreIcon />}
                 sx={{
-                  bgcolor: expanded.has("panel1") ? "#0d6c6a" : "#fff3e0",
+                  bgcolor: expanded.has("panel1") ? "#0d6c6a" : (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
                   borderRadius: 2,
                   "& .MuiAccordionSummary-content": {
                     fontWeight: "bold",
@@ -3158,7 +3158,7 @@ const OrderForm = () => {
               >
                 1. Owner Details
               </AccordionSummary>
-              <AccordionDetails sx={{ p: 3, bgcolor: "#fff" }}>
+              <AccordionDetails sx={{ p: 3, bgcolor: "background.paper" }}>
                 <Stack spacing={2}>
                   {(() => {
                     const ownerNameKey =
@@ -3383,7 +3383,7 @@ const OrderForm = () => {
                                           <div
                                             style={{
                                               fontSize: "0.875em",
-                                              color: "#666",
+                                              color: "text.secondary",
                                             }}
                                           >
                                             {option.email}
@@ -3394,7 +3394,7 @@ const OrderForm = () => {
                                           <div
                                             style={{
                                               fontSize: "0.875em",
-                                              color: "#666",
+                                              color: "text.secondary",
                                             }}
                                           >
                                             {option.primary_phone}
@@ -3503,7 +3503,7 @@ const OrderForm = () => {
               <AccordionSummary
                 expandIcon={<ExpandMoreIcon />}
                 sx={{
-                  bgcolor: expanded.has("panel2") ? "#0d6c6a" : "#fff3e0",
+                  bgcolor: expanded.has("panel2") ? "#0d6c6a" : (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
                   borderRadius: 2,
                   "& .MuiAccordionSummary-content": {
                     fontWeight: "bold",
@@ -3516,7 +3516,7 @@ const OrderForm = () => {
                   ? "Sender Details (with Shipping)"
                   : "Receiver Details (with Shipping)"}
               </AccordionSummary>
-              <AccordionDetails sx={{ p: 3, bgcolor: "#fff" }}>
+              <AccordionDetails sx={{ p: 3, bgcolor: "background.paper" }}>
                 <Stack spacing={2}>
                   {(formData.senderType === "sender"
                     ? formData.receivers
@@ -4282,7 +4282,7 @@ const OrderForm = () => {
                             sx={{
                               p: 1,
                               border: 1,
-                              borderColor: "grey.200",
+                              borderColor: "divider",
                               borderRadius: 1,
                             }}
                           >
@@ -4490,7 +4490,7 @@ const OrderForm = () => {
                               sx={{
                                 p: 1.5,
                                 border: 1,
-                                borderColor: "grey.200",
+                                borderColor: "divider",
                                 borderRadius: 1,
                               }}
                             >
@@ -4837,7 +4837,7 @@ const OrderForm = () => {
                                   sx={{
                                     p: 1.5,
                                     border: 1,
-                                    borderColor: "grey.200",
+                                    borderColor: "divider",
                                     borderRadius: 1,
                                   }}
                                 >
@@ -5195,7 +5195,7 @@ const OrderForm = () => {
                                                   sx={{
                                                     p: 1,
                                                     border: 1,
-                                                    borderColor: "grey.200",
+                                                    borderColor: "divider",
                                                     borderRadius: 1,
                                                   }}
                                                 >
@@ -5395,9 +5395,9 @@ const OrderForm = () => {
                                             sx={{
                                               p: 1,
                                               border: 1,
-                                              borderColor: "grey.300",
+                                              borderColor: "divider",
                                               borderRadius: 1,
-                                              bgcolor: "grey.50",
+                                              bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : t.palette.grey[50],
                                             }}
                                           >
                                             <Typography
@@ -5444,7 +5444,7 @@ const OrderForm = () => {
                           sx={{
                             p: 2,
                             border: 1,
-                            borderColor: "grey.300",
+                            borderColor: "divider",
                             borderRadius: 2,
                           }}
                         >
@@ -5596,7 +5596,7 @@ const OrderForm = () => {
                                           <div
                                             style={{
                                               fontSize: "0.875em",
-                                              color: "#666",
+                                              color: "text.secondary",
                                             }}
                                           >
                                             {option.email}
@@ -5607,7 +5607,7 @@ const OrderForm = () => {
                                           <div
                                             style={{
                                               fontSize: "0.875em",
-                                              color: "#666",
+                                              color: "text.secondary",
                                             }}
                                           >
                                             {option.primary_phone}
@@ -5826,7 +5826,7 @@ const OrderForm = () => {
               <AccordionSummary
                 expandIcon={<ExpandMoreIcon />}
                 sx={{
-                  bgcolor: expanded.has("panel3") ? "#0d6c6a" : "#fff3e0",
+                  bgcolor: expanded.has("panel3") ? "#0d6c6a" : (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
                   borderRadius: 2,
                   "& .MuiAccordionSummary-content": {
                     fontWeight: "bold",
@@ -5837,7 +5837,7 @@ const OrderForm = () => {
                 3. Transport & Delivery
               </AccordionSummary>
 
-              <AccordionDetails sx={{ p: 3, bgcolor: "#fff" }}>
+              <AccordionDetails sx={{ p: 3, bgcolor: "background.paper" }}>
                 <Stack spacing={4}>
                   <FormControl component="fieldset">
                     <Typography variant="h6" color="#f58220" gutterBottom>
@@ -6123,7 +6123,7 @@ const OrderForm = () => {
               <AccordionSummary
                 expandIcon={<ExpandMoreIcon />}
                 sx={{
-                  bgcolor: expanded.has("panel4") ? "#0d6c6a" : "#fff3e0",
+                  bgcolor: expanded.has("panel4") ? "#0d6c6a" : (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
                   borderRadius: 2,
                   "& .MuiAccordionSummary-content": {
                     fontWeight: "bold",
@@ -6133,7 +6133,7 @@ const OrderForm = () => {
               >
                 4. Order Summary
               </AccordionSummary>
-              <AccordionDetails sx={{ p: 3, bgcolor: "#fff" }}>
+              <AccordionDetails sx={{ p: 3, bgcolor: "background.paper" }}>
                 <Stack spacing={2}>
                   <Stack
                     direction="row"
@@ -6345,7 +6345,7 @@ const OrderForm = () => {
               <AccordionSummary
                 expandIcon={<ExpandMoreIcon />}
                 sx={{
-                  bgcolor: expanded.has("panel5") ? "#0d6c6a" : "#fff3e0",
+                  bgcolor: expanded.has("panel5") ? "#0d6c6a" : (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
                   borderRadius: 2,
                   "& .MuiAccordionSummary-content": {
                     fontWeight: "bold",
@@ -6355,7 +6355,7 @@ const OrderForm = () => {
               >
                 5. Attachments
               </AccordionSummary>
-              <AccordionDetails sx={{ p: 3, bgcolor: "#fff" }}>
+              <AccordionDetails sx={{ p: 3, bgcolor: "background.paper" }}>
                 <Stack spacing={2}>
                   <Button
                     variant="outlined"
@@ -6520,7 +6520,7 @@ const OrderForm = () => {
                       objectFit: "contain",
                       borderRadius: 8,
                       boxShadow: "0 8px 32px rgba(0,0,0,0.15)",
-                      background: "#f8f9fa",
+                      background: (t) => t.palette.mode === "dark" ? "#243044" : "#f8f9fa",
                     }}
                     onError={(e) => {
                       e.target.onerror = null; // prevents the infinite error loop
@@ -6559,7 +6559,7 @@ const OrderForm = () => {
                     textAlign: "center",
                     py: 8,
                     px: 4,
-                    bgcolor: "grey.100",
+                    bgcolor: (t) => t.palette.mode === "dark" ? "#2a374c" : t.palette.grey[100],
                     borderRadius: 2,
                     width: "100%",
                     maxWidth: 500,
@@ -6702,7 +6702,7 @@ const OrderForm = () => {
                       py: 1.5,
                       borderBottom: "1px solid",
                       borderColor: "divider",
-                      "&:hover": { bgcolor: "grey.50" },
+                      "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : t.palette.grey[50] },
                     }}
                   >
                     <FormControlLabel

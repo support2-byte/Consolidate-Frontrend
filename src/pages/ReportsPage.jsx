@@ -300,7 +300,7 @@ export default function ReportsPage() {
                             [key]: e.target.checked,
                           }))
                         }
-                        sx={{ "&.Mui-checked": { color: TEAL } }}
+                        sx={{ "&.Mui-checked": { color: (t) => t.palette.mode === "dark" ? "#8eebe9" : TEAL } }}
                       />
                     }
                     label={r.label}
@@ -374,7 +374,7 @@ export default function ReportsPage() {
             alignItems="center"
             justifyContent="space-between"
             flexWrap="wrap"
-            sx={{ p: 1.5, bgcolor: "#e8f5f4" }}
+            sx={{ p: 1.5, bgcolor: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e8f5f4" }}
           >
             <ToggleButtonGroup
               exclusive

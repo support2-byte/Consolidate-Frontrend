@@ -45,7 +45,7 @@ const TABLE_HEADERS = [
 
 const filterFieldSx = {
   minWidth: 160,
-  backgroundColor: "white",
+  backgroundColor: "background.paper",
   borderRadius: 2,
 };
 
@@ -290,7 +290,7 @@ const ContainerModule = ({ propContainers = [] }) => {
           {Object.values(filters).some(Boolean) && (
             <Button
               onClick={handleClearFilters}
-              sx={{ textTransform: "none", color: "#0d6c6a" }}
+              sx={{ textTransform: "none", color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
             >
               Clear filters
             </Button>
