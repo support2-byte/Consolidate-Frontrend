@@ -500,10 +500,10 @@ const fmtMoney = (n, cur) =>
 
 const FIN = {
   teal: "#0d6c6a",
-  tealDark: "#0a5250",
-  tealLight: "#e8f5f4",
-  tealMid: "#b2dfdb",
-  grey100: "#f5f5f5",
+  tealDark: "var(--rg-tealDark)",
+  tealLight: "var(--rg-tealLight)",
+  tealMid: "var(--rg-tealMid)",
+  grey100: "var(--rg-grey100)",
 };
 
 const sumBy = (rows, fn) => rows.reduce((s, r) => s + Number(fn(r) || 0), 0);
@@ -1311,10 +1311,7 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
         shipperOptions: one(mappedData.shipper, mappedData.shipperName),
         consigneeOptions: one(mappedData.consignee, mappedData.consigneeName),
         bankOptions: one(mappedData.bank, mappedData.bankName),
-        vesselOptions: one(
-          mappedData.vessel,
-          data?.vessel_name || data?.vessel_label || data?.vessel_title,
-        ),
+        vesselOptions: one(mappedData.vessel, data?.vessel_name),
         paymentTypeOptions: one(mappedData.paymentType, mappedData.paymentType),
         currencyOptions: one(
           mappedData.currency_code,
@@ -2883,7 +2880,7 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
       const vesselOption = options.vesselOptions?.find(
         (v) => v.value === vesselId.toString(),
       );
-      return vesselOption?.label || data.vessel_name || "N/A";
+      return vesselOption?.label || `Vessel ${vesselId}`;
     };
 
     const vesselName = getVesselName(data.vessel);
@@ -4702,7 +4699,7 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                           <ExpandMoreIcon
                             fontSize="small"
                             sx={{
-                              color: FIN.teal,
+                              color: "var(--rg-tealText)",
                               transition: "transform 0.2s",
                               transform: open
                                 ? "rotate(0deg)"
