@@ -3804,7 +3804,7 @@ const OrderModalView = ({
             justifyContent: "space-between",
             alignItems: "center",
             bgcolor: T.teal,
-            color: T.white,
+            color: "#fff",
             py: 2,
             px: 3,
             flexShrink: 0,
@@ -3829,7 +3829,7 @@ const OrderModalView = ({
                 variant="outlined"
                 sx={{
                   borderColor: "rgba(255,255,255,0.5)",
-                  color: T.white,
+                  color: "#fff",
                   fontSize: 12,
                 }}
               />
@@ -3838,7 +3838,7 @@ const OrderModalView = ({
           <IconButton
             onClick={handleCloseModal}
             sx={{
-              color: T.white,
+              color: "#fff",
               "&:hover": { bgcolor: "rgba(255,255,255,0.12)" },
             }}
           >
@@ -3891,7 +3891,9 @@ const OrderModalView = ({
           </Tabs>
         </Box>
 
-        <DialogContent sx={{ p: 0, bgcolor: T.grey100, overflowY: "auto" }}>
+        <DialogContent
+          sx={{ p: 0, bgcolor: "var(--rg-pageBg)", overflowY: "auto" }}
+        >
           {modalLoading ? (
             <Box
               sx={{
@@ -4599,7 +4601,7 @@ const OrderModalView = ({
             </IconButton>
           </Box>
         </DialogTitle>
-        <DialogContent dividers sx={{ p: 0, bgcolor: T.grey100 }}>
+        <DialogContent dividers sx={{ p: 0, bgcolor: "var(--rg-pageBg)" }}>
           <iframe
             ref={hblFrameRef}
             title="hbl-preview"
