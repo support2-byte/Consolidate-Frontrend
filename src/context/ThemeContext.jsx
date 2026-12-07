@@ -7,20 +7,17 @@ import CssBaseline from "@mui/material/CssBaseline";
 
 const ThemeContext = createContext(null);
 
-/* ------------------------------------------------------------------ */
-/*  Dark palette: deep navy base, layered surfaces, soft borders       */
-/* ------------------------------------------------------------------ */
 const DARK = {
-  bgDefault: "#0b1120", // page background
-  bgPaper: "#182235", // cards, dialogs, tables
-  bgElevated: "#1f2b42", // menus, popovers, hovered surfaces
-  bgChrome: "#0f172a", // app bar + drawer
+  bgDefault: "#0b1120",
+  bgPaper: "#182235",
+  bgElevated: "#1f2b42",
+  bgChrome: "#0f172a",
   divider: "#2a3650",
   textPrimary: "#e8edf5",
   textSecondary: "#9aa8c0",
   textDisabled: "#5f6d86",
   scrollThumb: "#3b4a68",
-  teal: "#2dd4bf", // teal accent text/icons on dark
+  teal: "#2dd4bf",
 };
 
 const LIGHT = {
@@ -89,7 +86,6 @@ export function ThemeProvider({ children }) {
 
         divider: c.divider,
 
-        // only override MUI's action colors in dark mode (never pass undefined)
         ...(isDark && {
           action: {
             active: "#c3cde0",
@@ -130,9 +126,8 @@ export function ThemeProvider({ children }) {
       components: {
         MuiCssBaseline: {
           styleOverrides: (theme) => ({
-            // Color tokens used as var(--rg-*) by the pages (opaque in dark mode)
             ":root": {
-              colorScheme: isDark ? "dark" : "light", // dark date pickers, scrollbars, native inputs
+              colorScheme: isDark ? "dark" : "light",
               "--rg-white": c.bgPaper,
               "--rg-grey50": isDark ? "#1c283d" : "#fafafa",
               "--rg-grey100": isDark ? "#212e46" : "#f5f5f5",
@@ -145,6 +140,7 @@ export function ThemeProvider({ children }) {
               "--rg-orangeMid": isDark ? "#4f3b30" : "#ffe0b2",
               "--rg-orangeDark": isDark ? "#fb923c" : "#e65100",
               "--rg-blueLight": isDark ? "#1b3150" : "#e3f2fd",
+              "--rg-pageBg": isDark ? "#0f1729" : "#f5f5f5",
               "--rg-tealText": isDark ? "#5eead4" : "#0d6c6a",
               "--rg-text": isDark ? "#e8edf5" : "#1a1a2e",
               "--rg-textSoft": isDark ? "#9aa8c0" : "#555770",
@@ -208,7 +204,6 @@ export function ThemeProvider({ children }) {
           },
         },
 
-        // Menus, select lists, autocomplete popups, popovers: solid, never see-through
         MuiMenu: {
           styleOverrides: {
             paper: ({ theme }) => ({

@@ -519,10 +519,10 @@ const fmtMoney = (n, cur) =>
 
 const FIN = {
   teal: "#0d6c6a",
-  tealDark: "#0a5250",
-  tealLight: "#e8f5f4",
-  tealMid: "#b2dfdb",
-  grey100: "#f5f5f5",
+  tealDark: "var(--rg-tealDark)",
+  tealLight: "var(--rg-tealLight)",
+  tealMid: "var(--rg-tealMid)",
+  grey100: "var(--rg-grey100)",
 };
 
 const sumBy = (rows, fn) => rows.reduce((s, r) => s + Number(fn(r) || 0), 0);
@@ -5205,7 +5205,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                           <ExpandMoreIcon
                             fontSize="small"
                             sx={{
-                              color: FIN.teal,
+                              color: "var(--rg-tealText)",
                               transition: "transform 0.2s",
                               transform: open
                                 ? "rotate(0deg)"
