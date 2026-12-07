@@ -1311,7 +1311,10 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
         shipperOptions: one(mappedData.shipper, mappedData.shipperName),
         consigneeOptions: one(mappedData.consignee, mappedData.consigneeName),
         bankOptions: one(mappedData.bank, mappedData.bankName),
-        vesselOptions: one(mappedData.vessel, data?.vessel_name),
+        vesselOptions: one(
+          mappedData.vessel,
+          data?.vessel_name || data?.vessel_label || data?.vessel_title,
+        ),
         paymentTypeOptions: one(mappedData.paymentType, mappedData.paymentType),
         currencyOptions: one(
           mappedData.currency_code,
@@ -2880,7 +2883,7 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
       const vesselOption = options.vesselOptions?.find(
         (v) => v.value === vesselId.toString(),
       );
-      return vesselOption?.label || `Vessel ${vesselId}`;
+      return vesselOption?.label || data.vessel_name || "N/A";
     };
 
     const vesselName = getVesselName(data.vessel);
