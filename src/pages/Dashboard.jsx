@@ -226,12 +226,12 @@ export default function DashboardLayout() {
           icon: <Monitor />,
           module: "eta-monitoring",
         },
-        {
-          label: "ETA Update",
-          path: "/admin-notification",
-          icon: <RefreshCcw />,
-          module: "admin-notification",
-        },
+        // {
+        //   label: "ETA Update",
+        //   path: "/admin-notification",
+        //   icon: <RefreshCcw />,
+        //   module: "admin-notification",
+        // },
       ],
     },
     {
@@ -875,7 +875,9 @@ export default function DashboardLayout() {
             overflow: "hidden",
             background: mode === "dark" ? " #0f172a" : "#f8fafc",
             borderRight:
-              mode === "dark" ? "1px solid #334155" : (t) => `1px solid ${t.palette.divider}`,
+              mode === "dark"
+                ? "1px solid #334155"
+                : (t) => `1px solid ${t.palette.divider}`,
             boxShadow:
               mode === "dark"
                 ? "4px 0 20px rgba(0,0,0,.5)"
