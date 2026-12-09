@@ -170,6 +170,13 @@ const RowMenu = ({ items }) => {
   );
 };
 
+const kycDocLabel = (a, i, list) => {
+  if (a.docType === "passport") return "Passport";
+  if (a.docType === "emirates_id") return "Emirates ID";
+  if (list.length === 2) return i === 0 ? "Passport" : "Emirates ID";
+  return `KYC document ${i + 1}`;
+};
+
 const DocumentTracker = ({ orderId, kind, onSendAgain, refreshKey = 0 }) => {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -696,13 +703,13 @@ const DocumentTracker = ({ orderId, kind, onSendAgain, refreshKey = 0 }) => {
                           )}
                         </Typography>
                       )}
-                      {(p.kycAttachments || []).map((a, i) => (
+                      {(p.kycAttachments || []).map((a, i, list) => (
                         <Typography key={a.id} variant="caption">
                           <Box
                             component="span"
                             sx={{ color: "text.secondary" }}
                           >
-                            KYC document {i + 1}
+                            {kycDocLabel(a, i, list)}
                           </Box>{" "}
                           <a href={a.url} target="_blank" rel="noreferrer">
                             open

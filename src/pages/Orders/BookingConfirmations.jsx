@@ -136,6 +136,13 @@ function StateChip({ party }) {
   );
 }
 
+const kycDocLabel = (a, i, list) => {
+  if (a.docType === "passport") return "Passport";
+  if (a.docType === "emirates_id") return "Emirates ID";
+  if (list.length === 2) return i === 0 ? "Passport" : "Emirates ID";
+  return `KYC document ${i + 1}`;
+};
+
 function DetailField({ label, value }) {
   return (
     <Box sx={{ minWidth: 0 }}>
@@ -325,12 +332,12 @@ function PartyCard({ role, party, booking, onViewDoc, onDecide, deciding }) {
           name={`${base} trade license`}
           viaKyc={party.viaKyc}
         />
-        {(party.kycAttachments || []).map((a, i) => (
+        {(party.kycAttachments || []).map((a, i, list) => (
           <FileButton
             key={a.id}
-            label={`KYC document ${i + 1}`}
+            label={kycDocLabel(a, i, list)}
             url={a.url}
-            name={`${base} KYC document ${i + 1}`}
+            name={`${base} ${kycDocLabel(a, i, list)}`}
           />
         ))}
       </Stack>
