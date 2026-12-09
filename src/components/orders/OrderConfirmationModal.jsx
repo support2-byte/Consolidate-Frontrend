@@ -57,6 +57,83 @@ const emptyParty = () => ({
   email: "",
 });
 
+const asText = (v) => {
+  if (!v) return "";
+  if (typeof v === "string") return v.trim();
+  if (typeof v === "object")
+    return [v.address, v.street2, v.city, v.state, v.zip, v.country]
+      .map((x) => String(x ?? "").trim())
+      .filter(Boolean)
+      .join(", ");
+  return String(v);
+};
+
+const customerToParty = (c) => ({
+  name: c.contact_name || c.contact_persons?.[0]?.name || c.company_name || "",
+  phone:
+    c.primary_phone ||
+    c.phone_number ||
+    c.contact ||
+    c.contact_persons?.[0]?.phone ||
+    "",
+  email: c.email || c.contact_persons?.[0]?.email || "",
+  address:
+    asText(c.address) || asText(c.billing_address) || asText(c.zoho_notes),
+});
+
+const customerLabel = (c) => c.contact_name || c.company_name || "";
+
+const customerMatches = (options, { inputValue }) => {
+  const q = inputValue.trim().toLowerCase();
+  if (!q) return options.slice(0, 50);
+  return options
+    .filter((c) =>
+      [c.contact_name, c.company_name, c.email, c.primary_phone, c.phone_number]
+        .map((v) => String(v || "").toLowerCase())
+        .some((v) => v.includes(q)),
+    )
+    .slice(0, 50);
+};
+
+const CustomerPicker = ({ customers, onPick }) => (
+  <Autocomplete
+    size="small"
+    options={customers}
+    value={null}
+    blurOnSelect
+    clearOnBlur
+    filterOptions={customerMatches}
+    getOptionLabel={customerLabel}
+    isOptionEqualToValue={(a, b) => a.id === b.id}
+    noOptionsText="No matching customers"
+    onChange={(_, v) => v && onPick(v)}
+    renderOption={(props, c) => {
+      const { key, ...rest } = props;
+      return (
+        <li key={c.id ?? c.zoho_id ?? key} {...rest}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="body2" fontWeight={600} noWrap>
+              {customerLabel(c)}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" noWrap>
+              {[c.email, c.primary_phone || c.phone_number]
+                .filter(Boolean)
+                .join(" · ")}
+            </Typography>
+          </Box>
+        </li>
+      );
+    }}
+    renderInput={(params) => (
+      <TextField
+        {...params}
+        label="Fill from existing customer"
+        placeholder="Search by name, email or phone"
+      />
+    )}
+  />
+);
+
 const parseEmailList = (value) =>
   value
     .split(",")
@@ -147,14 +224,20 @@ const OrderConfirmationEmailModal = ({
   onClose,
   companies,
   getPlaceName,
+  embedded = false,
 }) => {
-  const { places } = useContext(AppContext);
+  const { places, customers } = useContext(AppContext);
+  const customerList = useMemo(
+    () => (Array.isArray(customers) ? customers : []),
+    [customers],
+  );
 
   const [expanded, setExpanded] = useState("company");
   const handleAccordion = (panel) => (_, isExpanded) =>
     setExpanded(isExpanded ? panel : false);
 
   const [selectedCompanyId, setSelectedCompanyId] = useState("");
+  const [docPreviewHeight, setDocPreviewHeight] = useState(1100);
   const [sending, setSending] = useState(false);
   const [ccEmails, setCcEmails] = useState([]);
   const [bccEmails, setBccEmails] = useState([]);
@@ -207,6 +290,20 @@ const OrderConfirmationEmailModal = ({
   const handleReceiverChange = (field) => (e) =>
     setReceiverForm((prev) => ({ ...prev, [field]: e.target.value }));
 
+  const pickSender = (c) => setSenderForm(customerToParty(c));
+  const pickReceiver = (c) => {
+    setReceiverForm(customerToParty(c));
+    if (c.company_name) setReceiverCompanyName(c.company_name);
+  };
+
+  const getPortLabel = (id) => {
+    if (!id) return "";
+    const place = (places || []).find((p) => String(p.id) === String(id));
+    if (place) return String(place.port || "").trim() || place.name || "";
+    const fromParent = getPlaceName ? getPlaceName(id) : "";
+    return fromParent && fromParent !== id ? fromParent : "";
+  };
+
   const senderParty = senderForm.name.trim() ? senderForm : null;
   const receiverParty = receiverForm.name.trim() ? receiverForm : null;
 
@@ -217,12 +314,6 @@ const OrderConfirmationEmailModal = ({
       categories.find((c) => String(c.id) === String(id))?.name || "";
     const getSubcategoryName = (id) =>
       subcategories.find((s) => String(s.id) === String(id))?.name || "";
-    const getPlaceLabel = (id) => {
-      if (!id) return "";
-      const fromParent = getPlaceName ? getPlaceName(id) : "";
-      if (fromParent && fromParent !== id) return fromParent;
-      return places?.find((p) => String(p.id) === String(id))?.name || "";
-    };
 
     return {
       sender_name: senderParty.name,
@@ -235,8 +326,8 @@ const OrderConfirmationEmailModal = ({
           (i) => i.categoryId || i.subcategoryId || i.type || i.weight || i.qty,
         )
         .map((i) => ({
-          portOfLoading: getPlaceLabel(portOfLoading),
-          portOfDestination: getPlaceLabel(portOfDestination),
+          portOfLoading: getPortLabel(portOfLoading),
+          portOfDestination: getPortLabel(portOfDestination),
           category: getCategoryName(i.categoryId),
           subcategory: getSubcategoryName(i.subcategoryId),
           type: i.type,
@@ -387,12 +478,6 @@ const OrderConfirmationEmailModal = ({
       categories.find((c) => String(c.id) === String(id))?.name || "";
     const getSubcategoryName = (id) =>
       subcategories.find((s) => String(s.id) === String(id))?.name || "";
-    const getPlaceLabel = (id) => {
-      if (!id) return "";
-      const fromParent = getPlaceName ? getPlaceName(id) : "";
-      if (fromParent && fromParent !== id) return fromParent;
-      return places?.find((p) => String(p.id) === String(id))?.name || "";
-    };
 
     const payloadItems = items
       .filter(
@@ -400,9 +485,9 @@ const OrderConfirmationEmailModal = ({
       )
       .map((i) => ({
         portOfLoadingId: portOfLoading || null,
-        portOfLoading: getPlaceLabel(portOfLoading),
+        portOfLoading: getPortLabel(portOfLoading),
         portOfDestinationId: portOfDestination || null,
-        portOfDestination: getPlaceLabel(portOfDestination),
+        portOfDestination: getPortLabel(portOfDestination),
         categoryId: i.categoryId || null,
         category: getCategoryName(i.categoryId),
         subcategoryId: i.subcategoryId || null,
@@ -414,7 +499,7 @@ const OrderConfirmationEmailModal = ({
 
     try {
       setSending(true);
-      const { data } = await api.post("/api/booking/confirmation-email-queue", {
+      const { data } = await api.post("/api/signing/bookings", {
         companyId: activeCompany.id,
         subject,
         message,
@@ -480,30 +565,50 @@ const OrderConfirmationEmailModal = ({
     "&:before": { display: "none" },
   };
 
-  return (
-    <Dialog
-      open={open}
-      onClose={handleClose}
-      maxWidth="xl"
-      fullWidth
-      PaperProps={{ sx: { borderRadius: 2, height: "92vh" } }}
-    >
-      <DialogTitle
-        sx={{
+  const Wrapper = embedded ? Box : Dialog;
+  const wrapperProps = embedded
+    ? {
+        sx: {
+          height: "100%",
           display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          pb: 1.5,
-        }}
+          flexDirection: "column",
+          minHeight: 0,
+        },
+      }
+    : {
+        open,
+        onClose: handleClose,
+        maxWidth: "xl",
+        fullWidth: true,
+        PaperProps: { sx: { borderRadius: 2, height: "92vh" } },
+      };
+
+  return (
+    <Wrapper {...wrapperProps}>
+      {!embedded && (
+        <DialogTitle
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            pb: 1.5,
+          }}
+        >
+          <Typography variant="h6" fontWeight={700}>
+            Order Confirmation & Acceptance
+          </Typography>
+          <IconButton onClick={handleClose} size="small">
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+      )}
+      <DialogContent
+        sx={
+          embedded
+            ? { p: 0, display: "flex", flex: 1, minHeight: 0 }
+            : { p: 0, display: "flex", height: "100%" }
+        }
       >
-        <Typography variant="h6" fontWeight={700}>
-          Order Confirmation & Acceptance
-        </Typography>
-        <IconButton onClick={handleClose} size="small">
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
-      <DialogContent sx={{ p: 0, display: "flex", height: "100%" }}>
         <Box
           sx={{
             width: 600,
@@ -511,7 +616,7 @@ const OrderConfirmationEmailModal = ({
             borderRight: (t) => `1px solid ${t.palette.divider}`,
             p: 2,
             overflowY: "auto",
-            bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa",
+            bgcolor: (t) => (t.palette.mode === "dark" ? "#243044" : "#fafafa"),
           }}
         >
           <Accordion
@@ -522,7 +627,13 @@ const OrderConfirmationEmailModal = ({
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
               <SectionHeader
                 icon={
-                  <BusinessIcon fontSize="small" sx={{ color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }} />
+                  <BusinessIcon
+                    fontSize="small"
+                    sx={{
+                      color: (t) =>
+                        t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
+                    }}
+                  />
                 }
                 title="Company"
               />
@@ -558,7 +669,10 @@ const OrderConfirmationEmailModal = ({
                 icon={
                   <PeopleAltOutlinedIcon
                     fontSize="small"
-                    sx={{ color: (t) => t.palette.mode === "dark" ? "#cf90ea" : "#7b1fa2" }}
+                    sx={{
+                      color: (t) =>
+                        t.palette.mode === "dark" ? "#cf90ea" : "#7b1fa2",
+                    }}
                   />
                 }
                 title="Sender & Receiver"
@@ -574,6 +688,12 @@ const OrderConfirmationEmailModal = ({
                   >
                     Sender
                   </Typography>
+                  <Box sx={{ my: 1 }}>
+                    <CustomerPicker
+                      customers={customerList}
+                      onPick={pickSender}
+                    />
+                  </Box>
                   <Grid container spacing={1} sx={{ mt: 0.25 }}>
                     <Grid size={{ xs: 6 }}>
                       <TextField
@@ -622,6 +742,12 @@ const OrderConfirmationEmailModal = ({
                   >
                     Receiver
                   </Typography>
+                  <Box sx={{ my: 1 }}>
+                    <CustomerPicker
+                      customers={customerList}
+                      onPick={pickReceiver}
+                    />
+                  </Box>
                   <Grid container spacing={1} sx={{ mt: 0.25 }}>
                     <Grid size={{ xs: 6 }}>
                       <TextField
@@ -684,7 +810,10 @@ const OrderConfirmationEmailModal = ({
                 icon={
                   <LocalShippingOutlinedIcon
                     fontSize="small"
-                    sx={{ color: (t) => t.palette.mode === "dark" ? "#8ec8eb" : "#0277bd" }}
+                    sx={{
+                      color: (t) =>
+                        t.palette.mode === "dark" ? "#8ec8eb" : "#0277bd",
+                    }}
                   />
                 }
                 title="Shipment Mode"
@@ -730,7 +859,10 @@ const OrderConfirmationEmailModal = ({
                   icon={
                     <Inventory2OutlinedIcon
                       fontSize="small"
-                      sx={{ color: (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828" }}
+                      sx={{
+                        color: (t) =>
+                          t.palette.mode === "dark" ? "#e99191" : "#c62828",
+                      }}
                     />
                   }
                   title={`Order Items (${items.length})`}
@@ -748,13 +880,29 @@ const OrderConfirmationEmailModal = ({
                       fullWidth
                       value={portOfLoading}
                       onChange={(e) => setPortOfLoading(e.target.value)}
+                      SelectProps={{
+                        renderValue: (v) => getPortLabel(v) || "Select place",
+                      }}
                     >
                       <MenuItem value="" disabled>
                         Select place
                       </MenuItem>
                       {(places || []).map((p) => (
                         <MenuItem key={p.id} value={p.id}>
-                          {p.name}
+                          <Box sx={{ minWidth: 0 }}>
+                            <Typography variant="body2" noWrap>
+                              {p.name}
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                              noWrap
+                            >
+                              {String(p.port || "").trim()
+                                ? `Shown as: ${String(p.port).trim()}`
+                                : "No port set, name will be shown"}
+                            </Typography>
+                          </Box>
                         </MenuItem>
                       ))}
                     </TextField>
@@ -767,13 +915,29 @@ const OrderConfirmationEmailModal = ({
                       fullWidth
                       value={portOfDestination}
                       onChange={(e) => setPortOfDestination(e.target.value)}
+                      SelectProps={{
+                        renderValue: (v) => getPortLabel(v) || "Select place",
+                      }}
                     >
                       <MenuItem value="" disabled>
                         Select place
                       </MenuItem>
                       {(places || []).map((p) => (
                         <MenuItem key={p.id} value={p.id}>
-                          {p.name}
+                          <Box sx={{ minWidth: 0 }}>
+                            <Typography variant="body2" noWrap>
+                              {p.name}
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                              noWrap
+                            >
+                              {String(p.port || "").trim()
+                                ? `Shown as: ${String(p.port).trim()}`
+                                : "No port set, name will be shown"}
+                            </Typography>
+                          </Box>
                         </MenuItem>
                       ))}
                     </TextField>
@@ -1004,7 +1168,7 @@ const OrderConfirmationEmailModal = ({
             display: "flex",
             flexDirection: "column",
             minWidth: 0,
-            bgcolor: (t) => t.palette.mode === "dark" ? "#2f3b52" : "#eef0f1",
+            bgcolor: (t) => (t.palette.mode === "dark" ? "#2f3b52" : "#eef0f1"),
           }}
         >
           <Stack
@@ -1090,23 +1254,37 @@ const OrderConfirmationEmailModal = ({
               <Paper
                 elevation={3}
                 sx={{
-                  width: 800,
-                  maxWidth: "100%",
+                  width: "100%",
+                  maxWidth: 900,
                   height: "fit-content",
                   bgcolor: "background.paper",
-                  "& .container": {
-                    boxShadow: "none !important",
-                    border: "none !important",
-                  },
+                  overflow: "hidden",
                 }}
               >
-                <Box dangerouslySetInnerHTML={{ __html: previewHtml }} />
+                <iframe
+                  title="document-preview"
+                  srcDoc={previewHtml}
+                  style={{
+                    width: "100%",
+                    height: docPreviewHeight,
+                    border: "none",
+                    display: "block",
+                    background: "#fff",
+                  }}
+                  onLoad={(e) => {
+                    const h =
+                      e.target.contentDocument?.documentElement?.scrollHeight;
+                    if (h) setDocPreviewHeight(h + 8);
+                  }}
+                />
               </Paper>
             )}
           </Box>
         </Box>
       </DialogContent>
-      <DialogActions sx={{ p: 2, borderTop: (t) => `1px solid ${t.palette.divider}` }}>
+      <DialogActions
+        sx={{ p: 2, borderTop: (t) => `1px solid ${t.palette.divider}` }}
+      >
         <Button onClick={handleClose}>Cancel</Button>
         <Button
           variant="contained"
@@ -1126,7 +1304,7 @@ const OrderConfirmationEmailModal = ({
         title="order-confirmation-print-frame"
         style={{ position: "absolute", width: 0, height: 0, border: "none" }}
       />
-    </Dialog>
+    </Wrapper>
   );
 };
 

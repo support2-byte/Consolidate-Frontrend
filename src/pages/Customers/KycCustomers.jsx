@@ -62,15 +62,35 @@ const COMPANIES = [
   },
 ];
 
-const statusColor = (status) => (status === "Email Sent" ? "success" : "info");
+const statusColor = (status) => {
+  if (status === "Email Sent") return "success";
+  if (status === "Queued") return "warning";
+  if (status === "Failed") return "error";
+  return "default";
+};
 
 const kycRowColor = (kycStatus) => {
   if (kycStatus === "approved")
-    return { bg: (t) => t.palette.mode === "dark" ? "#223d39" : "#eaf7ee", hoverBg: (t) => t.palette.mode === "dark" ? "rgba(46,125,50,0.3)" : "#d9f0e0", border: "#2e7d32" };
+    return {
+      bg: (t) => (t.palette.mode === "dark" ? "#223d39" : "#eaf7ee"),
+      hoverBg: (t) =>
+        t.palette.mode === "dark" ? "rgba(46,125,50,0.3)" : "#d9f0e0",
+      border: "#2e7d32",
+    };
   if (kycStatus === "rejected")
-    return { bg: (t) => t.palette.mode === "dark" ? "#492a38" : "#fdecea", hoverBg: (t) => t.palette.mode === "dark" ? "rgba(211,47,47,0.3)" : "#fbdad7", border: "#c62828" };
+    return {
+      bg: (t) => (t.palette.mode === "dark" ? "#492a38" : "#fdecea"),
+      hoverBg: (t) =>
+        t.palette.mode === "dark" ? "rgba(211,47,47,0.3)" : "#fbdad7",
+      border: "#c62828",
+    };
   if (kycStatus === "pending")
-    return { bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff9e6", hoverBg: (t) => t.palette.mode === "dark" ? "rgba(245,158,11,0.3)" : "#fff3c4", border: "#b7860b" };
+    return {
+      bg: (t) => (t.palette.mode === "dark" ? "#523e35" : "#fff9e6"),
+      hoverBg: (t) =>
+        t.palette.mode === "dark" ? "rgba(245,158,11,0.3)" : "#fff3c4",
+      border: "#b7860b",
+    };
   return null;
 };
 
@@ -104,7 +124,9 @@ function CompanySelectorModal({ open, targets, onConfirm, onClose }) {
               width: 36,
               height: 36,
               borderRadius: 2,
-              bgcolor: chosen ? chosen.primary : (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e2e8f0",
+              bgcolor: chosen
+                ? chosen.primary
+                : (t) => (t.palette.mode === "dark" ? "#1d3b5f" : "#e2e8f0"),
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -297,6 +319,8 @@ export default function KycCustomers() {
           customer.email || customer.contact_persons?.[0]?.email || "";
         const emailStatus = emailStatusMap[id];
         const sendCount = emailStatus?.sendCount || 0;
+        const queuedCount = emailStatus?.queuedCount || 0;
+        const lastStatus = emailStatus?.lastStatus || null;
 
         return {
           id,
@@ -316,7 +340,14 @@ export default function KycCustomers() {
             customer.contact_persons?.[0]?.phone ||
             "",
           createdAt: customer.created_at || customer.createdAt || "",
-          status: sendCount > 0 ? "Email Sent" : "Pending Review",
+          status:
+            lastStatus === "failed"
+              ? "Failed"
+              : sendCount > 0
+                ? "Email Sent"
+                : queuedCount > 0
+                  ? "Queued"
+                  : "Not Sent",
           sendCount,
           lastSentAt: emailStatus?.lastSentAt || null,
           kycStatus: kycStatusMap[id] || null,
@@ -333,11 +364,7 @@ export default function KycCustomers() {
       .filter((row) => {
         if (!activeFilter) return true;
         if (activeFilter === "emailed") return row.sendCount > 0;
-        if (activeFilter === "pending")
-          return (
-            row.kycStatus === "pending" ||
-            (!row.kycStatus && row.sendCount === 0)
-          );
+        if (activeFilter === "pending") return row.kycStatus === "pending";
         if (activeFilter === "approved") return row.kycStatus === "approved";
         if (activeFilter === "rejected") return row.kycStatus === "rejected";
         return true;

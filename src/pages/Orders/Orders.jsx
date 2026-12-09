@@ -63,6 +63,7 @@ import { styled, keyframes } from "@mui/material/styles";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import AddIcon from "@mui/icons-material/Add";
 import PrintIcon from "@mui/icons-material/Print";
+import SendIcon from "@mui/icons-material/Send";
 import DownloadIcon from "@mui/icons-material/Download";
 import RefreshIcon from "@mui/icons-material/Close";
 import UpdateIcon from "@mui/icons-material/Update";
@@ -87,6 +88,8 @@ import Menu from "@mui/material/Menu";
 import { toast } from "react-toastify";
 import { OrderConfirmation } from "../../documents/orderConfirmationGenerator";
 import OrderConfirmationEmailModal from "../../components/orders/OrderConfirmationModal";
+import SendSigningDialog from "../../components/SendDocumentDialog";
+import SigningTracker from "../../components/DocumentTracker";
 import { WharfageConsignmentNote } from "../../documents/mblGenerator";
 import { HouseBillOfLading } from "../../documents/hblGenerator";
 import RichTextEditor from "../../components/RichTextEditor";
@@ -705,6 +708,21 @@ const OrdersList = () => {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
   const [openDocumentsModal, setOpenDocumentsModal] = useState(false);
+  // Documents hub: 0 = Documents, 1 = Send for signature, 2 = Booking Confirmation
+  const [hubTab, setHubTab] = useState(0);
+  const [signPreselect, setSignPreselect] = useState([]); // ticked customs docs (file names or keys)
+  const [sendDialogOpen, setSendDialogOpen] = useState(false);
+  const [trackerKey, setTrackerKey] = useState(0);
+  const SIGNABLE_DOCS = [
+    "3rd Party Shipper Undertaking for ANF.pdf",
+    "3rd Party Shipper Indemnity for each order format.pdf",
+    "Dubai Letter of Idemnity for Customs.pdf",
+    "Karachi Govt. Customs Stamp paper undertaking format.pdf",
+    "Karachi, Undertaking for Customs, Each sender should give.pdf",
+    "Receiver Undertaking for Dubai Customs.pdf",
+    "Receiver Undertaking Dubai ANF.pdf",
+    "Sender Undertaking for 3rd Party Shipper.pdf",
+  ];
   const [documents, setDocuments] = useState([]);
   const [documentsLoading, setDocumentsLoading] = useState(false);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -826,7 +844,6 @@ const OrdersList = () => {
   const [activeDocKey, setActiveDocKey] = useState(null);
   const [selectedCompanyId, setSelectedCompanyId] = useState("");
   const [activeOrderData, setActiveOrderData] = useState(null);
-  const [openOrderConfirmEmail, setOpenOrderConfirmEmail] = useState(false);
   const printFrameRef = useRef(null);
   const [mblVariant, setMblVariant] = useState("original");
   const [hblCustomText, setHblCustomText] = useState("");
@@ -1486,7 +1503,20 @@ const OrdersList = () => {
     window.location.assign(window.location.pathname);
   };
 
+  // New customers with no order yet: open the hub straight on Booking Confirmation.
+  const openBookingHub = () => {
+    setTempOrderId(null);
+    setDocuments([]);
+    setActiveDocKey(null);
+    setActiveOrderData(null);
+    setSignPreselect([]);
+    setHubTab(2);
+    setOpenDocumentsModal(true);
+  };
+
   const handleDocuments = async (orderId) => {
+    setHubTab(0);
+    setSignPreselect([]);
     setTempOrderId(orderId);
     setDocumentsLoading(true);
     setOpenDocumentsModal(true);
@@ -1552,6 +1582,8 @@ const OrdersList = () => {
 
   const handleCloseDocumentsModal = () => {
     setOpenDocumentsModal(false);
+    setHubTab(0);
+    setSignPreselect([]);
     setDocuments([]);
     setTempOrderId(null);
     setActiveDocKey(null);
@@ -5068,7 +5100,61 @@ const OrdersList = () => {
           sx: { borderRadius: 2 },
         }}
       >
-        <DialogContent sx={{ mt: 1, p: 0 }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            borderBottom: (t) => `1px solid ${t.palette.divider}`,
+            px: 1,
+          }}
+        >
+          <Tabs value={hubTab} onChange={(e, v) => setHubTab(v)}>
+            <Tab
+              label="Order documents"
+              sx={{ textTransform: "none", fontWeight: 600 }}
+            />
+            <Tab
+              label="Sent & review"
+              sx={{ textTransform: "none", fontWeight: 600 }}
+            />
+            <Tab
+              label="New customer booking"
+              sx={{ textTransform: "none", fontWeight: 600 }}
+            />
+          </Tabs>
+          <IconButton size="small" onClick={handleCloseDocumentsModal}>
+            <CloseIcon />
+          </IconButton>
+        </Box>
+
+        {hubTab === 1 && (
+          <Box sx={{ height: "75vh" }}>
+            <SigningTracker
+              orderId={tempOrderId}
+              refreshKey={trackerKey}
+              onSendAgain={(keys) => {
+                setSignPreselect(keys);
+                setSendDialogOpen(true);
+              }}
+            />
+          </Box>
+        )}
+
+        {/* Kept mounted (just hidden) so a half-filled booking form survives tab switches */}
+        <Box sx={{ height: "75vh", display: hubTab === 2 ? "block" : "none" }}>
+          <OrderConfirmationEmailModal
+            embedded
+            open={openDocumentsModal && hubTab === 2}
+            onClose={handleCloseDocumentsModal}
+            companies={companies}
+            getPlaceName={getPlacePort}
+          />
+        </Box>
+
+        <DialogContent
+          sx={{ mt: 1, p: 0, display: hubTab === 0 ? "block" : "none" }}
+        >
           <Box sx={{ display: "flex", height: "75vh" }}>
             <Box sx={{ overflow: "auto" }}>
               {(() => {
@@ -5235,7 +5321,21 @@ const OrdersList = () => {
                                     fontSize: "0.75rem",
                                   }}
                                 >
-                                  {index + 1}
+                                  {SIGNABLE_DOCS.includes(docName) ? (
+                                    <Checkbox
+                                      size="small"
+                                      checked={signPreselect.includes(docName)}
+                                      onChange={() =>
+                                        setSignPreselect((cur) =>
+                                          cur.includes(docName)
+                                            ? cur.filter((x) => x !== docName)
+                                            : [...cur, docName],
+                                        )
+                                      }
+                                    />
+                                  ) : (
+                                    index + 1
+                                  )}
                                 </TableCell>
                                 <TableCell>
                                   <Box
@@ -5355,6 +5455,25 @@ const OrdersList = () => {
                 >
                   Print
                 </Button>
+                {activeDocKey &&
+                  ![
+                    "House Bill of Lading (HBL).pdf",
+                    "WHARFAGE - CONSIGNMENT NOTE.pdf",
+                  ].includes(activeDocKey) && (
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      startIcon={<SendIcon />}
+                      onClick={() => {
+                        setSignPreselect((cur) => [
+                          ...new Set([...cur, activeDocKey]),
+                        ]);
+                        setSendDialogOpen(true);
+                      }}
+                    >
+                      Send for signature
+                    </Button>
+                  )}
               </Stack>
               {activeDocKey === "House Bill of Lading (HBL).pdf" && (
                 <Box sx={{ px: 1.5, pb: 1.5 }}>
@@ -5397,7 +5516,61 @@ const OrdersList = () => {
               </Paper>
             </Box>
           </Box>
+          {hubTab === 0 && tempOrderId && (
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 2,
+                px: 2,
+                py: 1,
+                borderTop: (t) => `1px solid ${t.palette.divider}`,
+                bgcolor: (t) =>
+                  t.palette.mode === "dark" ? "#243044" : "#fafafa",
+              }}
+            >
+              <Typography variant="body2" color="text.secondary">
+                {signPreselect.length
+                  ? `${signPreselect.length} customs / undertaking document${signPreselect.length > 1 ? "s" : ""} ticked`
+                  : "Tick customs / undertaking documents on the left to send them for signature"}
+              </Typography>
+              <Stack direction="row" spacing={1}>
+                {signPreselect.length > 0 && (
+                  <Button size="small" onClick={() => setSignPreselect([])}>
+                    Clear
+                  </Button>
+                )}
+                <Button
+                  variant="contained"
+                  size="small"
+                  startIcon={<SendIcon />}
+                  disabled={!signPreselect.length}
+                  onClick={() => setSendDialogOpen(true)}
+                  sx={{
+                    backgroundColor: "#f58220",
+                    "&:hover": { backgroundColor: "#f58220" },
+                  }}
+                >
+                  Send for signature
+                </Button>
+              </Stack>
+            </Box>
+          )}
         </DialogContent>
+        <SendSigningDialog
+          open={sendDialogOpen}
+          onClose={() => setSendDialogOpen(false)}
+          orderId={tempOrderId}
+          companies={companies}
+          defaultCompanyId={selectedCompanyId}
+          initialSelected={signPreselect}
+          onSent={() => {
+            setSignPreselect([]);
+            setTrackerKey((k) => k + 1);
+            setHubTab(1);
+          }}
+        />
         <iframe
           ref={printFrameRef}
           title="print-frame"
@@ -5499,7 +5672,7 @@ const OrdersList = () => {
               </Menu>
               <Button
                 variant="outlined"
-                onClick={() => setOpenOrderConfirmEmail(true)}
+                onClick={openBookingHub}
                 startIcon={<DescriptionIcon />}
                 sx={{
                   borderRadius: 2,
@@ -6168,12 +6341,6 @@ const OrdersList = () => {
               console.error("Failed to refresh collections order:", err);
             }
           }}
-        />
-        <OrderConfirmationEmailModal
-          open={openOrderConfirmEmail}
-          onClose={() => setOpenOrderConfirmEmail(false)}
-          companies={companies}
-          getPlaceName={getPlacePort}
         />
         <Dialog
           open={openFilterModal}

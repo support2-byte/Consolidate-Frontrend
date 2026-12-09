@@ -218,7 +218,6 @@ const docStatusColor = (s) =>
 const overdueDays = (d, rfd) => {
   if (d.status !== "overdue" || !rfd) return null;
   const n = dayjs().startOf("day").diff(dayjs(rfd).startOf("day"), "day") + 1;
-  // 3 days are free: day 4 after RFD is "overdue by 1 day"
   return n > 3 ? n - 3 : null;
 };
 
@@ -241,8 +240,6 @@ const overdueNote = (d, kind, rfd) => {
 const fmtStatus = (s = "") =>
   s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
-// Collapsed-row status: all paid -> "Paid"; some paid -> "Paid (1/4)";
-// none paid -> the most urgent status of the docs (Overdue, Draft, ...)
 const STATUS_PRIORITY = [
   "overdue",
   "partially_paid",
@@ -267,8 +264,6 @@ const groupStatus = (liveDocs) => {
   return { label: fmtStatus(top.status), color: docStatusColor(top.status) };
 };
 
-// Bills fetched by consignment whose Zoho order number is not the system form
-// number: show the consignment number instead of the form number.
 const consOf = (d) => d.consignmentNumber || d.consignment_number || null;
 const groupLabel = (g, fallback) => {
   const cons = [
@@ -323,6 +318,10 @@ const OrderModalView = ({
   const [previewFile, setPreviewFile] = useState(null);
 
   const [previewDoc, setPreviewDoc] = useState(null);
+  const [sentDocs, setSentDocs] = useState([]);
+  const [sentDocsLoading, setSentDocsLoading] = useState(false);
+  const [formView, setFormView] = useState(null);
+  const [formViewLoadingKey, setFormViewLoadingKey] = useState(null);
   const [pdfLoadingId, setPdfLoadingId] = useState(null);
 
   const { companies } = useContext(AppContext);
@@ -573,6 +572,243 @@ const OrderModalView = ({
       active = false;
     };
   }, [openModal, selectedOrder?.id, canViewJobDetails]);
+
+  useEffect(() => {
+    setSentDocs([]);
+    if (!openModal || !selectedOrder?.id || isReadOnlyRole) return;
+    let active = true;
+    setSentDocsLoading(true);
+    api
+      .get(`/api/signing/orders/${selectedOrder.id}/documents`)
+      .then(({ data }) => {
+        if (active) setSentDocs(data.documents || []);
+      })
+      .catch(() => {
+        if (active) toast.error("Failed to load sent documents.");
+      })
+      .finally(() => active && setSentDocsLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [openModal, selectedOrder?.id, isReadOnlyRole]);
+
+  const sentDocKey = (d) =>
+    d.source === "signing" ? `s-${d.documentId}` : `l-${d.submissionId}`;
+
+  const openSentDoc = async (d) => {
+    if (d.source === "legacy") {
+      if (d.finalUrl) setFormView({ title: d.title, src: d.finalUrl });
+      return;
+    }
+    const key = sentDocKey(d);
+    setFormViewLoadingKey(key);
+    try {
+      const { data } = await api.get(
+        `/api/signing/requests/${d.requestId}/documents/${d.documentId}`,
+      );
+      setFormView({ title: d.title, html: data.document?.html || "" });
+    } catch {
+      toast.error("Could not open the document.");
+    } finally {
+      setFormViewLoadingKey(null);
+    }
+  };
+
+  const fmtDateTime = (v) => {
+    const d = v ? dayjs(v) : null;
+    return d?.isValid() ? d.format("DD MMM YYYY, hh:mm A") : "-";
+  };
+
+  const renderSentDocs = () => {
+    if (sentDocsLoading)
+      return (
+        <Box sx={{ py: 4, display: "flex", justifyContent: "center" }}>
+          <CircularProgress size={24} />
+        </Box>
+      );
+    if (!sentDocs.length)
+      return (
+        <Box
+          sx={{
+            py: 5,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 1,
+          }}
+        >
+          <DescriptionOutlinedIcon sx={{ fontSize: 36, color: T.grey200 }} />
+          <Typography variant="body2" color="text.secondary">
+            No documents sent for this order
+          </Typography>
+        </Box>
+      );
+    const groups = ["sender", "receiver"]
+      .map((role) => {
+        const docs = sentDocs.filter((d) => d.role === role);
+        const names = [
+          ...new Set(docs.map((d) => d.partyName).filter(Boolean)),
+        ];
+        return { role, docs, names };
+      })
+      .filter((g) => g.docs.length);
+
+    const renderRow = (d, last) => {
+      const key = sentDocKey(d);
+      const filled = !!d.signedAt;
+      const status = d.cancelled
+        ? { label: "Cancelled", bg: T.grey100, fg: T.textSoft }
+        : d.decision === "approved"
+          ? { label: "Approved", bg: "#e8f5e9", fg: "#2e7d32" }
+          : d.decision === "rejected"
+            ? { label: "Rejected", bg: "#fee2e2", fg: "#991b1b" }
+            : filled
+              ? { label: "Filled", bg: T.orangeLight, fg: T.orangeDark }
+              : { label: "Waiting", bg: T.grey100, fg: T.textSoft };
+      const canView = d.source === "signing" || !!d.finalUrl;
+      return (
+        <Box
+          key={key}
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 1,
+            py: 1,
+            px: 1.5,
+            borderBottom: last ? "none" : `1px solid ${T.grey200}`,
+          }}
+        >
+          <DescriptionOutlinedIcon
+            sx={{ color: T.orange, fontSize: 20, flexShrink: 0 }}
+          />
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography variant="body2" fontWeight={600} noWrap title={d.title}>
+              {d.title}
+            </Typography>
+            <Typography
+              variant="caption"
+              sx={{ color: T.grey600, display: "block" }}
+              noWrap
+            >
+              Sent {fmtDateTime(d.sentAt)}
+              {filled ? ` · Filled ${fmtDateTime(d.signedAt)}` : ""}
+            </Typography>
+          </Box>
+          <Chip
+            size="small"
+            label={status.label}
+            sx={{
+              bgcolor: status.bg,
+              color: status.fg,
+              fontWeight: 700,
+              fontSize: 11,
+              flexShrink: 0,
+            }}
+          />
+          <Tooltip title={canView ? "View form" : "Not available"}>
+            <span>
+              <IconButton
+                size="small"
+                disabled={!canView || formViewLoadingKey === key}
+                onClick={() => openSentDoc(d)}
+                sx={{
+                  color: (t) =>
+                    t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                }}
+              >
+                {formViewLoadingKey === key ? (
+                  <CircularProgress size={18} />
+                ) : (
+                  <VisibilityIcon fontSize="small" />
+                )}
+              </IconButton>
+            </span>
+          </Tooltip>
+          <Tooltip title={d.finalUrl ? "Download signed PDF" : "No signed PDF"}>
+            <span>
+              <IconButton
+                size="small"
+                disabled={!d.finalUrl}
+                onClick={() =>
+                  handleDownloadFile({
+                    url: d.finalUrl,
+                    originalname: `${d.title} ${d.partyName || d.role}.pdf`,
+                  })
+                }
+                sx={{ color: T.orange }}
+              >
+                <DownloadIcon fontSize="small" />
+              </IconButton>
+            </span>
+          </Tooltip>
+        </Box>
+      );
+    };
+
+    return (
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: {
+            xs: "minmax(0, 1fr)",
+            md:
+              groups.length > 1
+                ? "repeat(2, minmax(0, 1fr))"
+                : "minmax(0, 1fr)",
+          },
+          gap: 2,
+          p: 2,
+        }}
+      >
+        {groups.map((g) => (
+          <Box
+            key={g.role}
+            sx={{
+              border: `1px solid ${T.grey200}`,
+              borderRadius: 2,
+              overflow: "hidden",
+              minWidth: 0,
+            }}
+          >
+            <Box
+              sx={{
+                px: 1.5,
+                py: 1,
+                bgcolor: T.grey50,
+                borderBottom: `1px solid ${T.grey200}`,
+                display: "flex",
+                alignItems: "center",
+                gap: 1,
+                minWidth: 0,
+              }}
+            >
+              <Typography
+                variant="caption"
+                fontWeight={800}
+                sx={{
+                  textTransform: "uppercase",
+                  letterSpacing: 0.5,
+                  color: "var(--rg-tealText)",
+                }}
+              >
+                {g.role}
+              </Typography>
+              <Typography variant="body2" fontWeight={600} noWrap>
+                {g.names.join(", ")}
+              </Typography>
+              <Box sx={{ flex: 1 }} />
+              <Typography variant="caption" color={T.grey600}>
+                {g.docs.filter((d) => d.signedAt).length}/{g.docs.length} filled
+              </Typography>
+            </Box>
+            <Box sx={{ maxHeight: 360, overflowY: "auto" }}>
+              {g.docs.map((d, i) => renderRow(d, i === g.docs.length - 1))}
+            </Box>
+          </Box>
+        ))}
+      </Box>
+    );
+  };
 
   const handleSyncZoho = async () => {
     if (!selectedOrder?.id) return;
@@ -874,7 +1110,6 @@ const OrderModalView = ({
     });
     y += Math.ceil(cards.length / 2) * (ch + 6) + 5;
 
-    // ── Order info ──────────────────────────────────────────
     kv("ORDER INFORMATION", [
       ["Booking Ref", order.booking_ref],
       ["RGL Booking #", order.rgl_booking_number],
@@ -886,7 +1121,6 @@ const OrderModalView = ({
       ["Collection Scope", order.collection_scope],
     ]);
 
-    // ── Sender ──────────────────────────────────────────────
     kv("SENDER INFORMATION", [
       ["Sender Name", order.sender_name],
       ["Contact Number", order.sender_contact],
@@ -1590,7 +1824,6 @@ const OrderModalView = ({
         ? "RFD"
         : "ETA";
 
-  // "ETA 12 Dec 2026" / "RFD ..." / "Delivered ..." for a status event
   const etaText = (status, eta) =>
     eta && dayjs(eta).isValid()
       ? `${etaLabel(status)} ${formatDate(eta)}`
@@ -2696,9 +2929,6 @@ const OrderModalView = ({
     }
   };
 
-  // Status history is built per receiver -> per item. Container / consignment
-  // are optional details on an event (early statuses have neither), never the
-  // grouping key.
   const buildHistoryGroups = () => {
     const { items } = buildShipmentData();
     const rows = [...(selectedOrder?.tracking || [])].sort(
@@ -2744,7 +2974,6 @@ const OrderModalView = ({
       else orderLevel.rows.push(r);
     });
 
-    // Collapse the per-container duplicates of the same status into one event
     const mergeEvents = (list) => {
       const out = [];
       list.forEach((r) => {
@@ -2780,11 +3009,9 @@ const OrderModalView = ({
             id: r.consignment_id,
           });
       });
-      return out; // newest first
+      return out;
     };
 
-    // A partial shipment gets one timeline per container. Events with no
-    // container (e.g. "Created") are shared by every shipment of the item.
     const buildShipments = (i) => {
       const cids = [];
       i.containerDetails.forEach((cd) => {
@@ -2874,7 +3101,7 @@ const OrderModalView = ({
       }}
     >
       {events.map((e, i) => {
-        const prev = events[i + 1]; // older event
+        const prev = events[i + 1];
         const took = prev
           ? elapsedText(prev.created_time, e.created_time)
           : null;
@@ -4192,8 +4419,57 @@ const OrderModalView = ({
 
               {!isReadOnlyRole && (
                 <TabPanel value={tabValue} index={5}>
-                  <Grid container spacing={2.5}>
-                    <Grid item xs={12} md={6}>
+                  <Box
+                    sx={{
+                      display: "grid",
+                      gridTemplateColumns: {
+                        xs: "minmax(0, 1fr)",
+                        lg: "repeat(2, minmax(0, 1fr))",
+                      },
+                      gap: 2.5,
+                      alignItems: "start",
+                    }}
+                  >
+                    <Box sx={{ gridColumn: "1 / -1" }}>
+                      <Paper
+                        variant="outlined"
+                        sx={{ borderRadius: 2.5, overflow: "hidden" }}
+                      >
+                        <Box
+                          sx={{
+                            px: 2.5,
+                            py: 1.5,
+                            bgcolor: T.tealLight,
+                            borderBottom: `1px solid ${T.tealMid}`,
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 1,
+                          }}
+                        >
+                          <DescriptionOutlinedIcon
+                            sx={{
+                              color: (t) =>
+                                t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                              fontSize: 18,
+                            }}
+                          />
+                          <Typography fontWeight={700} color={T.tealDark}>
+                            Documents Sent
+                          </Typography>
+                          <Chip
+                            size="small"
+                            label={sentDocs.length}
+                            sx={{
+                              bgcolor: T.tealMid,
+                              color: T.tealDark,
+                              fontWeight: 700,
+                            }}
+                          />
+                        </Box>
+                        {renderSentDocs()}
+                      </Paper>
+                    </Box>
+                    <Box>
                       <Paper
                         variant="outlined"
                         sx={{ borderRadius: 2.5, overflow: "hidden" }}
@@ -4231,8 +4507,8 @@ const OrderModalView = ({
                         </Box>
                         {renderFiles(selectedOrder?.attachments)}
                       </Paper>
-                    </Grid>
-                    <Grid item xs={12} md={6}>
+                    </Box>
+                    <Box>
                       <Paper
                         variant="outlined"
                         sx={{ borderRadius: 2.5, overflow: "hidden" }}
@@ -4270,9 +4546,9 @@ const OrderModalView = ({
                         </Box>
                         {renderFiles(allGatepasses)}
                       </Paper>
-                    </Grid>
+                    </Box>
                     {!isReadOnlyRole && (
-                      <Grid item xs={12}>
+                      <Box sx={{ gridColumn: "1 / -1" }}>
                         <Paper
                           variant="outlined"
                           sx={{ borderRadius: 2.5, overflow: "hidden" }}
@@ -4355,9 +4631,9 @@ const OrderModalView = ({
                             />
                           </Box>
                         </Paper>
-                      </Grid>
+                      </Box>
                     )}
-                  </Grid>
+                  </Box>
                 </TabPanel>
               )}
 
@@ -4608,6 +4884,41 @@ const OrderModalView = ({
             srcDoc={hblHtml}
             style={{ width: "100%", height: "75vh", border: 0 }}
           />
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={!!formView}
+        onClose={() => setFormView(null)}
+        maxWidth="lg"
+        fullWidth
+      >
+        <DialogTitle
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <Typography fontWeight={700}>{formView?.title}</Typography>
+          <IconButton onClick={() => setFormView(null)}>
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers sx={{ p: 0, bgcolor: "var(--rg-pageBg)" }}>
+          {formView?.html !== undefined && (
+            <iframe
+              title="sent-form"
+              srcDoc={formView.html}
+              style={{ width: "100%", height: "78vh", border: 0 }}
+            />
+          )}
+          {formView?.src && (
+            <iframe
+              title="sent-form"
+              src={formView.src}
+              style={{ width: "100%", height: "78vh", border: 0 }}
+            />
+          )}
         </DialogContent>
       </Dialog>
       <Dialog

@@ -372,16 +372,16 @@ const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
-      {
-        path: "admin-notification",
-        element: (
-          <ProtectedRoute
-            permission={{ module: "admin-notification", action: "view" }}
-          >
-            <AdminNotificationsPage />
-          </ProtectedRoute>
-        ),
-      },
+      // {
+      //   path: "admin-notification",
+      //   element: (
+      //     <ProtectedRoute
+      //       permission={{ module: "admin-notification", action: "view" }}
+      //     >
+      //       <AdminNotificationsPage />
+      //     </ProtectedRoute>
+      //   ),
+      // },
       {
         path: "order-report",
         element: (
