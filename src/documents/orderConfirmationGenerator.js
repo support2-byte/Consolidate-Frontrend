@@ -5,8 +5,59 @@ export const OrderConfirmation = (
   role = "receiver",
 ) => {
   const isSender = role === "sender";
-  const primary = company?.primary_color || "#e67e22";
-  const secondary = company?.secondary_color || "#b8860b";
+  const hex = (v, fallback) =>
+    /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(v || "").trim())
+      ? String(v).trim()
+      : fallback;
+  const primary = hex(company?.primary_color, "#e67e22");
+  const secondary = hex(company?.secondary_color, "#b8860b");
+  const tint = (color, alpha) => {
+    let h = color.replace("#", "");
+    if (h.length === 3)
+      h = h
+        .split("")
+        .map((c) => c + c)
+        .join("");
+    const n = parseInt(h, 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+  };
+  const lum = (color) => {
+    let h = color.replace("#", "");
+    if (h.length === 3)
+      h = h
+        .split("")
+        .map((c) => c + c)
+        .join("");
+    const n = parseInt(h, 16);
+    const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+      const x = v / 255;
+      return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  };
+  const darken = (color, amount) => {
+    let h = color.replace("#", "");
+    if (h.length === 3)
+      h = h
+        .split("")
+        .map((c) => c + c)
+        .join("");
+    const n = parseInt(h, 16);
+    const f = (v) => Math.round(v * (1 - amount));
+    return `rgb(${f((n >> 16) & 255)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
+  };
+  const primaryLight = lum(primary) > 0.35;
+  const secondaryLight = lum(secondary) > 0.35;
+  const primaryText = primaryLight ? "#1a1a1a" : primary;
+  const secondaryText = secondaryLight ? darken(secondary, 0.5) : secondary;
+  const headFill = primaryLight ? primary : tint(primary, 0.12);
+  const headInk = primaryLight ? "#111111" : primary;
+  const esc = (v) =>
+    String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
 
   const currentDate = new Date().toLocaleDateString("en-GB", {
     day: "2-digit",
@@ -80,6 +131,8 @@ export const OrderConfirmation = (
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Order Confirmation</title>
         <style>
+            html { overflow-x: hidden; }
+            * { box-sizing: border-box; }
             body { 
                 font-family: Arial, sans-serif; 
                 font-size: 12px; 
@@ -90,6 +143,8 @@ export const OrderConfirmation = (
             }
             .container { 
                 width: 800px; 
+                max-width: 100%;
+                box-sizing: border-box;
                 margin: 0 auto; 
                 border: 1px solid #ccc; 
                 padding: 10px; 
@@ -102,13 +157,32 @@ export const OrderConfirmation = (
                 margin-bottom: 10px;
             }
             .logo-text { 
-                color: ${primary}; 
+                color: ${primaryText}; 
                 font-weight: bold; 
                 font-size: 18px; 
             }
             .main-title { 
                 font-size: 20px; 
                 font-weight: bold; 
+                color: ${primaryText};
+            }
+            .brand-bar {
+                height: 4px;
+                background: linear-gradient(90deg, ${primary} 0%, ${primary} 70%, ${secondary} 70%, ${secondary} 100%);
+                margin-bottom: 10px;
+            }
+            .head-row {
+                font-weight: bold;
+                border: 1px solid #aaa;
+                background: ${headFill};
+                color: ${headInk};
+            }
+            .items-head {
+                text-align: center;
+                font-weight: bold;
+                border: 1px solid #aaa;
+                background: ${headFill};
+                color: ${headInk};
             }
             table { 
                 width: 100%; 
@@ -124,7 +198,7 @@ export const OrderConfirmation = (
                 font-weight: 500;
             }
             .golden-text {
-                color: ${secondary};
+                color: ${secondaryText};
                 font-weight: 500;
             }
             .label-cell { 
@@ -133,6 +207,8 @@ export const OrderConfirmation = (
                 width: 15%; 
             }
             .section-header { 
+                color: ${primaryText};
+                border-bottom: 2px solid ${secondary};
                 font-weight: bold; 
                 text-align: center; 
                 background-color: white; 
@@ -142,7 +218,6 @@ export const OrderConfirmation = (
             }
             .disclaimer { 
                 font-size: 11px; 
-                color: #b8860b; 
                 padding: 5px; 
                 margin: 10px 0;
             }
@@ -159,27 +234,29 @@ export const OrderConfirmation = (
     <body>
 
     <div class="container">
+        <div class="brand-bar"></div>
         <table class="header-table" style="border:none;">
-            <tr style="border:none;display: flex;align-items: center;gap: 125px;">
-                <td style="border:none;">
+            <tr style="border:none;">
+                <td style="border:none; width: 25%; vertical-align: middle;">
                     ${
                       company?.logo_url
-                        ? `<img src="${company.logo_url}" alt="${company?.company || ""} Logo" class="logo-img"><br>`
-                        : `<span class="logo-text">${company?.company || ""}</span><br>`
+                        ? `<img src="${esc(company.logo_url)}" alt="${esc(company?.company)} Logo" class="logo-img"><br>`
+                        : `<span class="logo-text">${esc(company?.company)}</span><br>`
                     }
                 </td>
-                <td style="border:none; ">
+                <td style="border:none; width: 50%; text-align: center; vertical-align: middle;">
                     <div class="main-title">ORDER CONFIRMATION</div>
                 </td>
+                <td style="border:none; width: 25%;"></td>
             </tr>
         </table>
 
         <table>
             <tr>
-                <td class="label-cell">Dated</td>
+                <td class="label-cell" style="background-color: ${primaryLight ? tint(primary, 0.25) : tint(primary, 0.08)};">Dated</td>
                 <td class="red-text" colspan="2">${currentDate}</td>
             </tr>
-            <tr style="background: #eee; font-weight: bold; border: 1px solid #aaa;">
+            <tr class="head-row">
                 <td style="width: 50%;">FROM</td>
                 <td colspan="2">TO</td>
             </tr>
@@ -197,7 +274,7 @@ export const OrderConfirmation = (
                     Contact Person: ${toName}<br>
                     Passport No: _________<br>
                     Emirates ID #: _________<br>
-                    Trace License: _________<br>
+                    Trade License: _________<br>
                     Tel: ${toContact || "_________"}<br>
                     E-Mail: ${toEmail}
                 </td>
@@ -211,7 +288,7 @@ export const OrderConfirmation = (
         <div class="section-header">ACKNOWLEDGMENT AND ACCEPTANCE OF ORDER</div>
 
         <table>
-            <tr style="text-align: center; font-weight: bold; background: #eee; border: 1px solid #aaa;">
+            <tr class="items-head">
                 <td style="width: 8%;">QTY</td>
                 <td style="width: 20%;">CATEGORY / SUBCATEGORY</td>
                 <td style="width: 10%;">TYPE</td>

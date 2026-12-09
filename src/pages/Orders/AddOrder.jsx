@@ -73,7 +73,11 @@ const CustomTextField = ({ disabled, ...props }) => (
           boxShadow: "0 0 8px rgba(245, 130, 32, 0.3)",
         },
         ...(props.error && { "& fieldset": { borderColor: "#d32f2f" } }),
-        ...(disabled && { backgroundColor: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5", color: "text.disabled" }),
+        ...(disabled && {
+          backgroundColor: (t) =>
+            t.palette.mode === "dark" ? "#243044" : "#f5f5f5",
+          color: "text.disabled",
+        }),
       },
       "& .MuiInputLabel-root": {
         letterSpacing: 0.5,
@@ -141,7 +145,11 @@ const CustomSelect = ({
             boxShadow: "0 0 8px rgba(245, 130, 32, 0.3)",
           },
           ...(error && { "& fieldset": { borderColor: "#d32f2f" } }),
-          ...(disabled && { backgroundColor: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5", color: "text.disabled" }),
+          ...(disabled && {
+            backgroundColor: (t) =>
+              t.palette.mode === "dark" ? "#243044" : "#f5f5f5",
+            color: "text.disabled",
+          }),
         },
         "& .MuiInputLabel-root": {
           letterSpacing: 0.5,
@@ -2569,6 +2577,26 @@ const OrderForm = () => {
     return match ? match.value : "";
   };
 
+  const findPlaceForItem = (placeId, label) => {
+    if (placeId) {
+      const byId = filterPlaces.find((p) => p.value === String(placeId));
+      if (byId) return byId.value;
+    }
+    const byName = findPlaceIdByName(label);
+    if (byName) return byName;
+    const key = String(label || "")
+      .trim()
+      .toLowerCase();
+    if (!key) return "";
+    const byPort = (places || []).filter(
+      (p) =>
+        String(p.port || "")
+          .trim()
+          .toLowerCase() === key,
+    );
+    return byPort.length === 1 ? String(byPort[0].id) : "";
+  };
+
   const handleImportDetails = async () => {
     if (!selectedImportId) return;
     const form = importForms.find((f) => f.id.toString() === selectedImportId);
@@ -2577,16 +2605,12 @@ const OrderForm = () => {
       return;
     }
     const senders = form?.senders || [];
-    const receivers = form?.receivers || [];
     const senderOk =
       senders.some((s) => s.booking_submitted_at) &&
       senders.some((s) => !!s.signature_url);
-    const receiverOk =
-      receivers.some((r) => r.booking_submitted_at) &&
-      receivers.some((r) => !!r.signature_url);
-    if (!senderOk || !receiverOk) {
+    if (!senderOk) {
       toast.error(
-        "This form cannot be imported (missing submission or signature)",
+        "This form cannot be imported (the sender has not been approved yet)",
       );
       return;
     }
@@ -2612,8 +2636,12 @@ const OrderForm = () => {
         : [{ ...initialShippingDetail }];
 
       const firstItem = formItems[0] || {};
-      const placeOfLoadingId = findPlaceIdByName(firstItem.place_of_loading);
-      const finalDestinationId = findPlaceIdByName(
+      const placeOfLoadingId = findPlaceForItem(
+        firstItem.place_of_loading_id,
+        firstItem.place_of_loading,
+      );
+      const finalDestinationId = findPlaceForItem(
+        firstItem.place_of_destination_id,
         firstItem.place_of_destination,
       );
 
@@ -2683,7 +2711,14 @@ const OrderForm = () => {
 
   if (isLoading) {
     return (
-      <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa" }}>
+      <Paper
+        sx={{
+          p: 3,
+          borderRadius: 3,
+          boxShadow: 3,
+          bgcolor: (t) => (t.palette.mode === "dark" ? "#243044" : "#fafafa"),
+        }}
+      >
         <Stack
           direction="row"
           alignItems="center"
@@ -2709,7 +2744,14 @@ const OrderForm = () => {
       : formData.receiverName;
   return (
     <>
-      <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa" }}>
+      <Paper
+        sx={{
+          p: 3,
+          borderRadius: 3,
+          boxShadow: 3,
+          bgcolor: (t) => (t.palette.mode === "dark" ? "#243044" : "#fafafa"),
+        }}
+      >
         <Box sx={{ p: 3 }}>
           <Stack
             direction="row"
@@ -2736,7 +2778,8 @@ const OrderForm = () => {
                 sx={{
                   borderRadius: 2,
                   borderColor: "#0d6c6a",
-                  color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
+                  color: (t) =>
+                    t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
                   px: 3,
                 }}
                 disabled={isLoading}
@@ -2930,7 +2973,8 @@ const OrderForm = () => {
                   sx={{
                     bgcolor: expanded.has("emailConfig")
                       ? "#0d6c6a"
-                      : (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
+                      : (t) =>
+                          t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
                     borderRadius: 2,
                     "& .MuiAccordionSummary-content": {
                       fontWeight: "bold",
@@ -3050,7 +3094,12 @@ const OrderForm = () => {
                               borderRadius: 2,
                               border: "1px solid",
                               borderColor: on ? "#0d6c6a" : "divider",
-                              bgcolor: on ? (t) => t.palette.mode === "dark" ? "#1a3b47" : "#f0f9f8" : "background.paper",
+                              bgcolor: on
+                                ? (t) =>
+                                    t.palette.mode === "dark"
+                                      ? "#1a3b47"
+                                      : "#f0f9f8"
+                                : "background.paper",
                               transition: "all 0.15s",
                               "&::before": {
                                 content: '""',
@@ -3059,7 +3108,12 @@ const OrderForm = () => {
                                 top: 0,
                                 bottom: 0,
                                 width: 4,
-                                bgcolor: on ? "#0d6c6a" : (t) => t.palette.mode === "dark" ? "#2f3b52" : "#e0e0e0",
+                                bgcolor: on
+                                  ? "#0d6c6a"
+                                  : (t) =>
+                                      t.palette.mode === "dark"
+                                        ? "#2f3b52"
+                                        : "#e0e0e0",
                               },
                               "&:hover": {
                                 boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
@@ -3077,7 +3131,12 @@ const OrderForm = () => {
                                 justifyContent: "center",
                                 fontSize: 12,
                                 fontWeight: 700,
-                                bgcolor: on ? "#0d6c6a" : (t) => t.palette.mode === "dark" ? "#2f3b52" : "#f1f1f1",
+                                bgcolor: on
+                                  ? "#0d6c6a"
+                                  : (t) =>
+                                      t.palette.mode === "dark"
+                                        ? "#2f3b52"
+                                        : "#f1f1f1",
                                 color: on ? "#fff" : "text.secondary",
                               }}
                             >
@@ -3100,7 +3159,12 @@ const OrderForm = () => {
                                 <Typography
                                   variant="caption"
                                   sx={{
-                                    color: on ? (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" : "text.secondary",
+                                    color: on
+                                      ? (t) =>
+                                          t.palette.mode === "dark"
+                                            ? "#8eebe9"
+                                            : "#0d6c6a"
+                                      : "text.secondary",
                                   }}
                                 >
                                   {on ? "Email will be sent" : "No email"}
@@ -3113,7 +3177,10 @@ const OrderForm = () => {
                                       height: 16,
                                       fontSize: 10,
                                       fontWeight: 700,
-                                      bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
+                                      bgcolor: (t) =>
+                                        t.palette.mode === "dark"
+                                          ? "#523e35"
+                                          : "#fff3e0",
                                       color: "#f58220",
                                     }}
                                   />
@@ -3148,7 +3215,10 @@ const OrderForm = () => {
               <AccordionSummary
                 expandIcon={<ExpandMoreIcon />}
                 sx={{
-                  bgcolor: expanded.has("panel1") ? "#0d6c6a" : (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
+                  bgcolor: expanded.has("panel1")
+                    ? "#0d6c6a"
+                    : (t) =>
+                        t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
                   borderRadius: 2,
                   "& .MuiAccordionSummary-content": {
                     fontWeight: "bold",
@@ -3503,7 +3573,10 @@ const OrderForm = () => {
               <AccordionSummary
                 expandIcon={<ExpandMoreIcon />}
                 sx={{
-                  bgcolor: expanded.has("panel2") ? "#0d6c6a" : (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
+                  bgcolor: expanded.has("panel2")
+                    ? "#0d6c6a"
+                    : (t) =>
+                        t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
                   borderRadius: 2,
                   "& .MuiAccordionSummary-content": {
                     fontWeight: "bold",
@@ -5397,7 +5470,10 @@ const OrderForm = () => {
                                               border: 1,
                                               borderColor: "divider",
                                               borderRadius: 1,
-                                              bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : t.palette.grey[50],
+                                              bgcolor: (t) =>
+                                                t.palette.mode === "dark"
+                                                  ? "#243044"
+                                                  : t.palette.grey[50],
                                             }}
                                           >
                                             <Typography
@@ -5826,7 +5902,10 @@ const OrderForm = () => {
               <AccordionSummary
                 expandIcon={<ExpandMoreIcon />}
                 sx={{
-                  bgcolor: expanded.has("panel3") ? "#0d6c6a" : (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
+                  bgcolor: expanded.has("panel3")
+                    ? "#0d6c6a"
+                    : (t) =>
+                        t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
                   borderRadius: 2,
                   "& .MuiAccordionSummary-content": {
                     fontWeight: "bold",
@@ -6123,7 +6202,10 @@ const OrderForm = () => {
               <AccordionSummary
                 expandIcon={<ExpandMoreIcon />}
                 sx={{
-                  bgcolor: expanded.has("panel4") ? "#0d6c6a" : (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
+                  bgcolor: expanded.has("panel4")
+                    ? "#0d6c6a"
+                    : (t) =>
+                        t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
                   borderRadius: 2,
                   "& .MuiAccordionSummary-content": {
                     fontWeight: "bold",
@@ -6345,7 +6427,10 @@ const OrderForm = () => {
               <AccordionSummary
                 expandIcon={<ExpandMoreIcon />}
                 sx={{
-                  bgcolor: expanded.has("panel5") ? "#0d6c6a" : (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
+                  bgcolor: expanded.has("panel5")
+                    ? "#0d6c6a"
+                    : (t) =>
+                        t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
                   borderRadius: 2,
                   "& .MuiAccordionSummary-content": {
                     fontWeight: "bold",
@@ -6520,7 +6605,8 @@ const OrderForm = () => {
                       objectFit: "contain",
                       borderRadius: 8,
                       boxShadow: "0 8px 32px rgba(0,0,0,0.15)",
-                      background: (t) => t.palette.mode === "dark" ? "#243044" : "#f8f9fa",
+                      background: (t) =>
+                        t.palette.mode === "dark" ? "#243044" : "#f8f9fa",
                     }}
                     onError={(e) => {
                       e.target.onerror = null; // prevents the infinite error loop
@@ -6559,7 +6645,10 @@ const OrderForm = () => {
                     textAlign: "center",
                     py: 8,
                     px: 4,
-                    bgcolor: (t) => t.palette.mode === "dark" ? "#2a374c" : t.palette.grey[100],
+                    bgcolor: (t) =>
+                      t.palette.mode === "dark"
+                        ? "#2a374c"
+                        : t.palette.grey[100],
                     borderRadius: 2,
                     width: "100%",
                     maxWidth: 500,
@@ -6678,10 +6767,8 @@ const OrderForm = () => {
                 if (!senderSubmitted) missingParts.push("Sender submission");
                 else if (!senderHasSignature)
                   missingParts.push("Sender signature");
-                if (!receiverSubmitted)
-                  missingParts.push("Receiver submission");
-                else if (!receiverHasSignature)
-                  missingParts.push("Receiver signature");
+                const receiverPending =
+                  !receiverSubmitted || !receiverHasSignature;
 
                 const alreadyImported = Boolean(form.imported_order_id);
                 const canImport = missingParts.length === 0 && !alreadyImported;
@@ -6702,7 +6789,12 @@ const OrderForm = () => {
                       py: 1.5,
                       borderBottom: "1px solid",
                       borderColor: "divider",
-                      "&:hover": { bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : t.palette.grey[50] },
+                      "&:hover": {
+                        bgcolor: (t) =>
+                          t.palette.mode === "dark"
+                            ? "#243044"
+                            : t.palette.grey[50],
+                      },
                     }}
                   >
                     <FormControlLabel
@@ -6729,6 +6821,17 @@ const OrderForm = () => {
                               Missing: {missingParts.join(", ")}
                             </Typography>
                           )}
+                          {!alreadyImported &&
+                            missingParts.length === 0 &&
+                            receiverPending && (
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                display="block"
+                              >
+                                Receiver not approved yet. You can still import.
+                              </Typography>
+                            )}
                         </Box>
                       }
                     />

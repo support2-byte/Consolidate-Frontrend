@@ -60,7 +60,6 @@ const TABS = [
     index: 1,
     key: "subscriptions",
     label: "Subscriptions",
-
     endpoint: "api/notifications/subscriptions",
   },
   {
@@ -74,12 +73,12 @@ const TABS = [
   },
   {
     index: 3,
-    key: "confirmation",
-    label: "Confirmation Emails",
-    batchKey: "confirmation",
-    endpoint: "api/notifications/confirmation-emails",
-    resendEndpoint: "api/notifications/confirmation-emails",
-    deleteEndpoint: "api/notifications/confirmation-emails",
+    key: "signing",
+    label: "Signing Emails",
+    batchKey: "signing",
+    endpoint: "api/notifications/signing-emails",
+    resendEndpoint: "api/notifications/signing-emails",
+    deleteEndpoint: "api/notifications/signing-emails",
   },
   {
     index: 4,
@@ -121,37 +120,92 @@ const DATE_COLUMNS = new Set([
   "updated_at",
   "sent_at",
   "booking_submitted_at",
+  "submitted_at",
   "report_day",
 ]);
 
 const EMAIL_STATUS_COLORS = {
-  sent: { bg: (t) => t.palette.mode === "dark" ? "#223d39" : "#e8f5e9", text: (t) => t.palette.mode === "dark" ? "#9edba1" : "#2e7d32" },
-  pending: { bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0", text: (t) => t.palette.mode === "dark" ? "#ebb88e" : "#ef6c00" },
-  failed: { bg: (t) => t.palette.mode === "dark" ? "#492a38" : "#ffebee", text: (t) => t.palette.mode === "dark" ? "#e99191" : "#c62828" },
-  processing: { bg: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e3f2fd", text: (t) => t.palette.mode === "dark" ? "#8ebaeb" : "#1565c0" },
-  skipped: { bg: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5", text: "text.secondary" },
-  default: { bg: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5", text: "text.secondary" },
+  sent: {
+    bg: (t) => (t.palette.mode === "dark" ? "#223d39" : "#e8f5e9"),
+    text: (t) => (t.palette.mode === "dark" ? "#9edba1" : "#2e7d32"),
+  },
+  pending: {
+    bg: (t) => (t.palette.mode === "dark" ? "#523e35" : "#fff3e0"),
+    text: (t) => (t.palette.mode === "dark" ? "#ebb88e" : "#ef6c00"),
+  },
+  failed: {
+    bg: (t) => (t.palette.mode === "dark" ? "#492a38" : "#ffebee"),
+    text: (t) => (t.palette.mode === "dark" ? "#e99191" : "#c62828"),
+  },
+  processing: {
+    bg: (t) => (t.palette.mode === "dark" ? "#1d3b5f" : "#e3f2fd"),
+    text: (t) => (t.palette.mode === "dark" ? "#8ebaeb" : "#1565c0"),
+  },
+  skipped: {
+    bg: (t) => (t.palette.mode === "dark" ? "#243044" : "#f5f5f5"),
+    text: "text.secondary",
+  },
+  default: {
+    bg: (t) => (t.palette.mode === "dark" ? "#243044" : "#f5f5f5"),
+    text: "text.secondary",
+  },
 };
 
 const COMPANY_COLORS = {
-  RGSL: { bg: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e6f3f1", text: (t) => t.palette.mode === "dark" ? "#90eadf" : "#0f4f47" },
-  MF: { bg: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#eef0fb", text: (t) => t.palette.mode === "dark" ? "#979de3" : "#1a2060" },
-  CAS: { bg: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e8eef5", text: (t) => t.palette.mode === "dark" ? "#8ebdeb" : "#03182d" },
-  default: { bg: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5", text: "text.secondary" },
+  RGSL: {
+    bg: (t) => (t.palette.mode === "dark" ? "#1a3b47" : "#e6f3f1"),
+    text: (t) => (t.palette.mode === "dark" ? "#90eadf" : "#0f4f47"),
+  },
+  MF: {
+    bg: (t) => (t.palette.mode === "dark" ? "#1d3b5f" : "#eef0fb"),
+    text: (t) => (t.palette.mode === "dark" ? "#979de3" : "#1a2060"),
+  },
+  CAS: {
+    bg: (t) => (t.palette.mode === "dark" ? "#1d3b5f" : "#e8eef5"),
+    text: (t) => (t.palette.mode === "dark" ? "#8ebdeb" : "#03182d"),
+  },
+  default: {
+    bg: (t) => (t.palette.mode === "dark" ? "#243044" : "#f5f5f5"),
+    text: "text.secondary",
+  },
 };
 
 const EMAIL_TYPE_COLORS = {
-  order_created: { bg: (t) => t.palette.mode === "dark" ? "#3c2957" : "#ede7f6", text: (t) => t.palette.mode === "dark" ? "#ad96e3" : "#512da8" },
-  order_update: { bg: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e1f5fe", text: (t) => t.palette.mode === "dark" ? "#8ec8eb" : "#0277bd" },
-  order_status_update: { bg: (t) => t.palette.mode === "dark" ? "#1d3b5f" : "#e1f5fe", text: (t) => t.palette.mode === "dark" ? "#8ec8eb" : "#0277bd" },
-  container_assigned: { bg: (t) => t.palette.mode === "dark" ? "#3c2957" : "#f3e5f5", text: (t) => t.palette.mode === "dark" ? "#cf90ea" : "#7b1fa2" },
-  default: { bg: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5", text: "text.secondary" },
+  order_created: {
+    bg: (t) => (t.palette.mode === "dark" ? "#3c2957" : "#ede7f6"),
+    text: (t) => (t.palette.mode === "dark" ? "#ad96e3" : "#512da8"),
+  },
+  order_update: {
+    bg: (t) => (t.palette.mode === "dark" ? "#1d3b5f" : "#e1f5fe"),
+    text: (t) => (t.palette.mode === "dark" ? "#8ec8eb" : "#0277bd"),
+  },
+  order_status_update: {
+    bg: (t) => (t.palette.mode === "dark" ? "#1d3b5f" : "#e1f5fe"),
+    text: (t) => (t.palette.mode === "dark" ? "#8ec8eb" : "#0277bd"),
+  },
+  container_assigned: {
+    bg: (t) => (t.palette.mode === "dark" ? "#3c2957" : "#f3e5f5"),
+    text: (t) => (t.palette.mode === "dark" ? "#cf90ea" : "#7b1fa2"),
+  },
+  default: {
+    bg: (t) => (t.palette.mode === "dark" ? "#243044" : "#f5f5f5"),
+    text: "text.secondary",
+  },
 };
 
 const RECIPIENT_TYPE_COLORS = {
-  receiver: { bg: (t) => t.palette.mode === "dark" ? "#492a38" : "#fce4ec", text: (t) => t.palette.mode === "dark" ? "#eb8eb3" : "#c2185b" },
-  sender: { bg: (t) => t.palette.mode === "dark" ? "#223d39" : "#f1f8e9", text: (t) => t.palette.mode === "dark" ? "#bbdc9d" : "#689f38" },
-  default: { bg: (t) => t.palette.mode === "dark" ? "#243044" : "#f5f5f5", text: "text.secondary" },
+  receiver: {
+    bg: (t) => (t.palette.mode === "dark" ? "#492a38" : "#fce4ec"),
+    text: (t) => (t.palette.mode === "dark" ? "#eb8eb3" : "#c2185b"),
+  },
+  sender: {
+    bg: (t) => (t.palette.mode === "dark" ? "#223d39" : "#f1f8e9"),
+    text: (t) => (t.palette.mode === "dark" ? "#bbdc9d" : "#689f38"),
+  },
+  default: {
+    bg: (t) => (t.palette.mode === "dark" ? "#243044" : "#f5f5f5"),
+    text: "text.secondary",
+  },
 };
 
 const getColors = (map, key) => map[key] || map.default;
@@ -363,6 +417,7 @@ const QUEUE_DESCRIPTIONS = {
   kyc: "KYC form request emails to customers",
   confirmation: "Booking confirmation emails with OTP",
   invoice: "Invoice payment emails",
+  signing: "Document signing emails with secure link and verification code",
 };
 
 const formatDuration = (totalMinutes) => {
@@ -409,9 +464,15 @@ const NotificationSettings = () => {
   const isKycTab = currentTab.key === "kyc";
   const isConfirmationTab = currentTab.key === "confirmation";
   const isInvoiceTab = currentTab.key === "invoice";
+  const isSigningTab = currentTab.key === "signing";
   const isReportTab = currentTab.key === "report";
   const hasRowActions =
-    isEmailsTab || isKycTab || isConfirmationTab || isInvoiceTab || isReportTab;
+    isEmailsTab ||
+    isKycTab ||
+    isConfirmationTab ||
+    isInvoiceTab ||
+    isReportTab ||
+    isSigningTab;
 
   const batchKey = currentTab.batchKey;
   const batchRunning = batch.job?.status === "running";
@@ -433,14 +494,14 @@ const NotificationSettings = () => {
   useEffect(() => {
     setReportDetail(null);
     setReportView("email");
-    if (!previewRow || !isReportTab) return;
+    if (!previewRow || (!isReportTab && !isSigningTab)) return;
     let cancelled = false;
     api
       .get(`${currentTab.endpoint}/${previewRow.id}`)
       .then(({ data }) => {
         if (!cancelled && data.success) setReportDetail(data);
       })
-      .catch(() => toast.error("Failed to load the report email"));
+      .catch(() => toast.error("Failed to load the email preview"));
     return () => {
       cancelled = true;
     };
@@ -723,7 +784,7 @@ const NotificationSettings = () => {
   };
 
   const previewTemplateKey = previewRow
-    ? isReportTab
+    ? isReportTab || isSigningTab
       ? null
       : isKycTab
         ? KYC_TEMPLATE_BY_COMPANY[previewRow.company] || "kyc_rgsl"
@@ -734,27 +795,29 @@ const NotificationSettings = () => {
             : TEMPLATE_BY_EMAIL_TYPE[previewRow.email_type] || "shipment_update"
     : null;
 
-  const reportHtml = reportDetail
+  const reportHtml = reportDetail?.email
     ? reportView === "email"
       ? reportDetail.email.body_html
       : reportDetail.attachments.find((a) => String(a.id) === reportView)
           ?.report_html || ""
     : "";
 
-  const previewHtml = isReportTab
-    ? reportHtml || null
-    : previewRow
-      ? renderTemplate(
-          previewTemplateKey,
-          isKycTab
-            ? buildKycTemplateData(previewRow)
-            : isConfirmationTab
-              ? buildConfirmationTemplateData(previewRow)
-              : isInvoiceTab
-                ? buildInvoiceTemplateData(previewRow)
-                : buildTemplateData(previewRow),
-        )
-      : null;
+  const previewHtml = isSigningTab
+    ? reportDetail?.html || null
+    : isReportTab
+      ? reportHtml || null
+      : previewRow
+        ? renderTemplate(
+            previewTemplateKey,
+            isKycTab
+              ? buildKycTemplateData(previewRow)
+              : isConfirmationTab
+                ? buildConfirmationTemplateData(previewRow)
+                : isInvoiceTab
+                  ? buildInvoiceTemplateData(previewRow)
+                  : buildTemplateData(previewRow),
+          )
+        : null;
 
   const handleDelete = async (id) => {
     if (
@@ -762,7 +825,8 @@ const NotificationSettings = () => {
       isKycTab ||
       isConfirmationTab ||
       isInvoiceTab ||
-      isReportTab
+      isReportTab ||
+      isSigningTab
     ) {
       const row = rows.find((r) => r.id === id);
       if (row && String(row.status).toLowerCase() === "sent") {
@@ -1054,7 +1118,8 @@ const NotificationSettings = () => {
                     {(isKycTab ||
                       isConfirmationTab ||
                       isInvoiceTab ||
-                      isReportTab) && (
+                      isReportTab ||
+                      isSigningTab) && (
                       <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                         {isConfirmationTab && (
                           <Button
@@ -1217,13 +1282,18 @@ const NotificationSettings = () => {
                 sent.
               </Typography>
             </Box>
+          ) : isSigningTab ? (
+            <Alert severity="info" sx={{ borderRadius: 0 }}>
+              Preview only. The signing link and verification code are created
+              when the email is sent.
+            </Alert>
           ) : (
             <Alert severity="info" sx={{ borderRadius: 0 }}>
               Preview only. Fields like status message, ETA and route are
               generated at send time — sample values are shown here.
             </Alert>
           )}
-          {isReportTab && !reportDetail ? (
+          {(isReportTab || isSigningTab) && !reportDetail ? (
             <Box sx={{ textAlign: "center", py: 6 }}>
               <CircularProgress />
             </Box>
@@ -1321,7 +1391,8 @@ const NotificationSettings = () => {
                 width: 44,
                 height: 44,
                 borderRadius: "50%",
-                bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
+                bgcolor: (t) =>
+                  t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
                 color: "#f58220",
                 display: "flex",
                 alignItems: "center",
@@ -1371,7 +1442,13 @@ const NotificationSettings = () => {
               <Chip
                 label={`${batch.pending} pending`}
                 size="small"
-                sx={{ bgcolor: (t) => t.palette.mode === "dark" ? "#523e35" : "#fff3e0", color: (t) => t.palette.mode === "dark" ? "#ebb88e" : "#ef6c00", fontWeight: 600 }}
+                sx={{
+                  bgcolor: (t) =>
+                    t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
+                  color: (t) =>
+                    t.palette.mode === "dark" ? "#ebb88e" : "#ef6c00",
+                  fontWeight: 600,
+                }}
               />
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
