@@ -14,9 +14,9 @@ import {
   setHasSession,
   clearHasSession,
   AUTH_EXPIRED_EVENT,
-} from "../api";
+} from "../libs/client";
 
-export const AuthContext = createContext(null);
+const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);

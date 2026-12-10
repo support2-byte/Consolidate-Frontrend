@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import { applyPlugin } from "jspdf-autotable";
-import { api } from "../api";
+import { api } from "../libs/client";
 import { BRAND } from "../constants/containers";
 import {
   loadImageAsBase64,
@@ -12,7 +12,7 @@ import {
   buildReceiversData,
   buildCategoryRows,
   manifestTableStyles,
-} from "../Utlis/containerBuilder";
+} from "../utils/containerBuilder";
 
 applyPlugin(jsPDF);
 
@@ -35,7 +35,7 @@ export const usePDFGenerators = ({
       containerIndex,
     },
   ) => {
-    const { teal, lightGrey, borderGrey } = BRAND;
+    const { teal } = BRAND;
     let y = doc.lastAutoTable?.finalY || 50;
 
     doc.setDrawColor(...teal).setLineWidth(0.4);
@@ -779,7 +779,6 @@ export const usePDFGenerators = ({
     }
   };
 
-  // ─── Status history PDF ───────────────────────────────────────────────────
   const generateStatusHistoryPDF = async (containerNumber) => {
     if (!historyCid) {
       showToast("Container ID not found", "error");
@@ -1086,7 +1085,7 @@ export const usePDFGenerators = ({
       const doc = new jsPDF("p", "mm", "a4");
       const pageWidth = doc.internal.pageSize.getWidth();
       const margin = 14;
-      const { teal, orange, lightGrey, borderGrey } = BRAND;
+      const { teal, orange } = BRAND;
 
       const logoBase64 = await loadImageAsBase64("./logo-2.png");
       if (logoBase64) doc.addImage(logoBase64, "PNG", margin, 5, 55, 12);

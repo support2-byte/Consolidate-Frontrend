@@ -10,12 +10,8 @@ import {
   TextField,
   Alert,
 } from "@mui/material";
-import { api } from "../../api"; // adjust path
+import { api } from "../../libs/client";
 
-/**
- * Grant or revoke edit access for one or many consignments.
- * Props: open, onClose, consignmentIds (array), onDone()
- */
 export default function EditAccessDialog({
   open,
   onClose,

@@ -1,4 +1,4 @@
-import React, { useContext, useEffect } from "react";
+import { useContext, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Box,
@@ -94,7 +94,6 @@ const ContainerModule = ({ propContainers = [] }) => {
     jobStatusOptions,
     loadingContainers,
     loadingForm,
-    loadingReturned,
     loadingOptions,
     loadingHistory,
     loadingUnassigned,
@@ -113,7 +112,6 @@ const ContainerModule = ({ propContainers = [] }) => {
     handleQuickEdit,
     handleQuickSave,
     handleQuickCancel,
-    markReturned,
     openHistory,
     setCurrentPage,
     setRowsPerPage,

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useContext } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   Paper,
   Typography,
@@ -22,9 +22,8 @@ import {
 } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import dayjs from "dayjs";
-import { api } from "../../api";
+import { api } from "../../libs/client";
 import { useAuth } from "../../context/AuthContext";
-import { data } from "react-router-dom";
 import { toast } from "react-toastify";
 
 const StyledTableRow = styled(TableRow)(({ theme }) => ({
@@ -34,12 +33,6 @@ const StyledTableRow = styled(TableRow)(({ theme }) => ({
   "&:hover": {
     backgroundColor: theme.palette.action.selected,
   },
-}));
-
-const StyledTableHeadCell = styled(TableCell)(({ theme }) => ({
-  backgroundColor: "#0d6c6a",
-  color: "#fff",
-  fontWeight: 500,
 }));
 
 export default function ContainerReleases() {
@@ -140,11 +133,6 @@ export default function ContainerReleases() {
     whiteSpace: "normal",
     wordBreak: "break-word",
   }));
-
-  const StyledTableCell = styled(TableCell)({
-    whiteSpace: "normal",
-    wordBreak: "break-word",
-  });
 
   return (
     <Paper

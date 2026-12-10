@@ -1,0 +1,841 @@
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  useRef,
+} from "react";
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Box,
+  Grid,
+  Stack,
+  Card,
+  Typography,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Chip,
+  Button,
+  IconButton,
+  Tooltip,
+  Divider,
+  LinearProgress,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
+  CircularProgress,
+} from "@mui/material";
+import {
+  Close as CloseIcon,
+  LocalShipping as LocalShippingIcon,
+  Assignment as AssignmentIcon,
+  Delete as DeleteIcon,
+  ExpandMore as ExpandMoreIcon,
+  ExpandLess as ExpandLessIcon,
+} from "@mui/icons-material";
+import { api } from "../../libs/client";
+import AssignmentForm from "./AssignForm";
+import dayjs from "dayjs";
+import { toast } from "react-toastify";
+
+const theme = {
+  primary: "#f58220",
+  secondary: "#1a9c8f",
+  background: (t) => t.palette.mode === "dark" ? "#243044" : "#f8f9fa",
+  surface: "var(--rg-white)",
+  border: "divider",
+  textPrimary: "var(--rg-text)",
+  textSecondary: "var(--rg-textSoft)",
+  success: "#4caf50",
+  warning: "#ff9800",
+  error: "#f44336",
+  divider: "var(--rg-border)",
+};
+
+const AssignModal = ({
+  openAssignModal,
+  setOpenAssignModal,
+  selectedOrders,
+  orders,
+  containers,
+  fetchContainers,
+  handleAssign,
+  fetchOrders,
+  places,
+}) => {
+  const [detailedOrders, setDetailedOrders] = useState({});
+  const [fetchingDetails, setFetchingDetails] = useState(false);
+  const [expandedReceivers, setExpandedReceivers] = useState(new Set());
+  const [assignmentQuantities, setAssignmentQuantities] = useState({});
+  const [assignmentWeights, setAssignmentWeights] = useState({});
+  const [selectedContainersPerDetail, setSelectedContainersPerDetail] =
+    useState({});
+
+  const [loadingDate, setLoadingDate] = useState(dayjs().format("YYYY-MM-DD"));
+
+  const loadingDateRef = useRef(loadingDate);
+  useEffect(() => {
+    loadingDateRef.current = loadingDate;
+  }, [loadingDate]);
+
+  const filterContainers = useCallback(
+    (order) => {
+      if (!order?.place_of_loading) return containers;
+      const matchedPlace = places.find((p) => p.id === order.place_of_loading);
+
+      if (!matchedPlace) return [];
+
+      return containers.filter(
+        (container) => container.location === matchedPlace.name,
+      );
+    },
+    [containers, places],
+  );
+
+  const getAvailableContainersForOrder = useCallback(
+    (order) => {
+      const locationFiltered = filterContainers(order);
+
+      return locationFiltered.filter(
+        (c) =>
+          c.current_status === "Available" || c.current_status === "Returned",
+      );
+    },
+    [filterContainers],
+  );
+
+  const getDetailKey = useCallback(
+    (orderId, recId, detailIdx) => `${orderId}-${recId}-${detailIdx}`,
+    [],
+  );
+
+  const fetchOrder = useCallback(
+    async (id) => {
+      try {
+        const response = await api.get(`/api/orders/${id}/assigned`);
+        return response.data || null;
+      } catch (err) {
+        console.error(`Failed to fetch order ${id}:`, err);
+        return null;
+      }
+    },
+    [api],
+  );
+
+  useEffect(() => {
+    if (!openAssignModal || !selectedOrders?.length) return;
+
+    let mounted = true;
+
+    const loadOrders = async () => {
+      setFetchingDetails(true);
+      const updated = { ...detailedOrders };
+      let hasChange = false;
+
+      for (const id of selectedOrders) {
+        if (!updated[id]) {
+          const data = await fetchOrder(id);
+          if (data && mounted) {
+            updated[id] = data;
+            hasChange = true;
+          }
+        }
+      }
+
+      if (hasChange && mounted) {
+        setDetailedOrders(updated);
+      }
+      if (mounted) setFetchingDetails(false);
+    };
+
+    loadOrders();
+
+    return () => {
+      mounted = false;
+    };
+  }, [openAssignModal, selectedOrders, fetchOrder]);
+
+  const enhancedHandleAssign = useCallback(() => {
+    if (!selectedOrders?.length) {
+      return;
+    }
+    if (!loadingDate) {
+      console.warn("Loading date is required");
+      return;
+    }
+
+    const assignments = selectedOrders.reduce((acc, orderId) => {
+      const fullOrder =
+        detailedOrders?.[orderId] || orders?.find((o) => o.id === orderId);
+
+      if (!fullOrder?.receivers?.length) {
+        console.warn(`No receivers found for order ${orderId}`);
+        return acc;
+      }
+
+      const orderAssignments = {};
+
+      fullOrder.receivers.forEach((rec) => {
+        const details = rec.shippingDetails || rec.shippingdetails || [];
+
+        if (!details.length) {
+          console.warn(
+            `No shipping details for receiver ${rec.id} in order ${orderId}`,
+          );
+          return;
+        }
+
+        const recAssignments = details.reduce((recAcc, detailItem, idx) => {
+          const key = getDetailKey(orderId, rec.id, idx);
+
+          const qty = Number(assignmentQuantities?.[key] ?? 0);
+          const weightKg = Number(assignmentWeights?.[key] ?? 0);
+          const selectedContainer = selectedContainersPerDetail?.[key];
+
+          const containers = selectedContainer ? [selectedContainer] : [];
+
+          if (qty <= 0 || weightKg <= 0 || containers.length === 0)
+            return recAcc;
+
+          if (!detailItem?.id) {
+            console.error(
+              `Missing orderItemId in shipping detail for order ${orderId}, receiver ${rec.id}, index ${idx}`,
+              detailItem,
+            );
+
+            return recAcc;
+          }
+
+          recAcc[idx] = {
+            orderItemId: detailItem.id,
+            qty,
+            totalAssignedWeight: weightKg,
+            containers,
+            loadingDate: loadingDateRef.current,
+          };
+
+          return recAcc;
+        }, {});
+
+        if (Object.keys(recAssignments).length > 0) {
+          orderAssignments[rec.id] = recAssignments;
+        }
+      });
+
+      if (Object.keys(orderAssignments).length > 0) {
+        acc[orderId] = orderAssignments;
+      }
+
+      return acc;
+    }, {});
+
+    if (Object.keys(assignments).length === 0) {
+      return;
+    }
+
+    const missingIds = [];
+    Object.values(assignments).forEach((orderAssign) => {
+      Object.values(orderAssign).forEach((recAssign) => {
+        Object.values(recAssign).forEach((detail) => {
+          if (!detail?.orderItemId) missingIds.push(detail);
+        });
+      });
+    });
+
+    if (missingIds.length > 0) {
+      console.warn("Some assignment entries missing orderItemId:", missingIds);
+      return;
+    }
+    handleAssign(assignments);
+    setOpenAssignModal(false);
+  }, [
+    selectedOrders,
+    detailedOrders,
+    orders,
+    assignmentQuantities,
+    assignmentWeights,
+    selectedContainersPerDetail,
+    getDetailKey,
+    handleAssign,
+    setOpenAssignModal,
+    loadingDate,
+  ]);
+  const needsFetching = selectedOrders.some((id) => !detailedOrders[id]);
+
+  if (!openAssignModal) return null;
+
+  if (fetchingDetails || needsFetching) {
+    return (
+      <Dialog
+        open={openAssignModal}
+        onClose={() => setOpenAssignModal(false)}
+        maxWidth="md"
+        fullWidth
+      >
+        <DialogContent
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            height: 300,
+          }}
+        >
+          <CircularProgress size={50} />
+          <Box ml={4}>
+            <Typography variant="h6">Loading order details...</Typography>
+            <Typography variant="body2" color="text.secondary">
+              {selectedOrders.length} orders •{" "}
+              {selectedOrders.filter((id) => !detailedOrders[id]).length}{" "}
+              remaining
+            </Typography>
+          </Box>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  const ReceiverRow = React.memo(({ rec }) => {
+    const fullOrder =
+      detailedOrders?.[rec.orderId] ||
+      orders?.find((o) => o.id === rec.orderId) ||
+      null;
+
+    const ordersAvailableContainers = getAvailableContainersForOrder(fullOrder);
+
+    if (!fullOrder) {
+      return (
+        <TableRow>
+          <TableCell colSpan={13} align="center" sx={{ py: 4 }}>
+            <Typography color="text.secondary">
+              Loading order {rec.orderId || "—"}...
+            </Typography>
+          </TableCell>
+        </TableRow>
+      );
+    }
+
+    const fullRec = fullOrder.receivers?.find((r) => r.id === rec.id) || rec;
+    const shippingDetails =
+      fullRec.shippingdetails || fullRec.shippingDetails || [];
+
+    const [localShippingDetails, setLocalShippingDetails] = useState(() =>
+      shippingDetails.map((sd) => ({
+        ...sd,
+        containerDetails: (sd.containerDetails || []).filter((cd) => {
+          const b = Number(cd?.assign_total_box ?? 0);
+          const w = Number(cd?.assign_weight ?? 0);
+          return b >= 1 && w >= 0.01 && !!cd?.container?.cid;
+        }),
+        remainingItems: String(
+          Math.max(
+            0,
+            Number(sd.totalNumber ?? 0) -
+              (sd.containerDetails || []).reduce(
+                (s, c) => s + Number(c.assign_total_box ?? 0),
+                0,
+              ),
+          ),
+        ),
+      })),
+    );
+
+    useEffect(() => {
+      setLocalShippingDetails(
+        shippingDetails.map((sd) => ({
+          ...sd,
+          containerDetails: (sd.containerDetails || []).filter((cd) => {
+            const b = Number(cd?.assign_total_box ?? 0);
+            const w = Number(cd?.assign_weight ?? 0);
+            return b >= 1 && w >= 0.01 && !!cd?.container?.cid;
+          }),
+          remainingItems: String(
+            Math.max(
+              0,
+              Number(sd.totalNumber ?? 0) -
+                (sd.containerDetails || []).reduce(
+                  (s, c) => s + Number(c.assign_total_box ?? 0),
+                  0,
+                ),
+            ),
+          ),
+        })),
+      );
+    }, [shippingDetails]);
+
+    const getRemainingWeight = useCallback((sd) => {
+      const assigned = (sd.containerDetails || []).reduce(
+        (sum, cd) => sum + Number(cd.assign_weight ?? 0),
+        0,
+      );
+      return Math.max(0, Number(sd.weight ?? 0) - assigned);
+    }, []);
+
+    const totalRemainingUnits = localShippingDetails.reduce(
+      (sum, sd) => sum + Number(sd.remainingItems ?? 0),
+      0,
+    );
+    const totalRemainingWeight = localShippingDetails.reduce(
+      (sum, sd) => sum + getRemainingWeight(sd),
+      0,
+    );
+
+    const address =
+      localShippingDetails
+        .map((d) => d.deliveryAddress)
+        .filter(Boolean)
+        .join(", ") ||
+      fullRec.receiverAddress ||
+      "N/A";
+
+    const existingContainers = localShippingDetails.flatMap((sd) =>
+      (sd.containerDetails || [])
+        .map((cd) => cd.container?.cid)
+        .filter(Boolean),
+    );
+
+    const allContainersPreview = [
+      ...new Set(
+        existingContainers.map(
+          (cid) =>
+            ordersAvailableContainers.find((c) => String(c.cid) === String(cid))
+              ?.container_number || String(cid),
+        ),
+      ),
+    ];
+
+    const hasShippingDetails = localShippingDetails.length > 0;
+    const isExpanded = expandedReceivers.has(`${rec.orderId}-${rec.id}`);
+
+    const handleRemoveAllForReceiver = async () => {
+      const totalAssigned = localShippingDetails.reduce(
+        (sum, sd) =>
+          sum +
+          (sd.containerDetails || []).reduce(
+            (s, cd) => s + Number(cd.assign_total_box ?? 0),
+            0,
+          ),
+        0,
+      );
+
+      if (totalAssigned === 0) return;
+
+      if (!window.confirm(`Remove all ${totalAssigned} units?`)) return;
+
+      const prevState = [...localShippingDetails];
+      setLocalShippingDetails((prev) =>
+        prev.map((sd) => ({
+          ...sd,
+          containerDetails: [],
+          remainingItems: String(Number(sd.totalNumber ?? 0)),
+        })),
+      );
+
+      try {
+        const payload = { [rec.orderId]: { [rec.id]: { full: true } } };
+
+        const res = await api.post("/api/orders/remove-assign-container", {
+          assignments: payload,
+        });
+
+        if (res.data.success) {
+          toast.success("Removed successfully");
+          fetchOrders?.();
+          fetchContainers?.();
+        } else throw new Error("Failed");
+      } catch {
+        setLocalShippingDetails(prevState);
+        toast.error("Failed to remove");
+      }
+    };
+
+    const handleRemoveSingleContainer = async (detail, contDetail) => {
+      const cid = contDetail?.container?.cid;
+      if (!cid) return;
+
+      if (
+        !window.confirm(
+          `Remove container ${contDetail.container?.container_number || cid}?`,
+        )
+      )
+        return;
+
+      const prevState = [...localShippingDetails];
+
+      setLocalShippingDetails((prev) =>
+        prev.map((sd) =>
+          sd.id === detail.id
+            ? {
+                ...sd,
+                containerDetails: sd.containerDetails.filter(
+                  (c) => c.container?.cid !== cid,
+                ),
+                remainingItems: String(
+                  Number(sd.totalNumber ?? 0) -
+                    (sd.containerDetails || []).reduce(
+                      (s, c) =>
+                        s +
+                        (c.container?.cid === cid
+                          ? 0
+                          : Number(c.assign_total_box ?? 0)),
+                      0,
+                    ),
+                ),
+              }
+            : sd,
+        ),
+      );
+
+      try {
+        const payload = {
+          [rec.orderId]: {
+            [rec.id]: {
+              [detail.id]: {
+                orderItemId: detail.id,
+                containers: [cid],
+                qty: Number(contDetail.assign_total_box ?? 0),
+                totalAssignedWeight: Number(contDetail.assign_weight ?? 0),
+              },
+            },
+          },
+        };
+
+        const res = await api.post("/api/orders/remove-assign-container", {
+          assignments: payload,
+        });
+
+        if (res.data.success) {
+          toast.success("Container removed");
+          fetchOrders?.();
+        } else throw new Error();
+      } catch {
+        setLocalShippingDetails(prevState);
+        toast.error("Failed to remove container");
+      }
+    };
+
+    const subRows = useMemo(() => {
+      if (!isExpanded || !hasShippingDetails) return null;
+
+      return localShippingDetails.map((detail, idx) => {
+        const keyDetail = getDetailKey(rec.orderId, rec.id, idx);
+        const remainingUnits = Number(detail.remainingItems ?? 0);
+        const totalUnits = Number(detail.totalNumber ?? 0);
+        const progress =
+          totalUnits > 0
+            ? ((totalUnits - remainingUnits) / totalUnits) * 100
+            : 0;
+
+        const validContainers = (detail.containerDetails || []).filter((cd) => {
+          const b = Number(cd?.assign_total_box ?? 0);
+          const w = Number(cd?.assign_weight ?? 0);
+          return b >= 1 && w >= 0.01 && !!cd?.container?.cid;
+        });
+
+        return (
+          <TableRow key={keyDetail} sx={{ bgcolor: theme.background }}>
+            <TableCell colSpan={13}>
+              <Accordion defaultExpanded>
+                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                  <Typography variant="subtitle1" fontWeight="bold">
+                    Detail {idx + 1} — {detail.category || "—"} • {totalUnits}{" "}
+                    pcs • {detail.weight || "?"} kg
+                  </Typography>
+                </AccordionSummary>
+                <AccordionDetails>
+                  <Grid
+                    container
+                    flex={1}
+                    flexDirection={"row"}
+                    justifyContent={"space-around"}
+                    spacing={3}
+                  >
+                    <Grid item width={600} xs={24} md={12}>
+                      <Typography variant="body2" color="primary" gutterBottom>
+                        Current Assignments
+                      </Typography>
+                      <Stack spacing={1.5}>
+                        {validContainers.length > 0 ? (
+                          validContainers.map((cd, i) => (
+                            <Card key={i} variant="outlined" sx={{ p: 1.5 }}>
+                              <Stack
+                                direction="row"
+                                justifyContent="space-between"
+                                alignItems="center"
+                              >
+                                <Typography fontWeight={600}>
+                                  {cd.container?.container_number || "—"}
+                                </Typography>
+                                <Stack direction="row" spacing={1}>
+                                  <Chip
+                                    label={`${cd.assign_total_box ?? 0} pcs`}
+                                    color="success"
+                                    size="small"
+                                  />
+                                  <Chip
+                                    label={`${Number(cd.assign_weight ?? 0).toFixed(2)} kg`}
+                                    color="primary"
+                                    variant="outlined"
+                                    size="small"
+                                  />
+                                  <IconButton
+                                    size="small"
+                                    color="error"
+                                    onClick={() =>
+                                      handleRemoveSingleContainer(detail, cd)
+                                    }
+                                  >
+                                    <DeleteIcon fontSize="small" />
+                                  </IconButton>
+                                </Stack>
+                              </Stack>
+                            </Card>
+                          ))
+                        ) : (
+                          <Typography color="text.secondary">
+                            No containers assigned
+                          </Typography>
+                        )}
+                      </Stack>
+                    </Grid>
+                    <Grid item xs={24} md={12}>
+                      <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        gutterBottom
+                      >
+                        Assign New Containers
+                      </Typography>
+
+                      <AssignmentForm
+                        keyDetail={keyDetail}
+                        detailRemaining={remainingUnits}
+                        detailRemainingWeight={getRemainingWeight(detail)}
+                        assignmentQuantities={assignmentQuantities}
+                        setAssignmentQuantities={setAssignmentQuantities}
+                        assignmentWeights={assignmentWeights}
+                        setAssignmentWeights={setAssignmentWeights}
+                        loadingDate={loadingDate}
+                        setLoadingDate={setLoadingDate}
+                        selectedContainersPerDetail={
+                          selectedContainersPerDetail
+                        }
+                        setSelectedContainersPerDetail={
+                          setSelectedContainersPerDetail
+                        }
+                        availableContainers={ordersAvailableContainers}
+                        onAssignPreview={(previewData) => {}}
+                      />
+                    </Grid>
+                  </Grid>
+
+                  <Divider sx={{ my: 2 }} />
+                  <LinearProgress
+                    variant="determinate"
+                    value={progress}
+                    sx={{ height: 8 }}
+                    color="primary"
+                  />
+                  <Typography
+                    variant="caption"
+                    align="center"
+                    display="block"
+                    mt={1}
+                  >
+                    {remainingUnits} remaining / {totalUnits} total
+                  </Typography>
+                </AccordionDetails>
+              </Accordion>
+            </TableCell>
+          </TableRow>
+        );
+      });
+    }, [
+      isExpanded,
+      hasShippingDetails,
+      localShippingDetails,
+      theme.background,
+      getDetailKey,
+      rec.orderId,
+      rec.id,
+    ]);
+    return (
+      <>
+        <TableRow hover>
+          <TableCell>{rec.id || "—"}</TableCell>
+          <TableCell>{fullRec.receiver_name || "—"}</TableCell>
+          <TableCell>{fullOrder.booking_ref || "—"}</TableCell>
+          <TableCell>{fullOrder.rgl_booking_number || "—"}</TableCell>
+          <TableCell>
+            <Tooltip title={address}>
+              <span>
+                {address.slice(0, 24)}
+                {address.length > 24 ? "..." : ""}
+              </span>
+            </Tooltip>
+          </TableCell>
+          <TableCell>{fullRec.receiver_contact}</TableCell>
+          <TableCell>{fullRec.receiver_email}</TableCell>
+          <TableCell>{totalRemainingWeight.toFixed(2)} kg</TableCell>
+          <TableCell>{fullRec.total_number ?? "—"}</TableCell>
+          <TableCell>
+            <Chip
+              label={Math.max(
+                0,
+                (fullRec.total_number ?? 0) - totalRemainingUnits,
+              )}
+              color="success"
+              size="small"
+            />
+          </TableCell>
+          <TableCell>
+            <Chip
+              label={totalRemainingUnits}
+              color={totalRemainingUnits > 0 ? "warning" : "success"}
+              variant="outlined"
+              size="small"
+            />
+          </TableCell>
+          <TableCell>
+            <Typography fontWeight="medium"></Typography>
+          </TableCell>
+          <TableCell>
+            <Chip
+              label={
+                allContainersPreview.length
+                  ? allContainersPreview.join(", ")
+                  : "None"
+              }
+              color={allContainersPreview.length ? "success" : "default"}
+              size="small"
+              variant="outlined"
+            />
+          </TableCell>
+          <TableCell>
+            <Stack direction="row" spacing={1}>
+              {hasShippingDetails && (
+                <IconButton
+                  size="small"
+                  onClick={() => {
+                    const key = `${rec.orderId}-${rec.id}`;
+                    setExpandedReceivers((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(key)) next.delete(key);
+                      else next.add(key);
+                      return next;
+                    });
+                  }}
+                >
+                  {isExpanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                </IconButton>
+              )}
+              {existingContainers.length > 0 && (
+                <IconButton
+                  size="small"
+                  color="error"
+                  onClick={handleRemoveAllForReceiver}
+                >
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
+              )}
+            </Stack>
+          </TableCell>
+        </TableRow>
+
+        {subRows}
+      </>
+    );
+  });
+
+  return (
+    <>
+      <Dialog
+        open={openAssignModal}
+        onClose={() => setOpenAssignModal(false)}
+        maxWidth="xl"
+        fullWidth
+      >
+        <DialogTitle
+          sx={{
+            bgcolor: theme.primary,
+            color: "white",
+            display: "flex",
+            justifyContent: "space-between",
+          }}
+        >
+          <Stack direction="row" alignItems="center" gap={1.5}>
+            <LocalShippingIcon />
+            <Typography variant="h5">
+              Assign Containers ({selectedOrders.length} orders)
+            </Typography>
+          </Stack>
+          <IconButton
+            onClick={() => setOpenAssignModal(false)}
+            sx={{ color: "white" }}
+          >
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+
+        <DialogContent sx={{ p: 0, height: "75vh" }}>
+          <TableContainer sx={{ height: "100%", overflow: "auto" }}>
+            <Table stickyHeader size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>ID</TableCell>
+                  <TableCell>Receiver</TableCell>
+                  <TableCell>Booking Ref</TableCell>
+                  <TableCell>Form No</TableCell>
+                  <TableCell>Address</TableCell>
+                  <TableCell>Contact</TableCell>
+                  <TableCell>Email</TableCell>
+                  <TableCell>Remaining Weight</TableCell>
+                  <TableCell>Total Units</TableCell>
+                  <TableCell>Assigned</TableCell>
+                  <TableCell>Remaining</TableCell>
+                  <TableCell>New Assignment</TableCell>
+                  <TableCell>Containers</TableCell>
+                  <TableCell>Actions</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {selectedOrders.flatMap((id) => {
+                  const order =
+                    detailedOrders[id] || orders.find((o) => o.id === id);
+                  return (order?.receivers || []).map((r, idx) => (
+                    <ReceiverRow
+                      key={`${id}-${r.id || idx}`}
+                      rec={{ ...r, orderId: id }}
+                      globalIndex={idx}
+                    />
+                  ));
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </DialogContent>
+
+        <DialogActions sx={{ p: 2 }}>
+          <Button onClick={() => setOpenAssignModal(false)} variant="outlined">
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<AssignmentIcon />}
+            onClick={enhancedHandleAssign}
+          >
+            Confirm Assignment
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
+  );
+};
+
+export default AssignModal;

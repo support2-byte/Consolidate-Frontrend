@@ -1,9 +1,9 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { Chip, Stack, Switch } from "@mui/material";
 import { toast } from "react-toastify";
-import CrudPage from "../../components/CrudPage";
+import CrudPage from "../../components/common/CrudPage";
 import { AppContext } from "../../context/AppContext";
-import { api } from "../../api";
+import { api } from "../../libs/client";
 import { useAuth } from "../../context/AuthContext";
 
 const KYC_LABELS = {
@@ -42,7 +42,6 @@ export default function Customers() {
       const { data } = await api.get("/api/kyc/customer-status-map");
       if (data?.success) setKycStatusMap(data.statusMap || {});
     } catch (err) {
-      // Non-critical: the page still works, the column just shows "Not Submitted"
       console.error("Failed to load KYC status map", err);
     }
   };
@@ -52,7 +51,6 @@ export default function Customers() {
     loadKycStatusMap();
   }, []);
 
-  // Merge KYC status into rows on the frontend only (nothing is saved to the customers table)
   const rowsWithKyc = useMemo(() => {
     if (!Array.isArray(customers)) return customers;
     return customers.map((c) => ({
