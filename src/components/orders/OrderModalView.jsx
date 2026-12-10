@@ -1868,11 +1868,12 @@ const OrderModalView = ({
 
   const renderItemFull = (rec, item, activeNo) => {
     const ikey = `i-${activeNo || "x"}-${item.id}`;
-    const inThis = activeNo
-      ? (item.containerDetails || []).find(
+    const visibleDetails = activeNo
+      ? (item.containerDetails || []).filter(
           (cd) => cd.container?.container_number === activeNo,
         )
-      : null;
+      : item.containerDetails || [];
+    const inThis = activeNo ? visibleDetails[0] : null;
     return (
       <Box
         sx={{
@@ -2036,17 +2037,10 @@ const OrderModalView = ({
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {item.containerDetails.map((cd, cdi) => (
+                      {visibleDetails.map((cd, cdi) => (
                         <TableRow
                           key={cdi}
-                          sx={{
-                            "&:last-child td": { borderBottom: 0 },
-                            bgcolor:
-                              activeNo &&
-                              cd.container?.container_number === activeNo
-                                ? T.orangeLight
-                                : "inherit",
-                          }}
+                          sx={{ "&:last-child td": { borderBottom: 0 } }}
                         >
                           <TableCell>
                             <Chip
