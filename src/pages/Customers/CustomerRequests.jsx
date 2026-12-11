@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useContext } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   Box,
   Tabs,
@@ -24,8 +24,7 @@ import {
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import HighlightOffIcon from "@mui/icons-material/HighlightOff";
 import { toast } from "react-toastify";
-import { api } from "../../api";
-import { AppContext } from "../../context/AppContext";
+import { api } from "../../libs/client";
 
 const TABS = [
   { key: "delivery", label: "Delivery Requests" },
@@ -34,7 +33,6 @@ const TABS = [
 ];
 
 export default function CustomerRequests() {
-  const { getSystemRate } = useContext(AppContext);
   const [tab, setTab] = useState("delivery");
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -52,7 +50,7 @@ export default function CustomerRequests() {
     try {
       const res = await api.get("/api/internal/get-requests");
       setRequests(Array.isArray(res.data?.requests) ? res.data.requests : []);
-    } catch (error) {
+    } catch {
       toast.error("Failed to load requests");
       setRequests([]);
     } finally {

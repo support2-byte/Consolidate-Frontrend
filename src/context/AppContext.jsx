@@ -7,7 +7,7 @@ import {
   useRef,
 } from "react";
 import { toast } from "react-toastify";
-import { api } from "../api";
+import { api } from "../libs/client";
 import { useAuth } from "./AuthContext";
 
 export const AppContext = createContext(null);

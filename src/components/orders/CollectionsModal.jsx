@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useContext } from "react";
+import { useState, useEffect, useContext } from "react";
 import dayjs from "dayjs";
 import {
   Dialog,
@@ -14,12 +14,10 @@ import {
   MenuItem,
   Select,
   FormControl,
-  FormControlLabel,
   InputLabel,
   Checkbox,
   Grid,
   Chip,
-  Divider,
   Tooltip,
   LinearProgress,
   CircularProgress,
@@ -28,23 +26,21 @@ import {
 } from "@mui/material";
 import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 import ReportProblemIcon from "@mui/icons-material/ReportProblemOutlined";
-import { useNavigate } from "react-router-dom";
 import CloseIcon from "@mui/icons-material/Close";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
-import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import DownloadIcon from "@mui/icons-material/Download";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import SyncIcon from "@mui/icons-material/Sync";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import CreateInvoiceModal from "./CreateInvoiceModal";
+import CreateInvoiceModal from "../finance/CreateInvoiceModal";
 import { toast } from "react-toastify";
-import { api } from "../../api";
-import { generateGatepassPDF } from "../../documents/gatepassGenerator";
+import { api } from "../../libs/client";
+import { generateGatepassPDF } from "../../generators/gatepassGenerator";
 import { AppContext } from "../../context/AppContext";
 import { useAuth } from "../../context/AuthContext";
-import { pdfDocToPngBlob } from "../../lib/pdfToPng";
+import { pdfDocToPngBlob } from "../../libs/pdfToPng";
 
 const triggerDownload = (href, filename) => {
   const a = document.createElement("a");
@@ -102,12 +98,9 @@ const fmtDT = (v) => {
 const overdueDaysSince = (rfd) => {
   if (!rfd) return null;
   const n = dayjs().startOf("day").diff(dayjs(rfd).startOf("day"), "day") + 1;
-  // 3 days are free: day 4 after RFD is "overdue by 1 day"
   return n > 3 ? n - 3 : null;
 };
 
-// Part shipments: the Zoho order number is the form number + a letter
-// (A, B, ...). Each part is matched to items through its consignment number.
 const consKey = (v) =>
   String(v ?? "")
     .trim()
@@ -146,13 +139,12 @@ const itemReleaseState = (
 };
 
 const MARK_OK_STATUSES = ["Ready for Delivery", "Shipment Delivered"];
-// Same rule for creating a collection: only Ready for Delivery / Shipment Delivered items
 const isCollectableStatus = (status) => MARK_OK_STATUSES.includes(status);
-const remainingOf = (i) =>
-  Math.max(0, parseInt(i?.remainingQty ?? i?.totalNumber ?? 0, 10) || 0);
 const splitContainersOf = (item) =>
   (item?.containerDetails?.length || 0) > 1 ? item.containerDetails : [];
 const containerStatusOf = (cd) => cd?.item_status || "Created";
+const remainingOf = (i) =>
+  Math.max(0, parseInt(i?.remainingQty ?? i?.totalNumber ?? 0, 10) || 0);
 const collectionRowsOf = (item) => {
   const split = splitContainersOf(item);
   if (!split.length) {
@@ -231,7 +223,7 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
   const [lastSync, setLastSync] = useState(null);
   const [billingInvoices, setBillingInvoices] = useState([]);
   const [receiverParts, setReceiverParts] = useState({});
-  const [confirm, setConfirm] = useState(null); // { mode: "create" | "full" }
+  const [confirm, setConfirm] = useState(null);
   const [remarks, setRemarks] = useState("");
   const [confirmBusy, setConfirmBusy] = useState(false);
   const isPaid = (receiverId) => payments?.[receiverId] === "paid";
@@ -253,12 +245,10 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
         strict,
       },
     );
-    // partially paid receivers can be selected, but need approval to save
     if (!st.ok && !strict && isPartial(receiverId))
       return { ok: true, needsApproval: true };
     return st;
   };
-  // "Fully Collected" is stricter: partially paid receivers must be approved first
   const fullRelease = (receiverId, item) =>
     itemReleaseState(
       receiverParts?.[receiverId] || [],
@@ -268,7 +258,6 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
         receiverPaid: isPaid(receiverId),
       },
     );
-  // can anything be collected for this receiver at all?
   const receiverHasReleasable = (r) =>
     isPartial(r.id) ||
     (isPerPart(r.id)
@@ -277,27 +266,6 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
 
   const getDriverTrucks = (driver) =>
     driverTrucks.filter((t) => t.driver_id === driver.id);
-
-  const addDraftGatepass = (collectionKey, gpData) => {
-    setCollections((prev) =>
-      prev.map((c) =>
-        c._key === collectionKey
-          ? { ...c, gatepasses: [...c.gatepasses, gpData] }
-          : c,
-      ),
-    );
-  };
-
-  const removeDraftGatepass = (collectionKey, idx) => {
-    setCollections((prev) =>
-      prev.map((c) => {
-        if (c._key !== collectionKey) return c;
-        const gatepasses = [...c.gatepasses];
-        gatepasses.splice(idx, 1);
-        return { ...c, gatepasses };
-      }),
-    );
-  };
 
   useEffect(() => {
     if (open) {
@@ -345,7 +313,6 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
     };
   }, [open, order?.id]);
 
-  // silent: background refresh (e.g. after a Zoho sync) without the full-screen loader
   const loadInvoices = async ({ silent = false } = {}) => {
     if (!order?.id) return;
     if (!silent) setInvoicesLoading(true);
@@ -417,11 +384,10 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
     };
   });
   const markEligible = markStates.filter((m) => m.eligible);
-  const markQty = markEligible.reduce(
+  markEligible.reduce(
     (s, m) => s + m.open.reduce((a, i) => a + remainingOf(i), 0),
     0,
   );
-  // everything the modal needs from Zoho / billing is in
   const dataLoading = payments === null || invoicesLoading;
 
   const markDisabledReason = (() => {
@@ -457,7 +423,6 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
     setConfirm({ mode: "full" });
   };
 
-  // what the open confirmation is about
   const confirmRows = !confirm
     ? []
     : confirm.mode === "full"
@@ -602,7 +567,6 @@ const CollectionsModal = ({ open, onClose, order, getPlaceName, onSave }) => {
         />
       );
 
-    // Total / Due for every receiver that has invoices, whatever the status
     if (!(Number(m?.invoiceCount) > 0)) return chip;
     const due = Number(m?.balance || 0);
     return (

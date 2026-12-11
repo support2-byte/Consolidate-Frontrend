@@ -33,8 +33,8 @@ import BusinessIcon from "@mui/icons-material/Business";
 import PeopleAltOutlinedIcon from "@mui/icons-material/PeopleAltOutlined";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
-import { OrderConfirmation } from "../../documents/orderConfirmationGenerator";
-import { api } from "../../api";
+import { OrderConfirmation } from "../../generators/orderConfirmationGenerator";
+import { api } from "../../libs/client";
 import { AppContext } from "../../context/AppContext";
 import { buildEmailPreviewHtml } from "../../documents/emailPreview";
 
@@ -133,12 +133,6 @@ const CustomerPicker = ({ customers, onPick }) => (
     )}
   />
 );
-
-const parseEmailList = (value) =>
-  value
-    .split(",")
-    .map((v) => v.trim())
-    .filter(Boolean);
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

@@ -37,19 +37,6 @@ export const BRAND = {
   borderGrey: [210, 210, 210],
 };
 
-export const TABLE_HEADERS = [
-  "Container No.",
-  "Size",
-  "Type",
-  "Ownership",
-  "Status",
-  "ETA Status",
-  "Location",
-  "Consignment",
-  "Last Used",
-  "Actions",
-];
-
 export const HISTORY_TABLE_HEADERS = [
   "Booking Ref",
   "Form No",
