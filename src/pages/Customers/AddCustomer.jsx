@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useContext } from "react";
+import { useState, useEffect, useRef, useContext } from "react";
 import { AppContext } from "../../context/AppContext";
 import {
   TextField,
@@ -16,11 +16,10 @@ import {
   CardContent,
   IconButton,
   Box,
-  Alert,
 } from "@mui/material";
 import { toast } from "react-toastify";
 import { DataGrid } from "@mui/x-data-grid";
-import { api } from "../../api";
+import { api } from "../../libs/client";
 import { useParams, useNavigate } from "react-router-dom";
 import { v4 as uuidv4 } from "uuid";
 import AddIcon from "@mui/icons-material/Add";
@@ -555,9 +554,6 @@ export default function CustomerForm({ mode = "add" }) {
             alignItems="center"
             spacing={2}
           >
-            {/* <Typography variant="h5" fontWeight="bold">
-              Documents
-            </Typography> */}
             <Button
               variant="contained"
               sx={{ bgcolor: "#f58220", color: "#fff" }}

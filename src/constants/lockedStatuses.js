@@ -1,4 +1,4 @@
-export const LOCKED_STATUSES = ["Delivered", "Shipment Delivered", "Cancelled"];
+const LOCKED_STATUSES = ["Delivered", "Shipment Delivered", "Cancelled"];
 
 export const isLockedStatus = (status) =>
   LOCKED_STATUSES.includes(String(status ?? "").trim());
@@ -25,7 +25,7 @@ export const buildStatusRankMap = (statuses = []) => {
   return map;
 };
 
-export const getStatusRank = (rankMap, name) =>
+const getStatusRank = (rankMap, name) =>
   rankMap.get(
     String(name ?? "")
       .trim()
@@ -38,7 +38,7 @@ export const isBackwardStatus = (rankMap, current, next) => {
   return c > 0 && n > 0 && n < c;
 };
 
-export const ETA_MAX_DAYS = 30;
+const ETA_MAX_DAYS = 30;
 
 const toLocalDate = (v) => {
   if (!v) return null;

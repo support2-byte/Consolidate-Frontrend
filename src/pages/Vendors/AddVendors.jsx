@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import CrudPage from "../../components/CrudPage";
-import { api } from "../../api";
+import CrudPage from "../../components/common/CrudPage";
+import { api } from "../../libs/client";
 import { useAuth } from "../../context/AuthContext";
 
 export default function Vendors() {

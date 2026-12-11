@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Box,
   Button,
@@ -29,8 +29,7 @@ import {
   CURRENCY_OPTIONS,
 } from "../../constants/containers";
 import { StyledTextField, StyledSelect, FieldRow } from "./FormFields";
-import { AppContext } from "../../context/AppContext";
-import { api } from "../../api";
+import { api } from "../../libs/client";
 
 const modalStyle = {
   position: "absolute",

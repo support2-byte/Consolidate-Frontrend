@@ -1,8 +1,8 @@
 import jsPDF from "jspdf";
 import { BRAND } from "../constants/containers";
-import { loadImageAsBase64 } from "../Utlis/containerBuilder";
+import { loadImageAsBase64 } from "../utils/containerBuilder";
 
-export const COMPANY = {
+const COMPANY = {
   name: "Royal Gulf Shipping & Logistics",
   addressLines: [
     "Plot #613-1130, Shed# 1 and 4",
@@ -25,7 +25,7 @@ export const COMPANY = {
   ],
 };
 
-export const DEFAULT_TERMS = [
+const DEFAULT_TERMS = [
   "In case Customer fails to pay the monthly rent payments for consecutive two months Warehouse reserves the right to dispose off /auction cargo in order to recover the pending outstanding payments.",
   "Warehouse its owners/partners will be free for any liability arising due to non payment of monthly rent payments.",
   "All responsibility for the cargo stored within the Warehouse premises pertaining to product its brand, Expiry and made lies to the owner of the cargo if any discrepancy is found by the laws of U.A.E",
@@ -47,7 +47,6 @@ export const DEFAULT_TERMS = [
 ];
 
 const PW = 210;
-const PH = 297;
 const M = 16;
 const R = 198;
 const GOLD = [221, 190, 60];
@@ -56,7 +55,7 @@ const SLATE = [52, 64, 72];
 const LIGHT = [244, 244, 242];
 const PAGE_LIMIT = 268;
 
-export const fmt = (n, d = 3) =>
+const fmt = (n, d = 3) =>
   Number(n ?? 0).toLocaleString("en-US", {
     minimumFractionDigits: d,
     maximumFractionDigits: d,
