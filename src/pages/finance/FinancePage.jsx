@@ -1,7 +1,28 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
-import { Alert, Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, Paper, Stack, TablePagination, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogTitle,
+  Divider,
+  FormControlLabel,
+  IconButton,
+  InputAdornment,
+  Paper,
+  Stack,
+  TablePagination,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import RefreshIcon from "@mui/icons-material/Refresh";
+import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
@@ -12,8 +33,16 @@ import { toast } from "react-toastify";
 import { api } from "../../libs/client";
 import { useAuth } from "../../context/AuthContext";
 import { DocTable } from "../../components/finance/DocTable";
+import FinanceReportsModal from "../../components/finance/FinanceReportsModal";
 import { FinStatCard } from "../../components/finance/FinancePage.parts";
-import { T, docPaidAed, docTotalAed, fmtAed, quickRanges, sumBy } from "../../utils/finance/FinancePage.helpers";
+import {
+  T,
+  docPaidAed,
+  docTotalAed,
+  fmtAed,
+  quickRanges,
+  sumBy,
+} from "../../utils/finance/FinancePage.helpers";
 
 export default function FinanceOverview() {
   const { isSuperAdmin, isAdmin } = useAuth();
@@ -31,6 +60,7 @@ export default function FinanceOverview() {
   const [rowsPerPage, setRowsPerPage] = useState(25);
   const [previewingId, setPreviewingId] = useState(null);
   const [previewDoc, setPreviewDoc] = useState(null);
+  const [reportsOpen, setReportsOpen] = useState(false);
 
   const invalidRange = range.from && range.to && range.from > range.to;
 
@@ -179,6 +209,20 @@ export default function FinanceOverview() {
             bill date
           </Typography>
         </Box>
+        <Button
+          variant="contained"
+          size="small"
+          onClick={() => setReportsOpen(true)}
+          startIcon={<AssessmentOutlinedIcon />}
+          sx={{
+            bgcolor: T.teal,
+            textTransform: "none",
+            fontWeight: 700,
+            "&:hover": { bgcolor: T.tealDark },
+          }}
+        >
+          Reports
+        </Button>
         <Button
           variant="outlined"
           size="small"
@@ -469,6 +513,10 @@ export default function FinanceOverview() {
           />
         )}
       </Dialog>
+      <FinanceReportsModal
+        open={reportsOpen}
+        onClose={() => setReportsOpen(false)}
+      />
     </Box>
   );
 }

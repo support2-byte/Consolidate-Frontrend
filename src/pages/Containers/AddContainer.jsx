@@ -1,4 +1,4 @@
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Box,
@@ -19,12 +19,14 @@ import {
   MenuItem,
 } from "@mui/material";
 import AddCircleIcon from "@mui/icons-material/AddCircle";
+import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
 
 import { useContainerData } from "../../hooks/useContainerData";
 import { usePDFGenerators } from "../../hooks/usePDFGenerators";
 import ContainerTableRow from "../../components/containers/ContainerTableRow";
 import ContainerFormModal from "../../components/containers/ContainerFormModal";
 import HistoryModal from "../../components/containers/HistoryModal";
+import ContainerEtaReportModal from "../../components/containers/ContainerEtaReportModal";
 import ContainerQuickUpdateModal from "../../components/containers/ContainerQuickUpdateModal";
 import { CONTAINER_STATUS_OPTIONS } from "../../constants/containers";
 import { AppContext } from "../../context/AppContext";
@@ -126,6 +128,7 @@ const ContainerModule = ({ propContainers = [] }) => {
   const historyContainer = containers.find((c) => c.cid === state.historyCid);
 
   const [searchParams] = useSearchParams();
+  const [reportOpen, setReportOpen] = useState(false);
   const urlContainerNo = searchParams.get("container_number");
 
   useEffect(() => {
@@ -167,25 +170,43 @@ const ContainerModule = ({ propContainers = [] }) => {
           >
             Container Master
           </Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddCircleIcon />}
-            onClick={() => {
-              resetForm();
-              setOpenAddModal(true);
-            }}
-            sx={{
-              borderRadius: 2,
-              textTransform: "none",
-              px: 5,
-              py: 1,
-              fontSize: "1rem",
-              background: "#0d6c6a",
-              color: "#fff",
-            }}
-          >
-            Add Containers
-          </Button>
+          <Box sx={{ display: "flex", gap: 1.5 }}>
+            <Button
+              variant="outlined"
+              startIcon={<AssessmentOutlinedIcon />}
+              onClick={() => setReportOpen(true)}
+              sx={{
+                borderRadius: 2,
+                textTransform: "none",
+                px: 3,
+                py: 1,
+                fontSize: "1rem",
+                borderColor: "#0d6c6a",
+                color: "#0d6c6a",
+              }}
+            >
+              ETA Report
+            </Button>
+            <Button
+              variant="contained"
+              startIcon={<AddCircleIcon />}
+              onClick={() => {
+                resetForm();
+                setOpenAddModal(true);
+              }}
+              sx={{
+                borderRadius: 2,
+                textTransform: "none",
+                px: 5,
+                py: 1,
+                fontSize: "1rem",
+                background: "#0d6c6a",
+                color: "#fff",
+              }}
+            >
+              Add Containers
+            </Button>
+          </Box>
         </Box>
         <Divider sx={{ mb: 3 }} />
 
@@ -288,7 +309,11 @@ const ContainerModule = ({ propContainers = [] }) => {
           {Object.values(filters).some(Boolean) && (
             <Button
               onClick={handleClearFilters}
-              sx={{ textTransform: "none", color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
+              sx={{
+                textTransform: "none",
+                color: (t) =>
+                  t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
+              }}
             >
               Clear filters
             </Button>
@@ -457,6 +482,10 @@ const ContainerModule = ({ propContainers = [] }) => {
         >
           <CircularProgress color="inherit" />
         </Backdrop>
+        <ContainerEtaReportModal
+          open={reportOpen}
+          onClose={() => setReportOpen(false)}
+        />
       </Box>
     </Box>
   );
