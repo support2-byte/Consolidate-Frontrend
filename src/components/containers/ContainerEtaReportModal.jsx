@@ -65,7 +65,24 @@ const etaNote = (eta) => {
   return { text: `${-d} day${d < -1 ? "s" : ""} past`, color: "#c62828" };
 };
 
-const routeKey = (r) => `${r.pol}||${r.pod}||${r.consignment || ""}`;
+const inRange = (d, from, to) =>
+  !!d && (!from || d >= from) && (!to || d <= to);
+
+const trimToRange = (r, from, to) => {
+  if (!from && !to) return r;
+  const routes = r.routes.filter((x) => inRange(x.assignedOn, from, to));
+  if (!routes.length) return null;
+  if (routes.length === r.routes.length) return r;
+  return {
+    ...r,
+    routes,
+    boxes: routes.reduce((a, x) => a + x.boxes, 0),
+    orders: new Set(routes.flatMap((x) => x.orderIds)).size,
+  };
+};
+
+const routeKey = (r) =>
+  `${r.pol}||${r.pod}||${r.consignment || ""}||${r.assignedOn || ""}`;
 const pairKey = (pol, pod) => `${pol}||${pod}`;
 
 const SummaryCard = ({ color, label, count, from, to, selected, onClick }) => (
@@ -175,22 +192,15 @@ export default function ContainerEtaReportModal({ open, onClose }) {
 
   const baseRows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return allRows.filter((r) => {
-      if (pol && !r.routes.some((x) => x.pol === pol)) return false;
-      if (pod && !r.routes.some((x) => x.pod === pod)) return false;
-      if (
-        (assignedFrom || assignedTo) &&
-        !r.assignedDates.some(
-          (d) =>
-            d &&
-            (!assignedFrom || d >= assignedFrom) &&
-            (!assignedTo || d <= assignedTo),
-        )
-      )
-        return false;
-      if (q && !r.containerNumber.toLowerCase().includes(q)) return false;
-      return true;
-    });
+    return allRows
+      .map((r) => trimToRange(r, assignedFrom, assignedTo))
+      .filter((r) => {
+        if (!r) return false;
+        if (pol && !r.routes.some((x) => x.pol === pol)) return false;
+        if (pod && !r.routes.some((x) => x.pod === pod)) return false;
+        if (q && !r.containerNumber.toLowerCase().includes(q)) return false;
+        return true;
+      });
   }, [allRows, pol, pod, assignedFrom, assignedTo, search]);
 
   const rows = useMemo(
@@ -367,7 +377,7 @@ export default function ContainerEtaReportModal({ open, onClose }) {
             r.routes
               .map(
                 (x) =>
-                  `${x.pol} to ${x.pod} - ${x.boxes} boxes${x.consignment ? ` - ${x.consignment}` : ""}`,
+                  `${x.pol} to ${x.pod} - ${x.boxes} boxes${x.consignment ? ` - ${x.consignment}` : ""}${x.assignedOn ? ` - Assigned ${fmtDate(x.assignedOn)}` : ""}`,
               )
               .join("\n"),
             r.orders,
@@ -748,6 +758,18 @@ export default function ContainerEtaReportModal({ open, onClose }) {
                                       }}
                                     >
                                       · {x.consignment}
+                                    </Box>
+                                  )}
+                                  {x.assignedOn && (
+                                    <Box
+                                      component="span"
+                                      sx={{
+                                        ml: 0.75,
+                                        color: GREY,
+                                        fontSize: 12,
+                                      }}
+                                    >
+                                      · Assigned {fmtDate(x.assignedOn)}
                                     </Box>
                                   )}
                                 </Typography>
