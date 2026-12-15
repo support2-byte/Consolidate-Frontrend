@@ -50,6 +50,15 @@ export const TABS = [
     resendEndpoint: "api/notifications/report-emails",
     deleteEndpoint: "api/notifications/report-emails",
   },
+  {
+    index: 6,
+    key: "storage",
+    label: "Storage Reminders",
+    batchKey: "storageReminder",
+    endpoint: "api/notifications/storage-reminder-emails",
+    resendEndpoint: "api/notifications/storage-reminder-emails",
+    deleteEndpoint: "api/notifications/storage-reminder-emails",
+  },
 ];
 
 export const HIDDEN_COLUMNS = new Set([
@@ -67,6 +76,7 @@ export const HIDDEN_COLUMNS = new Set([
   "public_ref",
   "party_uuid",
   "order_id",
+  "item_ref_tip",
 ]);
 
 export const DATE_COLUMNS = new Set([
@@ -372,6 +382,8 @@ export const QUEUE_DESCRIPTIONS = {
   confirmation: "Booking confirmation emails with OTP",
   invoice: "Invoice payment emails",
   signing: "Document signing emails with secure link and verification code",
+  storageReminder:
+    "Daily storage charge reminders to receivers with uncollected cargo",
 };
 
 export const formatDuration = (totalMinutes) => {

@@ -26,6 +26,7 @@ import {
   DialogContent,
   IconButton,
   Divider,
+  Tooltip,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
@@ -39,11 +40,42 @@ import DialogActions from "@mui/material/DialogActions";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import LayersOutlinedIcon from "@mui/icons-material/LayersOutlined";
 import MarkEmailUnreadOutlinedIcon from "@mui/icons-material/MarkEmailUnreadOutlined";
+import PlaylistAddOutlinedIcon from "@mui/icons-material/PlaylistAddOutlined";
 import { toast } from "react-toastify";
 import { api } from "../../libs/client";
-import { TEMPLATE_BY_EMAIL_TYPE, KYC_TEMPLATE_BY_COMPANY } from "../../documents/emailTemplate";
-import { BATCH_SIZE, COMPANY_COLORS, DATE_COLUMNS, EMAIL_STATUS_COLORS, EMAIL_TYPE_COLORS, HIDDEN_COLUMNS, PAUSE_MINUTES, QUEUE_DESCRIPTIONS, RECIPIENT_TYPE_COLORS, TABS, buildConfirmationTemplateData, buildInvoiceTemplateData, buildKycTemplateData, buildTemplateData, formatDate, formatDuration, formatLabel, getColors, renderTemplate } from "../../utils/notifications/NotificationSetting.helpers";
+import {
+  TEMPLATE_BY_EMAIL_TYPE,
+  KYC_TEMPLATE_BY_COMPANY,
+} from "../../documents/emailTemplate";
+import {
+  BATCH_SIZE,
+  COMPANY_COLORS,
+  DATE_COLUMNS,
+  EMAIL_STATUS_COLORS,
+  EMAIL_TYPE_COLORS,
+  HIDDEN_COLUMNS,
+  PAUSE_MINUTES,
+  QUEUE_DESCRIPTIONS,
+  RECIPIENT_TYPE_COLORS,
+  TABS,
+  buildConfirmationTemplateData,
+  buildInvoiceTemplateData,
+  buildKycTemplateData,
+  buildTemplateData,
+  formatDate,
+  formatDuration,
+  formatLabel,
+  getColors,
+  renderTemplate,
+} from "../../utils/notifications/NotificationSetting.helpers";
 import { DetailRow } from "../../components/notifications/NotificationSetting.parts";
+
+const STORAGE_FILTERS_DEFAULT = {
+  status: "all",
+  severity: "all",
+  reminderDate: "all",
+  recipientType: "all",
+};
 
 const NotificationSettings = () => {
   const [activeTab, setActiveTab] = useState(0);
@@ -63,6 +95,8 @@ const NotificationSettings = () => {
   const [batchBusy, setBatchBusy] = useState(false);
   const [reportDetail, setReportDetail] = useState(null);
   const [reportView, setReportView] = useState("email");
+  const [generating, setGenerating] = useState(false);
+  const [storageFilters, setStorageFilters] = useState(STORAGE_FILTERS_DEFAULT);
 
   const currentTab = TABS[activeTab];
   const isEmailsTab = currentTab.key === "emails";
@@ -71,13 +105,15 @@ const NotificationSettings = () => {
   const isInvoiceTab = currentTab.key === "invoice";
   const isSigningTab = currentTab.key === "signing";
   const isReportTab = currentTab.key === "report";
+  const isStorageTab = currentTab.key === "storage";
   const hasRowActions =
     isEmailsTab ||
     isKycTab ||
     isConfirmationTab ||
     isInvoiceTab ||
     isReportTab ||
-    isSigningTab;
+    isSigningTab ||
+    isStorageTab;
 
   const batchKey = currentTab.batchKey;
   const batchRunning = batch.job?.status === "running";
@@ -89,17 +125,18 @@ const NotificationSettings = () => {
     fetchData(currentTab);
     setSearch("");
     setStatusFilter("all");
+    setStorageFilters(STORAGE_FILTERS_DEFAULT);
     setPage(0);
   }, [activeTab]);
 
   useEffect(() => {
     setPage(0);
-  }, [search, statusFilter]);
+  }, [search, statusFilter, storageFilters]);
 
   useEffect(() => {
     setReportDetail(null);
     setReportView("email");
-    if (!previewRow || (!isReportTab && !isSigningTab)) return;
+    if (!previewRow || (!isReportTab && !isSigningTab && !isStorageTab)) return;
     let cancelled = false;
     api
       .get(`${currentTab.endpoint}/${previewRow.id}`)
@@ -204,8 +241,7 @@ const NotificationSettings = () => {
           if (res.data?.success) setRows(res.data.notifications || []);
         }
       }
-    } catch {
-    }
+    } catch {}
   };
 
   useEffect(() => {
@@ -239,6 +275,33 @@ const NotificationSettings = () => {
     }
   };
 
+  const handleCopyText = async (text) => {
+    try {
+      await navigator.clipboard.writeText(String(text));
+      toast.success(`Copied ${text}`);
+    } catch {
+      toast.error("Failed to copy");
+    }
+  };
+
+  const handleGenerateReminders = async () => {
+    setGenerating(true);
+    try {
+      const { data } = await api.post(
+        "api/notifications/storage-reminder-emails/generate",
+      );
+      toast.success(data.message || "Reminders queued");
+      await fetchData(currentTab);
+      await fetchBatchStatus(batchKey);
+    } catch (err) {
+      toast.error(
+        err.response?.data?.message || "Failed to generate reminders",
+      );
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   const handleStopBatch = async () => {
     setBatchBusy(true);
     try {
@@ -262,8 +325,37 @@ const NotificationSettings = () => {
     [rows],
   );
 
+  const reminderDates = useMemo(
+    () =>
+      [...new Set(rows.map((r) => r.reminder_date).filter(Boolean))].sort(
+        (a, b) => b.localeCompare(a),
+      ),
+    [rows],
+  );
+
+  const storageFiltersActive =
+    JSON.stringify(storageFilters) !== JSON.stringify(STORAGE_FILTERS_DEFAULT);
+
   const filteredRows = useMemo(() => {
     let result = rows;
+
+    if (isStorageTab) {
+      const f = storageFilters;
+      result = result.filter((r) => {
+        const status = String(r.status).toLowerCase();
+        const days = Number(r.billable_days) || 0;
+        if (f.status !== "all" && status !== f.status) return false;
+        if (f.reminderDate !== "all" && r.reminder_date !== f.reminderDate)
+          return false;
+        if (f.severity === "none" && days !== 0) return false;
+        if (f.severity === "low" && (days < 1 || days > 3)) return false;
+        if (f.severity === "medium" && (days < 4 || days > 9)) return false;
+        if (f.severity === "high" && days < 10) return false;
+        if (f.recipientType !== "all" && r.recipient_type !== f.recipientType)
+          return false;
+        return true;
+      });
+    }
 
     if (isEmailsTab && statusFilter === "sent") {
       result = result.filter((r) => String(r.status).toLowerCase() === "sent");
@@ -282,7 +374,7 @@ const NotificationSettings = () => {
     }
 
     return result;
-  }, [rows, search, statusFilter, isEmailsTab]);
+  }, [rows, search, statusFilter, isEmailsTab, isStorageTab, storageFilters]);
 
   const paginatedRows = useMemo(
     () =>
@@ -292,6 +384,92 @@ const NotificationSettings = () => {
 
   const renderCell = (row, col) => {
     const value = row[col];
+
+    if (isStorageTab && col === "order_number") {
+      return value ? (
+        <Tooltip title="Click to copy">
+          <Box
+            component="span"
+            onClick={() => handleCopyText(value)}
+            sx={{
+              cursor: "pointer",
+              fontWeight: 600,
+              "&:hover": {
+                color: (t) =>
+                  t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
+                textDecoration: "underline",
+              },
+            }}
+          >
+            {value}
+          </Box>
+        </Tooltip>
+      ) : (
+        "-"
+      );
+    }
+
+    if (isStorageTab && (col === "billable_days" || col === "accrued_amount")) {
+      const days = Number(row.billable_days) || 0;
+      const tone =
+        days >= 10
+          ? { bg: "#fdecea", text: "#c62828" }
+          : days >= 4
+            ? { bg: "#fff3e0", text: "#e65100" }
+            : days >= 1
+              ? { bg: "#fffde7", text: "#9a6b00" }
+              : { bg: "#e8f5e9", text: "#2e7d32" };
+      if (col === "billable_days") {
+        return (
+          <Chip
+            label={`${days} day${days === 1 ? "" : "s"}`}
+            size="small"
+            variant="outlined"
+            sx={{
+              bgcolor: tone.bg,
+              color: tone.text,
+              borderColor: tone.text,
+              fontWeight: 600,
+            }}
+          />
+        );
+      }
+      return (
+        <Typography variant="body2" sx={{ color: tone.text, fontWeight: 700 }}>
+          AED{" "}
+          {Number(value || 0).toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}
+        </Typography>
+      );
+    }
+
+    if (isStorageTab && col === "elapsed_days") {
+      return (
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          {value} days
+        </Typography>
+      );
+    }
+
+    if (isStorageTab && col === "pending_qty") {
+      return (
+        <Typography variant="body2" sx={{ color: "#0d6c6a", fontWeight: 600 }}>
+          {value}
+        </Typography>
+      );
+    }
+
+    if (isStorageTab && col === "item") {
+      return (
+        <Tooltip title={row.item_ref_tip || ""} arrow>
+          <Typography variant="body2" component="span">
+            {value || "—"}
+          </Typography>
+        </Tooltip>
+      );
+    }
 
     if (DATE_COLUMNS.has(col)) {
       return (
@@ -388,7 +566,7 @@ const NotificationSettings = () => {
   };
 
   const previewTemplateKey = previewRow
-    ? isReportTab || isSigningTab
+    ? isReportTab || isSigningTab || isStorageTab
       ? null
       : isKycTab
         ? KYC_TEMPLATE_BY_COMPANY[previewRow.company] || "kyc_rgsl"
@@ -406,22 +584,23 @@ const NotificationSettings = () => {
           ?.report_html || ""
     : "";
 
-  const previewHtml = isSigningTab
-    ? reportDetail?.html || null
-    : isReportTab
-      ? reportHtml || null
-      : previewRow
-        ? renderTemplate(
-            previewTemplateKey,
-            isKycTab
-              ? buildKycTemplateData(previewRow)
-              : isConfirmationTab
-                ? buildConfirmationTemplateData(previewRow)
-                : isInvoiceTab
-                  ? buildInvoiceTemplateData(previewRow)
-                  : buildTemplateData(previewRow),
-          )
-        : null;
+  const previewHtml =
+    isSigningTab || isStorageTab
+      ? reportDetail?.html || null
+      : isReportTab
+        ? reportHtml || null
+        : previewRow
+          ? renderTemplate(
+              previewTemplateKey,
+              isKycTab
+                ? buildKycTemplateData(previewRow)
+                : isConfirmationTab
+                  ? buildConfirmationTemplateData(previewRow)
+                  : isInvoiceTab
+                    ? buildInvoiceTemplateData(previewRow)
+                    : buildTemplateData(previewRow),
+            )
+          : null;
 
   const handleDelete = async (id) => {
     if (
@@ -430,7 +609,8 @@ const NotificationSettings = () => {
       isConfirmationTab ||
       isInvoiceTab ||
       isReportTab ||
-      isSigningTab
+      isSigningTab ||
+      isStorageTab
     ) {
       const row = rows.find((r) => r.id === id);
       if (row && String(row.status).toLowerCase() === "sent") {
@@ -586,6 +766,97 @@ const NotificationSettings = () => {
           }}
         />
 
+        {isStorageTab && (
+          <>
+            <TextField
+              select
+              size="small"
+              label="Status"
+              value={storageFilters.status}
+              onChange={(e) =>
+                setStorageFilters((f) => ({ ...f, status: e.target.value }))
+              }
+              sx={{ minWidth: 130 }}
+            >
+              <MenuItem value="all">All</MenuItem>
+              <MenuItem value="pending">Pending</MenuItem>
+              <MenuItem value="processing">Processing</MenuItem>
+              <MenuItem value="sent">Sent</MenuItem>
+              <MenuItem value="failed">Failed</MenuItem>
+              <MenuItem value="skipped">Skipped</MenuItem>
+            </TextField>
+            <TextField
+              select
+              size="small"
+              label="Reminder Date"
+              value={storageFilters.reminderDate}
+              onChange={(e) =>
+                setStorageFilters((f) => ({
+                  ...f,
+                  reminderDate: e.target.value,
+                }))
+              }
+              sx={{ minWidth: 150 }}
+            >
+              <MenuItem value="all">All dates</MenuItem>
+              {reminderDates.map((d) => (
+                <MenuItem key={d} value={d}>
+                  {d}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              select
+              size="small"
+              label="Billable Days"
+              value={storageFilters.severity}
+              onChange={(e) =>
+                setStorageFilters((f) => ({ ...f, severity: e.target.value }))
+              }
+              sx={{ minWidth: 150 }}
+            >
+              <MenuItem value="all">All</MenuItem>
+              <MenuItem value="none">0 days (free storage)</MenuItem>
+              <MenuItem value="low">1-3 days</MenuItem>
+              <MenuItem value="medium">4-9 days</MenuItem>
+              <MenuItem value="high">10+ days</MenuItem>
+            </TextField>
+            <TextField
+              select
+              size="small"
+              label="Recipient"
+              value={storageFilters.recipientType}
+              onChange={(e) =>
+                setStorageFilters((f) => ({
+                  ...f,
+                  recipientType: e.target.value,
+                }))
+              }
+              sx={{ minWidth: 140 }}
+            >
+              <MenuItem value="all">All</MenuItem>
+              <MenuItem value="receiver">Receiver</MenuItem>
+              <MenuItem value="sender">Sender</MenuItem>
+            </TextField>
+            {storageFiltersActive && (
+              <Button
+                size="small"
+                color="inherit"
+                onClick={() => setStorageFilters(STORAGE_FILTERS_DEFAULT)}
+              >
+                Clear filters
+              </Button>
+            )}
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ alignSelf: "center" }}
+            >
+              {filteredRows.length} of {rows.length}
+            </Typography>
+          </>
+        )}
+
         {isEmailsTab && (
           <FormControl size="small" sx={{ minWidth: 140 }}>
             <Select
@@ -601,6 +872,22 @@ const NotificationSettings = () => {
           <Box
             sx={{ ml: "auto", display: "flex", alignItems: "center", gap: 2 }}
           >
+            {isStorageTab && (
+              <Button
+                variant="outlined"
+                startIcon={
+                  generating ? (
+                    <CircularProgress size={16} color="inherit" />
+                  ) : (
+                    <PlaylistAddOutlinedIcon />
+                  )
+                }
+                disabled={generating || batchBusy || batchRunning}
+                onClick={handleGenerateReminders}
+              >
+                {generating ? "Generating..." : "Generate Reminders Now"}
+              </Button>
+            )}
             {batchRunning && (
               <Typography variant="body2" color="text.secondary">
                 Running · {batch.pending} pending · batch #
@@ -723,7 +1010,8 @@ const NotificationSettings = () => {
                       isConfirmationTab ||
                       isInvoiceTab ||
                       isReportTab ||
-                      isSigningTab) && (
+                      isSigningTab ||
+                      isStorageTab) && (
                       <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                         {isConfirmationTab && (
                           <Button
@@ -762,20 +1050,22 @@ const NotificationSettings = () => {
                               ? "Send"
                               : "Resend"}
                         </Button>
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          color="error"
-                          startIcon={<DeleteOutlineIcon />}
-                          disabled={
-                            sendingId === row.id ||
-                            deletingId === row.id ||
-                            String(row.status).toLowerCase() === "sent"
-                          }
-                          onClick={() => handleDelete(row.id)}
-                        >
-                          {deletingId === row.id ? "Deleting..." : "Delete"}
-                        </Button>
+                        {!isStorageTab && (
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            color="error"
+                            startIcon={<DeleteOutlineIcon />}
+                            disabled={
+                              sendingId === row.id ||
+                              deletingId === row.id ||
+                              String(row.status).toLowerCase() === "sent"
+                            }
+                            onClick={() => handleDelete(row.id)}
+                          >
+                            {deletingId === row.id ? "Deleting..." : "Delete"}
+                          </Button>
+                        )}
                       </TableCell>
                     )}
                   </TableRow>
@@ -891,13 +1181,18 @@ const NotificationSettings = () => {
               Preview only. The signing link and verification code are created
               when the email is sent.
             </Alert>
+          ) : isStorageTab ? (
+            <Alert severity="info" sx={{ borderRadius: 0 }}>
+              Saved when the reminder was queued — this is exactly what will be
+              sent.
+            </Alert>
           ) : (
             <Alert severity="info" sx={{ borderRadius: 0 }}>
               Preview only. Fields like status message, ETA and route are
               generated at send time — sample values are shown here.
             </Alert>
           )}
-          {(isReportTab || isSigningTab) && !reportDetail ? (
+          {(isReportTab || isSigningTab || isStorageTab) && !reportDetail ? (
             <Box sx={{ textAlign: "center", py: 6 }}>
               <CircularProgress />
             </Box>

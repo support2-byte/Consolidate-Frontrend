@@ -102,6 +102,7 @@ import {
   makeHandleStatusChange,
   makeLookupMissingIds,
   validationSchema,
+  editValidationSchema,
   handleNumberFocus,
   makeHandleBankChange,
   teal,
@@ -1051,6 +1052,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
 
   const handleRemoveShipment = (shipment) => {
     setOrders((prev) => {
+      let itemEmptied = false;
       const updated = prev
         .map((order) => ({
           ...order,
@@ -1062,6 +1064,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                 const remaining = (detail.containerDetails || []).filter(
                   (cd) => cd.container?.cid !== shipment.containerCid,
                 );
+                if (remaining.length === 0) itemEmptied = true;
                 return { ...detail, containerDetails: remaining };
               })
               .filter((detail) => (detail.containerDetails || []).length > 0),
@@ -1075,9 +1078,11 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
         }))
         .filter((order) => (order.receivers || []).length > 0);
 
-      setClearedItemIds((prevSet) =>
-        new Set(prevSet).add(shipment.shippingDetailId),
-      );
+      if (itemEmptied) {
+        setClearedItemIds((prevSet) =>
+          new Set(prevSet).add(shipment.shippingDetailId),
+        );
+      }
 
       return updated;
     });
@@ -1356,9 +1361,13 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
 
   const validateAndPrepare = async () => {
     try {
-      await validationSchema.validate(values, { abortEarly: false });
+      const isEdit = mode === "edit";
+      await (isEdit ? editValidationSchema : validationSchema).validate(
+        values,
+        { abortEarly: false },
+      );
 
-      if (!flatShipments?.length) {
+      if (!isEdit && !flatShipments?.length) {
         toast.error(
           "No shipments/containers selected. Please select at least one container assignment.",
         );
@@ -1374,7 +1383,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
         ).values(),
       );
 
-      if (uniqueContainers.length === 0) {
+      if (!isEdit && uniqueContainers.length === 0) {
         toast.error("No valid containers found in selected shipments.");
         return null;
       }
@@ -1390,7 +1399,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
         selectedCidSet.has(parseInt(s.containerCid, 10)),
       );
 
-      if (!activeFlatShipments.length) {
+      if (!isEdit && !activeFlatShipments.length) {
         toast.error(
           "No shipments/containers selected. Please select at least one container assignment.",
         );
@@ -1401,7 +1410,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
         ...new Set(activeFlatShipments.map((s) => s.orderId)),
       ];
 
-      if (uniqueOrderIds.length === 0) {
+      if (!isEdit && uniqueOrderIds.length === 0) {
         toast.error("No orders associated with selected shipments.");
         return null;
       }

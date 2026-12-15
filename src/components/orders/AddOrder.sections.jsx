@@ -26,6 +26,10 @@ import {
   CircularProgress,
 } from "@mui/material";
 import { CustomTextField, CustomSelect } from "./AddOrder.parts";
+import PartyAutocomplete from "./PartyAutocomplete";
+import PartyIdFields from "./PartyIdFields";
+import ZohoNotesView from "./ZohoNotesView";
+import { partyIdKeys, readPartyIdValues } from "../../utils/orders/partyIds";
 import { types } from "../../utils/orders/AddOrder.helpers";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
@@ -439,9 +443,9 @@ export const SenderPanel = ({
   handleChange,
   isFieldDisabled,
   isLoading,
-  options2,
-  searchTerm,
-  setSearchTerm,
+  customers,
+  onOwnerPicked,
+  onOwnerCleared,
 }) => (
   <Accordion
     expanded={expanded.has("panel1")}
@@ -491,6 +495,11 @@ export const SenderPanel = ({
               : "receiverRemarks";
           const typePrefix =
             formData.senderType === "sender" ? "Sender" : "Receiver";
+          const ownerPrefix =
+            formData.senderType === "sender" ? "sender" : "receiver";
+          const ownerIdKeys = partyIdKeys(ownerPrefix);
+          const handleOwnerIdChange = (key, value) =>
+            handleChange({ target: { name: ownerIdKeys[key], value } });
 
           const handleOwnerNameChange = (event, newValue) => {
             if (typeof newValue === "string") {
@@ -500,6 +509,7 @@ export const SenderPanel = ({
             } else if (newValue) {
               handleSelectOwner(event, newValue);
             } else {
+              onOwnerCleared(ownerPrefix);
               const fieldMap = {
                 [ownerNameKey]: "",
                 [ownerContactKey]: "",
@@ -525,7 +535,7 @@ export const SenderPanel = ({
                 [ownerAddressKey]: value.address || "",
                 [ownerEmailKey]: value.email || "",
                 [ownerRefKey]: value.zoho_id || "",
-                [ownerRemarksKey]: value.system_notes || value.zoho_notes || "",
+                [ownerRemarksKey]: value.system_notes || "",
               };
               Object.entries(fieldMap).forEach(([formKey, dbValue]) => {
                 handleChange({
@@ -539,6 +549,7 @@ export const SenderPanel = ({
                   value: ownerId,
                 },
               });
+              onOwnerPicked(ownerPrefix, value.zoho_id);
             }
           };
 
@@ -587,36 +598,16 @@ export const SenderPanel = ({
                     alignItems: "stretch",
                   }}
                 >
-                  <Autocomplete
-                    options={options2}
-                    getOptionDisabled={(option) =>
-                      typeof option !== "string" && option.status === false
-                    }
+                  <PartyAutocomplete
+                    options={customers}
                     loading={isLoading}
-                    freeSolo={true}
-                    getOptionLabel={(option) =>
-                      typeof option === "string"
-                        ? option
-                        : option.contact_name || ""
-                    }
-                    isOptionEqualToValue={(option, value) => {
-                      if (typeof value === "string") {
-                        return typeof option === "string"
-                          ? option === value
-                          : (option.contact_name || "") === value;
-                      }
-                      return (
-                        typeof option !== "string" &&
-                        (option.zoho_id === value.zoho_id ||
-                          option.id === value.id)
-                      );
-                    }}
-                    value={formData[ownerNameKey] || null}
+                    value={formData[ownerNameKey]}
                     onChange={handleOwnerNameChange}
-                    onInputChange={(_, newInputValue) =>
-                      setSearchTerm(newInputValue)
-                    }
-                    renderInput={(params) => (
+                    disabled={isFieldDisabled("selectedSenderOwner")}
+                    typePrefix={typePrefix}
+                    disabledTooltip="Can't use this as Sender or Receiver, Please contact Admin for further Information"
+                    width="60%"
+                    renderField={(params) => (
                       <CustomTextField
                         {...params}
                         label={`Search & Select ${typePrefix}`}
@@ -632,77 +623,6 @@ export const SenderPanel = ({
                         style={{ width: "100%" }}
                       />
                     )}
-                    renderOption={(props, option) => (
-                      <li
-                        {...props}
-                        key={
-                          typeof option === "string"
-                            ? option
-                            : option.zoho_id || option.id
-                        }
-                      >
-                        <Tooltip
-                          title={
-                            typeof option !== "string" &&
-                            option.status === false
-                              ? "Can't use this as Sender or Receiver, Please contact Admin for further Information"
-                              : ""
-                          }
-                          placement="right"
-                        >
-                          <div
-                            style={{
-                              pointerEvents: "auto",
-                              width: "100%",
-                            }}
-                            onClick={(e) => {
-                              if (
-                                typeof option !== "string" &&
-                                option.status === false
-                              ) {
-                                e.preventDefault();
-                                e.stopPropagation();
-                              }
-                            }}
-                          >
-                            <strong>
-                              {typeof option === "string"
-                                ? option
-                                : option.contact_name || ""}
-                            </strong>
-                            {typeof option !== "string" && option.email && (
-                              <div
-                                style={{
-                                  fontSize: "0.875em",
-                                  color: "text.secondary",
-                                }}
-                              >
-                                {option.email}
-                              </div>
-                            )}
-                            {typeof option !== "string" &&
-                              option.primary_phone && (
-                                <div
-                                  style={{
-                                    fontSize: "0.875em",
-                                    color: "text.secondary",
-                                  }}
-                                >
-                                  {option.primary_phone}
-                                </div>
-                              )}
-                          </div>
-                        </Tooltip>
-                      </li>
-                    )}
-                    noOptionsText={
-                      searchTerm
-                        ? `No ${typePrefix.toLowerCase()}s found for "${searchTerm}"`
-                        : `Type to search ${typePrefix.toLowerCase()}s`
-                    }
-                    clearOnBlur={false}
-                    selectOnFocus={true}
-                    style={{ width: "60%" }}
                   />
                   <CustomTextField
                     label={`${typePrefix} Contact`}
@@ -746,6 +666,19 @@ export const SenderPanel = ({
                     disabled={isFieldDisabled(ownerRefKey)}
                   />
                 </Box>
+                <PartyIdFields
+                  values={readPartyIdValues(formData, ownerPrefix)}
+                  zohoLocked={formData[ownerIdKeys.zoho]}
+                  loading={!!formData[ownerIdKeys.loading]}
+                  disabled={isFieldDisabled(ownerIdKeys.cnic)}
+                  errors={{
+                    cnic: errors[`${ownerPrefix}Cnic`],
+                    emiratesId: errors[`${ownerPrefix}EmiratesId`],
+                    passport: errors[`${ownerPrefix}Passport`],
+                    group: errors[`${ownerPrefix}Ids`],
+                  }}
+                  onChange={handleOwnerIdChange}
+                />
                 <CustomTextField
                   label={`${typePrefix} Remarks`}
                   name={ownerRemarksKey}
@@ -755,6 +688,10 @@ export const SenderPanel = ({
                   helperText={errors[ownerRemarksKey]}
                   multiline
                   rows={2}
+                />
+                <ZohoNotesView
+                  notes={formData[ownerIdKeys.notes]}
+                  loading={!!formData[ownerIdKeys.loading]}
                 />
                 <FormControlLabel
                   control={
@@ -1328,148 +1265,89 @@ export const PartyDetailsFields = ({
   isSenderMode,
   listKey,
   nameField,
-  options3,
+  customers,
   rec,
   recDisabledPrefix,
-  searchTerm3,
-  setSearchTerm3,
   typePrefix,
-}) => (
-  <Box
-    sx={{
-      display: "flex",
-      flexDirection: { xs: "column", sm: "row" },
-      gap: 2,
-      alignItems: "stretch",
-    }}
-  >
-    <Autocomplete
-      options={options3}
-      getOptionDisabled={(option) =>
-        typeof option !== "string" && option.status === false
-      }
-      loading={isLoading}
-      freeSolo={true}
-      getOptionLabel={(option) =>
-        typeof option === "string" ? option : option.contact_name || ""
-      }
-      isOptionEqualToValue={(option, value) => {
-        if (typeof value === "string") {
-          return typeof option === "string"
-            ? option === value
-            : (option.contact_name || "") === value;
-        }
-        return (
-          typeof option !== "string" &&
-          (option.zoho_id === value.zoho_id || option.id === value.id)
-        );
-      }}
-      value={rec[nameField] || null}
-      onChange={handleNameChange}
-      disabled={isFieldDisabled(
-        `${recDisabledPrefix}.${isSenderMode ? "senderName" : "receiverName"}`,
-      )}
-      onInputChange={(_, newInputValue) => setSearchTerm3(newInputValue)}
-      renderInput={(params) => (
-        <TextField
-          {...params}
-          label={`${typePrefix} Name`}
-          error={!!errors[`${listKey}[${i}].${nameField}`]}
-          helperText={errors[`${listKey}[${i}].${nameField}`]}
-          disabled={isFieldDisabled(
-            `${recDisabledPrefix}.${isSenderMode ? "senderName" : "receiverName"}`,
+}) => {
+  const prefix = isSenderMode ? "sender" : "receiver";
+  const idKeys = partyIdKeys(prefix);
+  const errPrefix = `${listKey}[${i}].${prefix}`;
+  const nameDisabled = isFieldDisabled(
+    `${recDisabledPrefix}.${isSenderMode ? "senderName" : "receiverName"}`,
+  );
+  return (
+    <>
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: { xs: "column", sm: "row" },
+          gap: 2,
+          alignItems: "stretch",
+        }}
+      >
+        <PartyAutocomplete
+          options={customers}
+          loading={isLoading}
+          value={rec[nameField]}
+          onChange={handleNameChange}
+          disabled={nameDisabled}
+          typePrefix={typePrefix}
+          disabledTooltip="Can't use this as Sender or Receiver"
+          width="50%"
+          renderField={(params) => (
+            <TextField
+              {...params}
+              label={`${typePrefix} Name`}
+              error={!!errors[`${listKey}[${i}].${nameField}`]}
+              helperText={errors[`${listKey}[${i}].${nameField}`]}
+              disabled={nameDisabled}
+              fullWidth
+            />
           )}
-          fullWidth
         />
-      )}
-      renderOption={(props, option) => (
-        <li
-          {...props}
-          key={
-            typeof option === "string" ? option : option.zoho_id || option.id
+        <CustomTextField
+          label={`${typePrefix} Contact`}
+          value={isSenderMode ? rec.senderContact : rec.receiverContact}
+          onChange={handleChangeFn(
+            i,
+            isSenderMode ? "senderContact" : "receiverContact",
+          )}
+          error={
+            !!errors[
+              `${listKey}[${i}].${isSenderMode ? "senderContact" : "receiverContact"}`
+            ]
           }
-        >
-          <Tooltip
-            title={
-              typeof option !== "string" && option.status === false
-                ? "Can't use this as Sender or Receiver"
-                : ""
-            }
-            placement="right"
-          >
-            <div
-              style={{
-                pointerEvents: "auto",
-                width: "100%",
-              }}
-              onClick={(e) => {
-                if (typeof option !== "string" && option.status === false) {
-                  e.preventDefault();
-                  e.stopPropagation();
-                }
-              }}
-            >
-              <strong>
-                {typeof option === "string"
-                  ? option
-                  : option.contact_name || ""}
-              </strong>
-              {typeof option !== "string" && option.email && (
-                <div
-                  style={{
-                    fontSize: "0.875em",
-                    color: "text.secondary",
-                  }}
-                >
-                  {option.email}
-                </div>
-              )}
-              {typeof option !== "string" && option.primary_phone && (
-                <div
-                  style={{
-                    fontSize: "0.875em",
-                    color: "text.secondary",
-                  }}
-                >
-                  {option.primary_phone}
-                </div>
-              )}
-            </div>
-          </Tooltip>
-        </li>
-      )}
-      noOptionsText={
-        searchTerm3
-          ? `No ${typePrefix.toLowerCase()}s found for "${searchTerm3}"`
-          : `Type to search ${typePrefix.toLowerCase()}s`
-      }
-      clearOnBlur={false}
-      selectOnFocus={true}
-      style={{ width: "50%" }}
-    />
-    <CustomTextField
-      label={`${typePrefix} Contact`}
-      value={isSenderMode ? rec.senderContact : rec.receiverContact}
-      onChange={handleChangeFn(
-        i,
-        isSenderMode ? "senderContact" : "receiverContact",
-      )}
-      error={
-        !!errors[
-          `${listKey}[${i}].${isSenderMode ? "senderContact" : "receiverContact"}`
-        ]
-      }
-      helperText={
-        errors[
-          `${listKey}[${i}].${isSenderMode ? "senderContact" : "receiverContact"}`
-        ]
-      }
-      disabled={isFieldDisabled(
-        `${recDisabledPrefix}.${isSenderMode ? "senderContact" : "receiverContact"}`,
-      )}
-    />
-  </Box>
-);
+          helperText={
+            errors[
+              `${listKey}[${i}].${isSenderMode ? "senderContact" : "receiverContact"}`
+            ]
+          }
+          disabled={isFieldDisabled(
+            `${recDisabledPrefix}.${isSenderMode ? "senderContact" : "receiverContact"}`,
+          )}
+        />
+      </Box>
+      <Box sx={{ pt: 2 }}>
+        <PartyIdFields
+          values={readPartyIdValues(rec, prefix)}
+          zohoLocked={rec[idKeys.zoho]}
+          loading={!!rec[idKeys.loading]}
+          disabled={isFieldDisabled(`${recDisabledPrefix}.${prefix}Cnic`)}
+          errors={{
+            cnic: errors[`${errPrefix}Cnic`],
+            emiratesId: errors[`${errPrefix}EmiratesId`],
+            passport: errors[`${errPrefix}Passport`],
+            group: errors[`${errPrefix}Ids`],
+          }}
+          onChange={(key, value) =>
+            handleChangeFn(i, idKeys[key])({ target: { value } })
+          }
+        />
+      </Box>
+    </>
+  );
+};
 
 export const DropOffPanel = ({
   addNewDropOffEntry,

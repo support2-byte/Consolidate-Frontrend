@@ -1,4 +1,11 @@
-import { useState, useEffect, useCallback, useMemo, useContext } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useContext,
+  useRef,
+} from "react";
 import {
   CustomTextField,
   CustomSelect,
@@ -22,6 +29,7 @@ import {
   Checkbox,
 } from "@mui/material";
 import { toast } from "react-toastify";
+import ZohoNotesView from "../../components/orders/ZohoNotesView";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -37,6 +45,14 @@ import {
   editableInEdit,
   snakeToCamel,
 } from "../../utils/orders/AddOrder.helpers";
+import {
+  partyIdKeys,
+  emptyPartyIdState,
+  loadZohoPartyIds,
+  cancelZohoPartyIds,
+  buildIdPatch,
+  validatePartyIdsForm,
+} from "../../utils/orders/partyIds";
 import {
   makeFetchOrder,
   makeHandleChange,
@@ -69,6 +85,7 @@ const OrderForm = () => {
     categories: rawCategories,
     subCategories: rawSubCategories,
     ensure,
+    getSystemRate,
   } = useContext(AppContext);
   const { isLoading, setIsLoading } = useLoading();
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -85,9 +102,6 @@ const OrderForm = () => {
   const orderId = location.state?.orderId;
   const [isEditMode] = useState(!!orderId);
 
-  const [searchTerm, setSearchTerm] = useState("");
-  const [searchTerm3, setSearchTerm3] = useState("");
-
   const filterPlaces = useMemo(
     () => places.map((p) => ({ value: p.id.toString(), label: p.name })),
     [places],
@@ -103,28 +117,6 @@ const OrderForm = () => {
     });
     return { categories: active.map((c) => c.name), categorySubMap: map };
   }, [rawCategories, rawSubCategories]);
-
-  const options2 = useMemo(() => {
-    if (!searchTerm) return customers;
-    const lower = searchTerm.toLowerCase();
-    return customers.filter(
-      (c) =>
-        (c.contact_name || "").toLowerCase().includes(lower) ||
-        (c.email || "").toLowerCase().includes(lower) ||
-        (c.primary_phone || "").toLowerCase().includes(lower),
-    );
-  }, [customers, searchTerm]);
-
-  const options3 = useMemo(() => {
-    if (!searchTerm3) return customers;
-    const lower = searchTerm3.toLowerCase();
-    return customers.filter(
-      (c) =>
-        (c.contact_name || "").toLowerCase().includes(lower) ||
-        (c.email || "").toLowerCase().includes(lower) ||
-        (c.primary_phone || "").toLowerCase().includes(lower),
-    );
-  }, [customers, searchTerm3]);
 
   const statuses = useMemo(
     () => [...rawStatuses].sort((a, b) => a.sorting_number - b.sorting_number),
@@ -207,6 +199,7 @@ const OrderForm = () => {
     status: "",
     remarks: "",
     sendEmailNotification: true,
+    ...emptyPartyIdState("sender"),
   };
   const initialReceiver = {
     receiverRef: "",
@@ -224,6 +217,7 @@ const OrderForm = () => {
     remarks: "",
     isNew: false,
     sendEmailNotification: true,
+    ...emptyPartyIdState("receiver"),
   };
 
   const [formData, setFormData] = useState({
@@ -234,6 +228,8 @@ const OrderForm = () => {
     finalDestination: "",
     placeOfDelivery: "",
     orderRemarks: "",
+    storageRate: "",
+    storageFreeDays: "",
     attachments: [],
     senderName: "",
     senderContact: "",
@@ -247,9 +243,12 @@ const OrderForm = () => {
     receiverEmail: "",
     receiverRef: "",
     receiverRemarks: "",
+    ...emptyPartyIdState("sender"),
+    ...emptyPartyIdState("receiver"),
     senders: [],
     receivers: [
       {
+        ...emptyPartyIdState("receiver"),
         receiverName: "",
         receiverContact: "",
         receiverAddress: "",
@@ -339,7 +338,7 @@ const OrderForm = () => {
         [`${fieldPrefix}Address`]: c.address || c.zoho_notes || "",
         [`${fieldPrefix}Email`]: c.email || "",
         [`${fieldPrefix}Ref`]: c.zoho_id || "",
-        [`${fieldPrefix}Remarks`]: c.system_notes || c.zoho_notes || "",
+        [`${fieldPrefix}Remarks`]: c.system_notes || "",
         selectedSenderOwner: c.zoho_id || c.id,
       }));
     } else {
@@ -528,6 +527,14 @@ const OrderForm = () => {
             "receiverEmail",
             "receiverRef",
             "receiverRemarks",
+            "senderCnic",
+            "senderEmiratesId",
+            "senderPassport",
+            "senderIds",
+            "receiverCnic",
+            "receiverEmiratesId",
+            "receiverPassport",
+            "receiverIds",
           ].includes(key)
         )
           panelsToExpand.add("panel1");
@@ -591,6 +598,108 @@ const OrderForm = () => {
     navigate,
   });
   const handleChange = makeHandleChange({ setFormData, errors, setErrors });
+
+  const handleOwnerPicked = (prefix, zohoId) => {
+    const k = partyIdKeys(prefix);
+    const slot = `owner-${prefix}`;
+    setFormData((prev) => ({
+      ...prev,
+      ...emptyPartyIdState(prefix),
+      [k.loading]: true,
+    }));
+    setErrors((prev) => {
+      const next = { ...prev };
+      ["Cnic", "EmiratesId", "Passport", "Ids"].forEach((s) => {
+        delete next[`${prefix}${s}`];
+      });
+      return next;
+    });
+    loadZohoPartyIds(slot, zohoId, (ids, failed, notes) => {
+      setFormData((prev) => {
+        if ((prev[`${prefix}Ref`] || "") !== String(zohoId ?? "")) return prev;
+        return { ...prev, ...buildIdPatch(prefix, ids, notes) };
+      });
+      if (failed) toast.warn("Could not fetch ID details from Zoho");
+    });
+  };
+
+  const notesLoadedFor = useRef(null);
+
+  useEffect(() => {
+    if (!isEditMode || !formData.id || notesLoadedFor.current === formData.id)
+      return;
+    notesLoadedFor.current = formData.id;
+    const ownerPrefix =
+      formData.senderType === "sender" ? "sender" : "receiver";
+    const listPrefix = ownerPrefix === "sender" ? "receiver" : "sender";
+    const listKey = ownerPrefix === "sender" ? "receivers" : "senders";
+    const ownerRef = formData[`${ownerPrefix}Ref`];
+
+    loadZohoPartyIds("notes-owner", ownerRef, (_ids, _failed, notes) => {
+      setFormData((prev) =>
+        (prev[`${ownerPrefix}Ref`] || "") === String(ownerRef ?? "")
+          ? { ...prev, [`${ownerPrefix}ZohoNotes`]: notes || "" }
+          : prev,
+      );
+    });
+
+    (formData[listKey] || []).forEach((rec, index) => {
+      const ref = rec[`${listPrefix}Ref`];
+      loadZohoPartyIds(
+        `notes-${listKey}-${index}`,
+        ref,
+        (_ids, _failed, notes) => {
+          setFormData((prev) => ({
+            ...prev,
+            [listKey]: (prev[listKey] || []).map((r, i) =>
+              i === index && (r[`${listPrefix}Ref`] || "") === String(ref ?? "")
+                ? { ...r, [`${listPrefix}ZohoNotes`]: notes || "" }
+                : r,
+            ),
+          }));
+        },
+      );
+    });
+  }, [isEditMode, formData.id]);
+
+  const handleOwnerCleared = (prefix) => {
+    cancelZohoPartyIds(`owner-${prefix}`);
+    setFormData((prev) => ({ ...prev, ...emptyPartyIdState(prefix) }));
+  };
+
+  const handlePartyPicked = (prefix, listKey, index, zohoId) => {
+    const k = partyIdKeys(prefix);
+    const slot = `list-${listKey}-${index}`;
+    setFormData((prev) => ({
+      ...prev,
+      [listKey]: prev[listKey].map((rec, i) =>
+        i === index
+          ? { ...rec, ...emptyPartyIdState(prefix), [k.loading]: true }
+          : rec,
+      ),
+    }));
+    loadZohoPartyIds(slot, zohoId, (ids, failed, notes) => {
+      setFormData((prev) => ({
+        ...prev,
+        [listKey]: prev[listKey].map((rec, i) =>
+          i === index && (rec[`${prefix}Ref`] || "") === String(zohoId ?? "")
+            ? { ...rec, ...buildIdPatch(prefix, ids, notes) }
+            : rec,
+        ),
+      }));
+      if (failed) toast.warn("Could not fetch ID details from Zoho");
+    });
+  };
+
+  const handlePartyCleared = (prefix, listKey, index) => {
+    cancelZohoPartyIds(`list-${listKey}-${index}`);
+    setFormData((prev) => ({
+      ...prev,
+      [listKey]: prev[listKey].map((rec, i) =>
+        i === index ? { ...rec, ...emptyPartyIdState(prefix) } : rec,
+      ),
+    }));
+  };
 
   const addReceiver = () => {
     setFormData((prev) => ({
@@ -1045,10 +1154,28 @@ const OrderForm = () => {
   const handleCancel = () => {
     navigate(-1);
   };
+  const onSave = () => {
+    const idErrors = validatePartyIdsForm(formData, isEditMode);
+    if (Object.keys(idErrors).length > 0) {
+      setErrors((prev) => ({ ...prev, ...idErrors }));
+      toast.error(
+        "Please enter valid CNIC, Emirates ID or Passport (at least one) for every sender and receiver",
+      );
+      return;
+    }
+    handleSave();
+  };
   const isFieldDisabled = (name) => {
     if (!isEditMode) {
       if (name === "bookingRef") return true;
       return false;
+    }
+    if (/(Cnic|EmiratesId|Passport)$/.test(name)) {
+      const idMatch = name.match(/^(receivers|senders)\[(\d+)\]\./);
+      if (!idMatch) return true;
+      const idList =
+        idMatch[1] === "receivers" ? formData.receivers : formData.senders;
+      return !idList[parseInt(idMatch[2])]?.isNew;
     }
     if (name.startsWith("receivers[") || name.startsWith("senders[")) {
       const match = name.match(/(receivers|senders)\[(\d+)\]\.(.+)/);
@@ -1227,7 +1354,7 @@ const OrderForm = () => {
               </Button>
               <Button
                 variant="contained"
-                onClick={() => handleSave()}
+                onClick={onSave}
                 sx={{
                   borderRadius: 2,
                   backgroundColor: "#0d6c6a",
@@ -1264,6 +1391,90 @@ const OrderForm = () => {
                 toggleStatusEmail={toggleStatusEmail}
               />
             )}
+            <Accordion
+              expanded={expanded.has("storageConfig")}
+              onChange={handleAccordionChange("storageConfig")}
+              sx={{
+                borderRadius: 2,
+                boxShadow: "none",
+                "&:before": { display: "none" },
+                "&.Mui-expanded": { boxShadow: "0 2px 8px rgba(0,0,0,0.1)" },
+              }}
+            >
+              <AccordionSummary
+                expandIcon={<ExpandMoreIcon />}
+                sx={{
+                  bgcolor: expanded.has("storageConfig")
+                    ? "#0d6c6a"
+                    : (t) =>
+                        t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
+                  borderRadius: 2,
+                  "& .MuiAccordionSummary-content": {
+                    fontWeight: "bold",
+                    color: expanded.has("storageConfig") ? "#fff" : "#f58220",
+                    alignItems: "center",
+                    gap: 1.5,
+                    flexWrap: "wrap",
+                  },
+                }}
+              >
+                Storage Charges
+                {(formData.storageRate !== "" ||
+                  formData.storageFreeDays !== "") && (
+                  <Chip
+                    size="small"
+                    label="customised"
+                    sx={{
+                      height: 22,
+                      fontWeight: 600,
+                      bgcolor: "#f58220",
+                      color: "#fff",
+                    }}
+                  />
+                )}
+              </AccordionSummary>
+              <AccordionDetails sx={{ p: 3, bgcolor: "background.paper" }}>
+                <Stack spacing={2}>
+                  <Typography variant="body2" color="text.secondary">
+                    Used for the storage reminder emails of <b>this order</b>,
+                    for both the sender and the receiver. Leave empty to use the
+                    system defaults.
+                  </Typography>
+                  <Box
+                    sx={{
+                      display: "flex",
+                      flexDirection: { xs: "column", sm: "row" },
+                      gap: 2,
+                    }}
+                  >
+                    <CustomTextField
+                      label="Storage Rate (AED / unit / day)"
+                      name="storageRate"
+                      type="number"
+                      value={formData.storageRate ?? ""}
+                      onChange={handleChange}
+                      disabled={isLoading}
+                      placeholder={`Default: AED ${getSystemRate("storage_rate", 50)}`}
+                      InputLabelProps={{ shrink: true }}
+                      inputProps={{ min: 0, step: "0.01" }}
+                      helperText={`Default is AED ${getSystemRate("storage_rate", 50)} per unit per day. Type a value to override for this order`}
+                    />
+                    <CustomTextField
+                      label="Free Storage Days"
+                      name="storageFreeDays"
+                      type="number"
+                      value={formData.storageFreeDays ?? ""}
+                      onChange={handleChange}
+                      disabled={isLoading}
+                      placeholder={`Default: ${getSystemRate("storage_free_days", 3)} days`}
+                      InputLabelProps={{ shrink: true }}
+                      inputProps={{ min: 0, step: 1 }}
+                      helperText={`Default is ${getSystemRate("storage_free_days", 3)} days. Type a value to override for this order`}
+                    />
+                  </Box>
+                </Stack>
+              </AccordionDetails>
+            </Accordion>
             <SenderPanel
               errors={errors}
               expanded={expanded}
@@ -1272,9 +1483,9 @@ const OrderForm = () => {
               handleChange={handleChange}
               isFieldDisabled={isFieldDisabled}
               isLoading={isLoading}
-              options2={options2}
-              searchTerm={searchTerm}
-              setSearchTerm={setSearchTerm}
+              customers={customers}
+              onOwnerPicked={handleOwnerPicked}
+              onOwnerCleared={handleOwnerCleared}
             />
             <Accordion
               expanded={expanded.has("panel2")}
@@ -1601,6 +1812,11 @@ const OrderForm = () => {
                         } else if (newValue) {
                           handleSelect(event, newValue);
                         } else {
+                          handlePartyCleared(
+                            isSenderMode ? "sender" : "receiver",
+                            listKey,
+                            i,
+                          );
                           const fieldMap = isSenderMode
                             ? {
                                 senderName: "",
@@ -1645,8 +1861,7 @@ const OrderForm = () => {
                                   value.address || value.zoho_notes || "",
                                 senderEmail: value.email || "",
                                 senderRef: value.zoho_id || value.ref || "",
-                                senderRemarks:
-                                  value.system_notes || value.zoho_notes || "",
+                                senderRemarks: value.system_notes || "",
                               }
                             : {
                                 receiverName: value.contact_name || "",
@@ -1659,8 +1874,7 @@ const OrderForm = () => {
                                   value.address || value.zoho_notes || "",
                                 receiverEmail: value.email || "",
                                 receiverRef: value.zoho_id || value.ref || "",
-                                receiverRemarks:
-                                  value.system_notes || value.zoho_notes || "",
+                                receiverRemarks: value.system_notes || "",
                               };
                           Object.entries(fieldMap).forEach(
                             ([formKey, dbValue]) => {
@@ -1677,6 +1891,12 @@ const OrderForm = () => {
                           )({
                             target: { value: ownerId },
                           });
+                          handlePartyPicked(
+                            isSenderMode ? "sender" : "receiver",
+                            listKey,
+                            i,
+                            value.zoho_id || value.ref || "",
+                          );
                         }
                       };
                       const calculateSumAssignTotalBox = (sd) => {
@@ -2066,11 +2286,9 @@ const OrderForm = () => {
                             isSenderMode={isSenderMode}
                             listKey={listKey}
                             nameField={nameField}
-                            options3={options3}
+                            customers={customers}
                             rec={rec}
                             recDisabledPrefix={recDisabledPrefix}
-                            searchTerm3={searchTerm3}
-                            setSearchTerm3={setSearchTerm3}
                             typePrefix={typePrefix}
                           />
                           <Box
@@ -2172,17 +2390,39 @@ const OrderForm = () => {
                               )}
                               fullWidth
                             />
-                            <CustomTextField
-                              label="Remarks"
-                              value={rec.remarks || ""}
-                              onChange={handleChangeFn(i, "remarks")}
-                              multiline
-                              rows={3}
-                              fullWidth
-                              disabled={isFieldDisabled(
-                                `${recDisabledPrefix}.remarks`,
-                              )}
-                            />
+                            <Box
+                              sx={{
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: 1.5,
+                                flex: 1,
+                                minWidth: 0,
+                              }}
+                            >
+                              <CustomTextField
+                                label="Remarks"
+                                value={rec.remarks || ""}
+                                onChange={handleChangeFn(i, "remarks")}
+                                multiline
+                                rows={3}
+                                fullWidth
+                                disabled={isFieldDisabled(
+                                  `${recDisabledPrefix}.remarks`,
+                                )}
+                              />
+                              <ZohoNotesView
+                                notes={
+                                  rec[
+                                    `${isSenderMode ? "sender" : "receiver"}ZohoNotes`
+                                  ]
+                                }
+                                loading={
+                                  !!rec[
+                                    `${isSenderMode ? "sender" : "receiver"}IdsLoading`
+                                  ]
+                                }
+                              />
+                            </Box>
                           </Box>
                           {renderShippingSection()}
                         </Box>
