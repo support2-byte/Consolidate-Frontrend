@@ -1,4 +1,16 @@
-import { BASE_CSS, CAS_CSS, CLASSIC_CSS, RK_CSS, casPage, classicPage, collect, detectTemplate, esc, pagesFor, rickmersPages } from "./hblGenerator.helpers";
+import {
+  BASE_CSS,
+  CAS_CSS,
+  CLASSIC_CSS,
+  RK_CSS,
+  casPage,
+  classicPage,
+  collect,
+  detectTemplate,
+  esc,
+  pagesFor,
+  rickmersPages,
+} from "./hblGenerator.helpers";
 
 export const buildHblPages = (orderData, company, getPlaceName, opts = {}) => {
   const tpl = detectTemplate(company);

@@ -1,5 +1,6 @@
 import { api } from "../../libs/client";
 import { toast } from "react-toastify";
+import { emptyPartyIdState } from "./partyIds";
 import {
   snakeToCamel,
   loadImageAsBase64,
@@ -119,6 +120,16 @@ export const makeFetchOrder =
       });
 
       camelData.selectedSenderOwner = orderData.selected_sender_owner || "";
+      camelData[`${ownerPrefix}Cnic`] = orderData.sender_cnic || "";
+      camelData[`${ownerPrefix}EmiratesId`] =
+        orderData.sender_emirates_id || "";
+      camelData[`${ownerPrefix}Passport`] =
+        orderData.sender_passport_number || "";
+      delete camelData.senderPassportNumber;
+      if (ownerPrefix !== "sender") {
+        delete camelData.senderCnic;
+        delete camelData.senderEmiratesId;
+      }
 
       const rawReceivers = orderData.receivers || [];
       const panel2Prefix =
@@ -153,6 +164,12 @@ export const makeFetchOrder =
             camelRec[`${panel2Prefix}MarksNumber`] = val || "";
           } else if (apiKey === "receiver_ref" || apiKey === "sender_ref") {
             camelRec[`${panel2Prefix}Ref`] = val || "";
+          } else if (apiKey === "cnic") {
+            camelRec[`${panel2Prefix}Cnic`] = val || "";
+          } else if (apiKey === "emirates_id") {
+            camelRec[`${panel2Prefix}EmiratesId`] = val || "";
+          } else if (apiKey === "passport_number") {
+            camelRec[`${panel2Prefix}Passport`] = val || "";
           } else {
             camelRec[camelKey] = val ?? "";
           }
@@ -285,11 +302,15 @@ export const makeHandleChange =
           "Email",
           "Ref",
           "Remarks",
+          "Cnic",
+          "EmiratesId",
+          "Passport",
         ];
         fields.forEach((key) => {
           const oldKey = `${oldPrefix}${key}`;
           if (updated[oldKey]) updated[oldKey] = "";
         });
+        Object.assign(updated, emptyPartyIdState(oldPrefix));
       }
       if (name === "selectedReceiver" && value !== prev.selectedReceiver) {
         if (
@@ -747,6 +768,8 @@ export const makeHandleSave =
       final_destination: formData.finalDestination,
       place_of_delivery: formData.placeOfDelivery,
       order_remarks: formData.orderRemarks,
+      storage_rate: formData.storageRate ?? "",
+      storage_free_days: formData.storageFreeDays ?? "",
       eta: formData.eta,
       etd: formData.etd,
       sender_type: formData.senderType,
@@ -778,6 +801,18 @@ export const makeHandleSave =
       const value = formData[`${ownerPrefix}${field}`] || "";
       formDataToSend.append(`${ownerPrefix}_${field.toLowerCase()}`, value);
     });
+    formDataToSend.append(
+      `${ownerPrefix}_cnic`,
+      formData[`${ownerPrefix}Cnic`] || "",
+    );
+    formDataToSend.append(
+      `${ownerPrefix}_emirates_id`,
+      formData[`${ownerPrefix}EmiratesId`] || "",
+    );
+    formDataToSend.append(
+      `${ownerPrefix}_passport`,
+      formData[`${ownerPrefix}Passport`] || "",
+    );
 
     const panel2Items =
       formData.senderType === "receiver"
@@ -807,6 +842,11 @@ export const makeHandleSave =
           : item.senderEmail || "",
       [`${panel2FieldPrefix}_marks_and_number`]:
         item[`${panel2FieldPrefix}MarksNumber`] || "",
+      [`${panel2FieldPrefix}_cnic`]: item[`${panel2FieldPrefix}Cnic`] || "",
+      [`${panel2FieldPrefix}_emirates_id`]:
+        item[`${panel2FieldPrefix}EmiratesId`] || "",
+      [`${panel2FieldPrefix}_passport`]:
+        item[`${panel2FieldPrefix}Passport`] || "",
       [`${panel2FieldPrefix}_ref`]:
         formData.senderType === "sender"
           ? item.receiverRef || ""
@@ -953,9 +993,10 @@ export const makeHandleSave =
       const endpoint = isEditMode ? `/api/orders/${orderId}` : "/api/orders";
       const method = isEditMode ? "put" : "post";
 
-      await api[method](endpoint, formDataToSend, {
+      const saveRes = await api[method](endpoint, formDataToSend, {
         headers: { "Content-Type": "multipart/form-data" },
       });
+      const zohoFailed = saveRes?.data?.zohoIds?.failed || [];
 
       if (isEditMode) {
         await fetchOrder(orderId);
@@ -968,6 +1009,11 @@ export const makeHandleSave =
           ? "Order updated successfully"
           : "Order created successfully",
       );
+      if (zohoFailed.length) {
+        toast.warn(
+          `Order saved, but CNIC / Emirates ID / Passport could not be updated in Zoho for: ${zohoFailed.join(", ")}`,
+        );
+      }
     } catch (err) {
       console.error("[handleSave] Error:", err.response?.data || err.message);
 

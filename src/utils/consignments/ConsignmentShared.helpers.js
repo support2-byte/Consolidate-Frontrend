@@ -688,6 +688,14 @@ export const validationSchema = Yup.object({
     .optional(),
 });
 
+export const editValidationSchema = validationSchema.shape({
+  containers: Yup.array().of(
+    Yup.object({
+      containerNo: Yup.string().required("Container No. is required"),
+    }),
+  ),
+});
+
 export const handleNumberFocus = (e) => {
   e.target.select();
 };

@@ -295,6 +295,41 @@ const FINE_PRINT =
 const RK_CLAUSE =
   "RECEIVED by the Carrier in apparent good order and condition (unless otherwise stated herein) the total number or quantity of Containers or other packages or units indicated in the box entitled \"Carrier's Receipt\", to be carried subject to all the terms and conditions hereof from the Place of Receipt or Port of Loading to the Port of Discharge or Place of Delivery, as applicable. Delivery of the Goods to the Carrier for Carriage hereunder constitutes acceptance by the Merchant (as defined hereinafter) (i) of all the terms and conditions, whether printed, stamped or otherwise incorporated on this side and on the reverse side of this Bill of lading and the terms and conditions of the Carrier's applicable tariff(s) as if they were all signed by the Merchant, and (ii) that any prior representations and/or agreements for or in connection with Carriage of the Goods are superseded by this Bill of Lading. If this is a negotiable (To Order/of) Bill of Lading, one original Bill of Lading, duly endorsed must be surrendered by the Merchant to the Carrier (together with any outstanding Freight) in exchange for the Goods or a Delivery Order or the pin codes for any applicable Electronic Release System. If this is a non-negotiable (straight) Bill of Lading, or where issued as a Sea Waybill, the Carrier shall deliver the Goods or issue a Delivery Order or the pin codes for any applicable Electronic Release System (after payment of outstanding Freight) to the named consignee against the surrender of one original Bill of Lading, or in the case of a Sea Waybill, on production of such reasonable proof of identify as may be required by the Carrier, or in accordance with the national law at the Port of Discharge or Place of Delivery as applicable. IN WITNESS WHEREOF the Carrier or their Agent has signed the number of Bills of Lading stated at the top, all of this tenor and date, and whenever one original Bill of Lading has been surrendered all other Bills of Lading shall be void.";
 
+const pickIds = (ids) => ({
+  cnic: String(ids?.cnic || "").trim(),
+  emiratesId: String(ids?.emiratesId || "").trim(),
+  passport: String(ids?.passport || "").trim(),
+});
+
+const idLines = (ids) =>
+  [
+    ["CNIC", ids?.cnic],
+    ["Emirates ID", ids?.emiratesId],
+    ["Passport", ids?.passport],
+  ]
+    .filter(([, v]) => v)
+    .map(
+      ([label, v]) =>
+        `<span style="display:block;font-size:7.5px;font-weight:normal;line-height:12px;letter-spacing:0">${label}: ${esc(v)}</span>`,
+    )
+    .join("");
+
+const idCount = (ids) =>
+  [ids?.cnic, ids?.emiratesId, ids?.passport].filter(Boolean).length;
+
+const partyTail = (addr, ids) => {
+  const lines = idLines(ids);
+  const label = lines
+    ? `<span style="font-weight:normal">Address:</span>&nbsp;`
+    : "";
+  return `${lines}${addr ? `${lines ? `<span style="display:block;height:2px"></span>` : "<br>"}${label}${br(addr)}` : ""}`;
+};
+
+const idExtra = (ids) => {
+  const n = idCount(ids);
+  return Math.max(0, n - 2) * 12;
+};
+
 export const collect = (orderData, company, getPlaceName, tpl, opts = {}) => {
   const order = orderData || {};
   const consignment = order.consignment || {};
@@ -399,6 +434,7 @@ export const collect = (orderData, company, getPlaceName, tpl, opts = {}) => {
         name: r.receiverName || r.receivername || r.receiver_name || "N/A",
         address:
           r.receiverAddress || r.receiveraddress || r.receiver_address || "",
+        ids: pickIds(r.partyIds),
       },
       marks:
         r.receiver_marks_and_number ||
@@ -451,6 +487,7 @@ export const collect = (orderData, company, getPlaceName, tpl, opts = {}) => {
     shipper: {
       name: order.sender_name || "N/A",
       address: order.sender_address || "",
+      ids: pickIds(order.sender?.partyIds || order.sender_ids),
     },
     generated: `${fmtSlash(new Date())} ${pad2(new Date().getHours())}:${pad2(new Date().getMinutes())}`,
     groups,
@@ -545,8 +582,8 @@ export const classicPage = (d, g, ctx) => {
   const L = (t) => `<span class="cl-l">${t}</span>`;
   const F = (label, inner, style = "") =>
     `<div class="cl-f" style="${style}">${L(label)}${inner}</div>`;
-  const party = (n, a) =>
-    `<div class="cl-v"><b>${esc(n)}</b>${a ? `<br>${br(a)}` : ""}</div>`;
+  const party = (n, a, ids) =>
+    `<div class="cl-v"><b>${esc(n)}</b>${partyTail(a, ids)}</div>`;
   const V = (v) => `<div class="cl-v cl-b">${esc(v)}</div>`;
 
   const header = m
@@ -560,13 +597,15 @@ export const classicPage = (d, g, ctx) => {
       ? "N/A"
       : "******";
 
+  const xs = idExtra(d.shipper.ids);
+  const xc = idExtra(g.consignee.ids);
   const grid = `
   <div class="cl-grid">
     <div class="cl-r">
       <div class="cl-lc">
-        ${F("Shipper", party(d.shipper.name, d.shipper.address), "height:86px")}
-        ${F('Consignee&nbsp;&nbsp;&nbsp;("Not negotiable unless consigned to order")', party(g.consignee.name, g.consignee.address), "height:82px")}
-        ${F("Notify Party (See cl. 12)", notify, "height:70px")}
+        ${F("Shipper", party(d.shipper.name, d.shipper.address, d.shipper.ids), `height:${86 + xs}px`)}
+        ${F('Consignee&nbsp;&nbsp;&nbsp;("Not negotiable unless consigned to order")', party(g.consignee.name, g.consignee.address, g.consignee.ids), `height:${82 + xc}px`)}
+        ${F("Notify Party (See cl. 12)", notify, `height:${Math.max(44, 70 - xs - xc)}px`)}
         <div class="cl-r" style="height:46px">
           ${F("Port of Loading*", V(d.pol), "width:50%")}
           ${F("Pre-carriage by*", "", "width:50%")}
@@ -744,8 +783,8 @@ export const casPage = (d, g, ctx) => {
   const L = (t) => `<span class="cs-l">${t}</span>`;
   const F = (label, inner, style = "") =>
     `<div class="cs-f" style="${style}">${L(label)}${inner}</div>`;
-  const party = (n, a) =>
-    `<div class="cs-v"><b>${esc(n)}</b>${a ? `<br>${br(a)}` : ""}</div>`;
+  const party = (n, a, ids) =>
+    `<div class="cs-v"><b>${esc(n)}</b>${partyTail(a, ids)}</div>`;
   const V = (v) => `<div class="cs-v">${esc(v)}</div>`;
   const vesselTxt = [d.vessel, d.voyage].filter(Boolean).join(" ") || "N/A";
 
@@ -759,12 +798,14 @@ export const casPage = (d, g, ctx) => {
     ? `<img class="a" src="${esc(d.logo)}" alt="" style="left:0;top:0;height:62px;max-width:90px;object-fit:contain">`
     : `<div class="cs-logo">cas<i></i></div>`;
 
+  const xs = idExtra(d.shipper.ids);
+  const xc = idExtra(g.consignee.ids);
   const grid = `
   <div class="cs-grid">
     <div class="cs-lc">
-      ${F("Exporter / Shipper", party(d.shipper.name, d.shipper.address), "height:92px")}
-      ${F("Consigned To", party(g.consignee.name, g.consignee.address), "height:90px")}
-      ${F("Notify Party / Intermediate Consignee", `<div class="cs-v cs-b" style="margin-top:16px;font-size:12px">SAME AS CONSIGNEE</div>`, "height:50px")}
+      ${F("Exporter / Shipper", party(d.shipper.name, d.shipper.address, d.shipper.ids), `height:${92 + xs}px`)}
+      ${F("Consigned To", party(g.consignee.name, g.consignee.address, g.consignee.ids), `height:${90 + xc}px`)}
+      ${F("Notify Party / Intermediate Consignee", `<div class="cs-v cs-b" style="margin-top:${xs + xc ? 4 : 16}px;font-size:12px">SAME AS CONSIGNEE</div>`, `height:${xs + xc ? 38 : 50}px`)}
       <div class="cs-r" style="height:54px">${F("* Pre-carriage by", V(d.pol), "width:48%")}${F("* Place of receipt by pre-carrier", "", "width:52%")}</div>
       <div class="cs-r" style="height:54px">${F("Vessel", V(vesselTxt), "width:48%")}${F("Port of loading / export", V(d.pol), "width:52%")}</div>
       <div class="cs-r" style="height:68px">${F("Foreign port of unloading", V(d.pod), "width:48%;border-bottom:0")}${F("* Place of delivery by on-carrier", V(d.pdel), "width:52%;border-bottom:0")}</div>
@@ -889,8 +930,8 @@ export const rickmersPages = (d, g, ctx) => {
   const F = (label, inner, style = "") =>
     `<div class="rk-f" style="${style}">${L(label)}${inner}</div>`;
   const V = (t) => `<div class="rk-v">${esc(t)}</div>`;
-  const P = (n, a) =>
-    `<div class="rk-v">${esc(n)}${a ? `<br>${br(a)}` : ""}</div>`;
+  const P = (n, a, ids) =>
+    `<div class="rk-v">${esc(n)}${partyTail(a, ids)}</div>`;
   const lt = d.loadType;
   const ft = (c) => {
     const n = (String(c.size || "").match(/\d+/) || [""])[0];
@@ -947,14 +988,16 @@ export const rickmersPages = (d, g, ctx) => {
     )
     .join("");
 
+  const xs = Math.max(0, idCount(d.shipper.ids) - 1) * 18;
+  const xc = Math.max(0, idCount(g.consignee.ids) - 1) * 18;
   const p1 = `
 <div class="pg rk"><div class="rk-in">
   ${head(ctx.pageNo)}
   <div class="rk-grid">
     <div class="rk-lc">
-      ${F("Shipper/Exporter", P(d.shipper.name, d.shipper.address), "flex:85 1 0;min-height:0")}
-      ${F("Consignee", P(g.consignee.name, g.consignee.address), "flex:94 1 0;min-height:0")}
-      ${F("Notify Party (It is agreed that no responsibility shall be attached to the Carrier or its Agents for failure to notify)", V("SAME AS CONSIGNEE"), "flex:93 1 0;min-height:0")}
+      ${F("Shipper/Exporter", P(d.shipper.name, d.shipper.address, d.shipper.ids), `flex:${85 + xs} 1 0;min-height:0`)}
+      ${F("Consignee", P(g.consignee.name, g.consignee.address, g.consignee.ids), `flex:${94 + xc} 1 0;min-height:0`)}
+      ${F("Notify Party (It is agreed that no responsibility shall be attached to the Carrier or its Agents for failure to notify)", V("SAME AS CONSIGNEE"), `flex:${Math.max(48, 93 - xs - xc)} 1 0;min-height:0`)}
       <div class="rk-r" style="flex:0 0 auto;min-height:30px">${F("Pre-carriage by", "", "width:50%")}${F("Place of receipt", VF(d.por), "width:50%")}</div>
       <div class="rk-r" style="flex:0 0 auto;min-height:33px">${F("Ocean Vessel Voyage No. Flag", `<div class="rk-v" style="font-size:9px">${esc(vesselTxt)}</div>`, "width:50%")}${F("Port of loading", VF(d.pol), "width:50%")}</div>
       <div class="rk-r" style="flex:0 0 auto;min-height:32px">${F("Port of discharge", VF(d.pod), "width:50%;border-bottom:0")}${F("Place of delivery", VF(d.pdel), "width:50%;border-bottom:0")}</div>
