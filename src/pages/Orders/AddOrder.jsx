@@ -1454,10 +1454,10 @@ const OrderForm = () => {
                       value={formData.storageRate ?? ""}
                       onChange={handleChange}
                       disabled={isLoading}
-                      placeholder={`Default: AED ${getSystemRate("storage_rate", 50)}`}
+                      placeholder={`Default: AED ${getSystemRate("storage_rate", 1)}`}
                       InputLabelProps={{ shrink: true }}
                       inputProps={{ min: 0, step: "0.01" }}
-                      helperText={`Default is AED ${getSystemRate("storage_rate", 50)} per unit per day. Type a value to override for this order`}
+                      helperText={`Default is AED ${getSystemRate("storage_rate", 1)} per unit per day. Type a value to override for this order`}
                     />
                     <CustomTextField
                       label="Free Storage Days"
@@ -1466,10 +1466,10 @@ const OrderForm = () => {
                       value={formData.storageFreeDays ?? ""}
                       onChange={handleChange}
                       disabled={isLoading}
-                      placeholder={`Default: ${getSystemRate("storage_free_days", 3)} days`}
+                      placeholder={`Default: ${getSystemRate("storage_free_days", 15)} days`}
                       InputLabelProps={{ shrink: true }}
                       inputProps={{ min: 0, step: 1 }}
-                      helperText={`Default is ${getSystemRate("storage_free_days", 3)} days. Type a value to override for this order`}
+                      helperText={`Default is ${getSystemRate("storage_free_days", 15)} days. Type a value to override for this order`}
                     />
                   </Box>
                 </Stack>
