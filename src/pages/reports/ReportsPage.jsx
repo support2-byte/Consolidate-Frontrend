@@ -55,7 +55,8 @@ const REPORTS = {
     file: "Collection-Due-Payments",
   },
   status: {
-    label: "Status Report (selected statuses, not in the daily email)",
+    label:
+      "Status Report (statuses and created date range, not in the daily email)",
     short: "Status Report",
     path: "/api/reports/status",
     file: "Status-Report",
@@ -152,6 +153,10 @@ export default function ReportsPage() {
   });
   const [statusDraft, setStatusDraft] = useState([]);
   const [statusFilter, setStatusFilter] = useState([]);
+  const [createdFromDraft, setCreatedFromDraft] = useState("");
+  const [createdToDraft, setCreatedToDraft] = useState("");
+  const [createdFrom, setCreatedFrom] = useState("");
+  const [createdTo, setCreatedTo] = useState("");
   const reqRef = useRef({});
 
   const statusOptions = useMemo(
@@ -165,7 +170,16 @@ export default function ReportsPage() {
     [statuses],
   );
   const draftChanged =
-    [...statusDraft].sort().join("|") !== [...statusFilter].sort().join("|");
+    [...statusDraft].sort().join("|") !== [...statusFilter].sort().join("|") ||
+    createdFromDraft !== createdFrom ||
+    createdToDraft !== createdTo;
+  const createdInvalid =
+    !!createdFromDraft && !!createdToDraft && createdFromDraft > createdToDraft;
+  const statusParams = {
+    statuses: statusFilter.join("|"),
+    createdFrom: createdFrom || undefined,
+    createdTo: createdTo || undefined,
+  };
   const [to, setTo] = useState([]);
   const [cc, setCc] = useState([]);
   const [bcc, setBcc] = useState([]);
@@ -189,8 +203,7 @@ export default function ReportsPage() {
       setPreviews((p) => ({ ...p, [key]: { ...p[key], loading: true } }));
       try {
         const { data } = await api.get(REPORTS[key].path, {
-          params:
-            key === "status" ? { statuses: statusFilter.join("|") } : undefined,
+          params: key === "status" ? statusParams : undefined,
         });
         if (reqRef.current[key] !== mine) return;
         setPreviews((p) => ({ ...p, [key]: { ...data, loading: false } }));
@@ -201,11 +214,13 @@ export default function ReportsPage() {
         toast.error(err.response?.data?.message || "Failed to load the report");
       }
     },
-    [statusFilter],
+    [statusFilter, createdFrom, createdTo],
   );
 
   const applyStatusFilter = () => {
     setStatusFilter(statusDraft);
+    setCreatedFrom(createdFromDraft);
+    setCreatedTo(createdToDraft);
     setPreviews((p) => {
       const next = { ...p };
       delete next.status;
@@ -225,8 +240,7 @@ export default function ReportsPage() {
     try {
       const res = await api.get(`${REPORTS[key].path}/pdf`, {
         responseType: "blob",
-        params:
-          key === "status" ? { statuses: statusFilter.join("|") } : undefined,
+        params: key === "status" ? statusParams : undefined,
       });
       const url = URL.createObjectURL(res.data);
       const a = document.createElement("a");
@@ -280,6 +294,8 @@ export default function ReportsPage() {
         subject: subject.trim(),
         message,
         statuses: statusFilter,
+        createdFrom: createdFrom || undefined,
+        createdTo: createdTo || undefined,
       });
       const r = data.recipients || {};
       const n = new Set([...(r.to || []), ...(r.cc || []), ...(r.bcc || [])])
@@ -381,8 +397,11 @@ export default function ReportsPage() {
                   Status Report statuses:{" "}
                   {statusFilter.length
                     ? statusFilter.join(", ")
-                    : "all statuses"}{" "}
-                  (the filter applied on the Status Report tab)
+                    : "all statuses"}
+                  {createdFrom || createdTo
+                    ? `, created ${createdFrom || "any"} to ${createdTo || "any"}`
+                    : ""}{" "}
+                  (the filters applied on the Status Report tab)
                 </Typography>
               )}
             </Box>
@@ -512,10 +531,31 @@ export default function ReportsPage() {
                   />
                 )}
               />
+              <TextField
+                size="small"
+                type="date"
+                label="Created from"
+                value={createdFromDraft}
+                onChange={(e) => setCreatedFromDraft(e.target.value)}
+                InputLabelProps={{ shrink: true }}
+                error={createdInvalid}
+                sx={{ minWidth: 160 }}
+              />
+              <TextField
+                size="small"
+                type="date"
+                label="Created to"
+                value={createdToDraft}
+                onChange={(e) => setCreatedToDraft(e.target.value)}
+                InputLabelProps={{ shrink: true }}
+                error={createdInvalid}
+                helperText={createdInvalid ? "Before the from date" : undefined}
+                sx={{ minWidth: 160 }}
+              />
               <Button
                 variant="contained"
                 onClick={applyStatusFilter}
-                disabled={!draftChanged || preview?.loading}
+                disabled={!draftChanged || createdInvalid || preview?.loading}
                 sx={{
                   bgcolor: TEAL,
                   "&:hover": { bgcolor: TEAL_DARK },
@@ -526,8 +566,14 @@ export default function ReportsPage() {
                 Apply
               </Button>
               <Button
-                onClick={() => setStatusDraft([])}
-                disabled={!statusDraft.length}
+                onClick={() => {
+                  setStatusDraft([]);
+                  setCreatedFromDraft("");
+                  setCreatedToDraft("");
+                }}
+                disabled={
+                  !statusDraft.length && !createdFromDraft && !createdToDraft
+                }
                 sx={{ height: 40 }}
               >
                 Clear

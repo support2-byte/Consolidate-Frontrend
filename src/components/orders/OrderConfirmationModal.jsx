@@ -600,14 +600,22 @@ const OrderConfirmationEmailModal = ({
         sx={
           embedded
             ? { p: 0, display: "flex", flex: 1, minHeight: 0 }
-            : { p: 0, display: "flex", height: "100%" }
+            : {
+                p: 0,
+                display: "flex",
+                height: "100%",
+                flexDirection: { xs: "column", md: "row" },
+                overflowY: "auto",
+              }
         }
       >
         <Box
           sx={{
-            width: 600,
+            width: { xs: "100%", md: 600 },
             flexShrink: 0,
-            borderRight: (t) => `1px solid ${t.palette.divider}`,
+            borderRight: { md: "1px solid" },
+            borderBottom: { xs: "1px solid", md: "none" },
+            borderColor: "divider",
             p: 2,
             overflowY: "auto",
             bgcolor: (t) => (t.palette.mode === "dark" ? "#243044" : "#fafafa"),
@@ -1162,6 +1170,7 @@ const OrderConfirmationEmailModal = ({
             display: "flex",
             flexDirection: "column",
             minWidth: 0,
+            minHeight: { xs: 420, md: 0 },
             bgcolor: (t) => (t.palette.mode === "dark" ? "#2f3b52" : "#eef0f1"),
           }}
         >

@@ -2021,7 +2021,7 @@ export const PreviewDialog = ({
 
     <DialogContent
       sx={{
-        p: 3,
+        p: { xs: 1.5, sm: 3 },
         flex: 1,
         overflow: "auto",
         display: "flex",

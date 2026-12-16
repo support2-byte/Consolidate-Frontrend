@@ -340,7 +340,7 @@ const DocumentTracker = ({ orderId, kind, onSendAgain, refreshKey = 0 }) => {
 
   if (!orderId && !kind)
     return (
-      <Box sx={{ p: 3 }}>
+      <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
         <Typography color="text.secondary">
           Open a document from an order to see what was sent for it.
         </Typography>
@@ -391,7 +391,7 @@ const DocumentTracker = ({ orderId, kind, onSendAgain, refreshKey = 0 }) => {
           label="Status"
           value={filters.status}
           onChange={setFilter("status")}
-          sx={{ width: 170, bgcolor: "background.paper" }}
+          sx={{ width: { xs: "100%", sm: 170 }, bgcolor: "background.paper" }}
         >
           {STATUS_OPTIONS.map(([value, label]) => (
             <MenuItem key={value} value={value}>
@@ -407,7 +407,7 @@ const DocumentTracker = ({ orderId, kind, onSendAgain, refreshKey = 0 }) => {
           label="Signer"
           value={filters.role}
           onChange={setFilter("role")}
-          sx={{ width: 130, bgcolor: "background.paper" }}
+          sx={{ width: { xs: "100%", sm: 130 }, bgcolor: "background.paper" }}
         >
           <MenuItem value="all">Everyone</MenuItem>
           <MenuItem value="sender">Senders</MenuItem>
@@ -421,7 +421,7 @@ const DocumentTracker = ({ orderId, kind, onSendAgain, refreshKey = 0 }) => {
           onChange={setFilter("from")}
           InputLabelProps={{ shrink: true }}
           inputProps={{ max: filters.to || undefined }}
-          sx={{ width: 160, bgcolor: "background.paper" }}
+          sx={{ width: { xs: "100%", sm: 160 }, bgcolor: "background.paper" }}
         />
         <TextField
           size="small"
@@ -431,7 +431,7 @@ const DocumentTracker = ({ orderId, kind, onSendAgain, refreshKey = 0 }) => {
           onChange={setFilter("to")}
           InputLabelProps={{ shrink: true }}
           inputProps={{ min: filters.from || undefined }}
-          sx={{ width: 160, bgcolor: "background.paper" }}
+          sx={{ width: { xs: "100%", sm: 160 }, bgcolor: "background.paper" }}
         />
         {filtersActive && (
           <Button

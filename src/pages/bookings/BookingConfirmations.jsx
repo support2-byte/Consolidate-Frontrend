@@ -260,7 +260,8 @@ export default function BookingConfirmationsPage() {
         </Paper>
       ) : (
         <Paper>
-          <Table>
+          <Box sx={{ width: "100%", overflowX: "auto" }}>
+          <Table sx={{ minWidth: { xs: 640, md: 0 } }}>
             <TableHead>
               <TableRow>
                 <TableCell padding="checkbox" />
@@ -296,6 +297,7 @@ export default function BookingConfirmationsPage() {
               )}
             </TableBody>
           </Table>
+          </Box>
         </Paper>
       )}
 

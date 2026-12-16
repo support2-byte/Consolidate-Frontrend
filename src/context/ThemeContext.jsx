@@ -110,12 +110,30 @@ export function ThemeProvider({ children }) {
       typography: {
         fontFamily: "Roboto, Arial, sans-serif",
 
-        h1: { fontWeight: 700 },
-        h2: { fontWeight: 700 },
-        h3: { fontWeight: 700 },
-        h4: { fontWeight: 600 },
-        h5: { fontWeight: 600 },
-        h6: { fontWeight: 600 },
+        h1: {
+          fontWeight: 700,
+          "@media (max-width:599.95px)": { fontSize: "2.6rem" },
+        },
+        h2: {
+          fontWeight: 700,
+          "@media (max-width:599.95px)": { fontSize: "2.2rem" },
+        },
+        h3: {
+          fontWeight: 700,
+          "@media (max-width:599.95px)": { fontSize: "1.9rem" },
+        },
+        h4: {
+          fontWeight: 600,
+          "@media (max-width:599.95px)": { fontSize: "1.55rem" },
+        },
+        h5: {
+          fontWeight: 600,
+          "@media (max-width:599.95px)": { fontSize: "1.3rem" },
+        },
+        h6: {
+          fontWeight: 600,
+          "@media (max-width:599.95px)": { fontSize: "1.1rem" },
+        },
 
         button: {
           textTransform: "none",
@@ -149,6 +167,23 @@ export function ThemeProvider({ children }) {
             body: {
               backgroundColor: theme.palette.background.default,
               color: theme.palette.text.primary,
+            },
+
+            html: {
+              WebkitTextSizeAdjust: "100%",
+              textSizeAdjust: "100%",
+              WebkitTapHighlightColor: "transparent",
+            },
+
+            "button, [role='button'], a, input, select, textarea, label": {
+              touchAction: "manipulation",
+            },
+
+            "@media (max-width:899.95px) and (pointer: coarse)": {
+              "input:not([type='checkbox']):not([type='radio']), select, textarea":
+                {
+                  fontSize: "16px !important",
+                },
             },
 
             "*::-webkit-scrollbar": {
@@ -200,7 +235,125 @@ export function ThemeProvider({ children }) {
               backgroundColor: theme.palette.background.paper,
               backgroundImage: "none",
               border: isDark ? `1px solid ${theme.palette.divider}` : "none",
+
+              [theme.breakpoints.down("sm")]: {
+                minWidth: "0 !important",
+                "&:not(.MuiDialog-paperWidthXs)": {
+                  margin: 0,
+                  width: "100% !important",
+                  maxWidth: "100% !important",
+                  height: "100% !important",
+                  maxHeight: "100% !important",
+                  borderRadius: "0 !important",
+                  border: "none",
+                },
+                "&.MuiDialog-paperWidthXs": {
+                  margin: 12,
+                  width: "calc(100% - 24px)",
+                  maxWidth: "calc(100% - 24px) !important",
+                  maxHeight: "calc(100% - 24px)",
+                },
+              },
             }),
+          },
+        },
+
+        MuiDialogTitle: {
+          styleOverrides: {
+            root: ({ theme }) => ({
+              [theme.breakpoints.down("sm")]: {
+                paddingLeft: 16,
+                paddingRight: 16,
+                paddingTop: 12,
+                paddingBottom: 12,
+                fontSize: "1.1rem",
+                wordBreak: "break-word",
+              },
+            }),
+          },
+        },
+
+        MuiDialogContent: {
+          styleOverrides: {
+            root: ({ theme }) => ({
+              [theme.breakpoints.down("sm")]: {
+                paddingLeft: 16,
+                paddingRight: 16,
+              },
+            }),
+          },
+        },
+
+        MuiDialogActions: {
+          styleOverrides: {
+            root: ({ theme }) => ({
+              [theme.breakpoints.down("sm")]: {
+                flexWrap: "wrap",
+                gap: 8,
+                paddingLeft: 16,
+                paddingRight: 16,
+                paddingBottom: "max(12px, env(safe-area-inset-bottom))",
+                "& > :not(style) ~ :not(style)": { marginLeft: 0 },
+              },
+            }),
+          },
+        },
+
+        MuiTabs: {
+          styleOverrides: {
+            scroller: ({ theme }) => ({
+              [theme.breakpoints.down("md")]: {
+                overflowX: "auto !important",
+                scrollbarWidth: "none",
+                WebkitOverflowScrolling: "touch",
+                "&::-webkit-scrollbar": { display: "none" },
+              },
+            }),
+          },
+        },
+
+        MuiToggleButtonGroup: {
+          styleOverrides: {
+            root: ({ theme }) => ({
+              [theme.breakpoints.down("sm")]: {
+                maxWidth: "100%",
+                overflowX: "auto",
+                scrollbarWidth: "none",
+                "&::-webkit-scrollbar": { display: "none" },
+                "& .MuiToggleButton-root": {
+                  flexShrink: 0,
+                  whiteSpace: "nowrap",
+                },
+              },
+            }),
+          },
+        },
+
+        MuiTablePagination: {
+          styleOverrides: {
+            toolbar: ({ theme }) => ({
+              [theme.breakpoints.down("sm")]: {
+                flexWrap: "wrap",
+                justifyContent: "center",
+                paddingLeft: 8,
+                paddingRight: 8,
+                rowGap: 4,
+              },
+            }),
+            spacer: ({ theme }) => ({
+              [theme.breakpoints.down("sm")]: { display: "none" },
+            }),
+          },
+        },
+
+        MuiIconButton: {
+          styleOverrides: {
+            sizeSmall: {
+              "@media (pointer: coarse)": {
+                minWidth: 36,
+                minHeight: 36,
+              },
+            },
           },
         },
 
@@ -355,6 +508,10 @@ export function ThemeProvider({ children }) {
             root: ({ theme }) => ({
               borderColor: theme.palette.divider,
               color: theme.palette.text.primary,
+              [theme.breakpoints.down("sm")]: {
+                paddingLeft: 10,
+                paddingRight: 10,
+              },
             }),
 
             head: {

@@ -476,6 +476,7 @@ export default function ETAMonitoringPage() {
                   t.palette.mode === "dark" ? "#3a3238" : "#fff8f1",
               }}
             >
+              <Box sx={{ width: "100%", overflowX: "auto" }}>
               <Table size="small">
                 <TableHead sx={{ bgcolor: "transparent" }}>
                   <TableRow sx={{ bgcolor: "transparent" }}>
@@ -506,6 +507,7 @@ export default function ETAMonitoringPage() {
                   ))}
                 </TableBody>
               </Table>
+              </Box>
             </TableCell>
           </TableRow>
         )}
@@ -674,7 +676,7 @@ export default function ETAMonitoringPage() {
   const colSpan = tab === 0 ? 8 : tab === 1 ? 7 : 9;
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
       <Stack
         direction="row"
         justifyContent="space-between"

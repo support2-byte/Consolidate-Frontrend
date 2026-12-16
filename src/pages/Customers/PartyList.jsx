@@ -15,6 +15,7 @@ import {
   TablePagination,
   TableRow,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
@@ -75,7 +76,16 @@ export default function PartyList({ role }) {
     const q = search.trim().toLowerCase();
     if (!q) return rows;
     return rows.filter((r) =>
-      [r.name, r.zohoId, r.email, r.phone].some((v) =>
+      [
+        r.name,
+        r.zohoId,
+        r.email,
+        r.phone,
+        r.emiratesId,
+        r.cnic,
+        r.passport,
+        r.notes,
+      ].some((v) =>
         String(v ?? "")
           .toLowerCase()
           .includes(q),
@@ -91,7 +101,7 @@ export default function PartyList({ role }) {
   const open = (r) =>
     navigate(`/customers/party/${encodeURIComponent(r.zohoId)}?role=${role}`);
 
-  const colCount = showFinance ? 9 : 7;
+  const colCount = showFinance ? 13 : 11;
 
   return (
     <Box sx={{ p: { xs: 2, md: 3 } }}>
@@ -139,13 +149,17 @@ export default function PartyList({ role }) {
           bgcolor: "background.paper",
         }}
       >
-        <Table size="small" sx={{ minWidth: 900 }}>
+        <Table size="small" sx={{ minWidth: 1400 }}>
           <TableHead>
             <TableRow>
               <TableCell sx={headCell}>Name</TableCell>
               <TableCell sx={headCell}>Zoho ID</TableCell>
               <TableCell sx={headCell}>Email</TableCell>
               <TableCell sx={headCell}>Phone</TableCell>
+              <TableCell sx={headCell}>Emirates ID</TableCell>
+              <TableCell sx={headCell}>CNIC</TableCell>
+              <TableCell sx={headCell}>Passport</TableCell>
+              <TableCell sx={headCell}>Zoho Notes</TableCell>
               <TableCell sx={headCell}>Status</TableCell>
               <TableCell align="right" sx={headCell}>
                 Orders
@@ -200,6 +214,26 @@ export default function PartyList({ role }) {
                     <TableCell>{r.zohoId}</TableCell>
                     <TableCell>{r.email || "-"}</TableCell>
                     <TableCell>{r.phone || "-"}</TableCell>
+                    <TableCell>{r.emiratesId || "-"}</TableCell>
+                    <TableCell>{r.cnic || "-"}</TableCell>
+                    <TableCell>{r.passport || "-"}</TableCell>
+                    <TableCell sx={{ maxWidth: 220 }}>
+                      {r.notes ? (
+                        <Tooltip
+                          title={
+                            <span style={{ whiteSpace: "pre-wrap" }}>
+                              {r.notes}
+                            </span>
+                          }
+                        >
+                          <Typography variant="body2" noWrap>
+                            {r.notes}
+                          </Typography>
+                        </Tooltip>
+                      ) : (
+                        "-"
+                      )}
+                    </TableCell>
                     <TableCell>
                       {r.status == null ? (
                         "-"

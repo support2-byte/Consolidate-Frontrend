@@ -523,7 +523,7 @@ export default function FinanceReportsModal({ open, onClose }) {
                   setFilters((f) => ({ ...f, from: e.target.value }))
                 }
                 helperText="Consignment created date"
-                sx={{ width: 190 }}
+                sx={{ width: { xs: "100%", sm: 190 } }}
               />
               <TextField
                 size="small"
@@ -538,7 +538,7 @@ export default function FinanceReportsModal({ open, onClose }) {
                   !!(filters.from && filters.to && filters.from > filters.to)
                 }
                 helperText=" "
-                sx={{ width: 190 }}
+                sx={{ width: { xs: "100%", sm: 190 } }}
               />
               <TextField
                 size="small"
@@ -549,7 +549,7 @@ export default function FinanceReportsModal({ open, onClose }) {
                   setFilters((f) => ({ ...f, numberFrom: e.target.value }))
                 }
                 helperText="Optional"
-                sx={{ width: 170 }}
+                sx={{ width: { xs: "100%", sm: 170 } }}
               />
               <TextField
                 size="small"
@@ -560,7 +560,7 @@ export default function FinanceReportsModal({ open, onClose }) {
                   setFilters((f) => ({ ...f, numberTo: e.target.value }))
                 }
                 helperText="Optional"
-                sx={{ width: 170 }}
+                sx={{ width: { xs: "100%", sm: 170 } }}
               />
               <Button
                 variant="contained"

@@ -433,6 +433,7 @@ const Places = () => {
           </Box>
         )}
 
+        <Box sx={{ width: "100%", overflowX: "auto" }}>
         <Table sx={{ minWidth: 650 }} aria-label="places table">
           <TableHead sx={{ bgcolor: "primary.main" }}>
             <TableRow>
@@ -539,6 +540,7 @@ const Places = () => {
             )}
           </TableBody>
         </Table>
+        </Box>
       </Paper>
 
       <Dialog
@@ -565,7 +567,7 @@ const Places = () => {
           {state.editMode ? "Edit Place Details" : "Add New Place"}
         </DialogTitle>
 
-        <DialogContent sx={{ p: 3 }}>
+        <DialogContent sx={{ p: { xs: 2, sm: 3 } }}>
           <Typography
             variant="body1"
             color="text.secondary"
@@ -577,7 +579,7 @@ const Places = () => {
           </Typography>
 
           <Grid container spacing={3}>
-            <Grid item size={6}>
+            <Grid item size={{ xs: 12, sm: 6 }}>
               <Autocomplete
                 freeSolo
                 fullWidth
@@ -641,7 +643,7 @@ const Places = () => {
               />
             </Grid>
 
-            <Grid item size={3}>
+            <Grid item size={{ xs: 6, sm: 3 }}>
               <TextField
                 fullWidth
                 label="Latitude"
@@ -662,7 +664,7 @@ const Places = () => {
               />
             </Grid>
 
-            <Grid item size={3}>
+            <Grid item size={{ xs: 6, sm: 3 }}>
               <TextField
                 fullWidth
                 label="Longitude"
@@ -683,7 +685,7 @@ const Places = () => {
               />
             </Grid>
 
-            <Grid item size={4}>
+            <Grid item size={{ xs: 12, sm: 4 }}>
               <TextField
                 fullWidth
                 label="Country"
@@ -703,7 +705,7 @@ const Places = () => {
                 }
               />
             </Grid>
-            <Grid item size={4}>
+            <Grid item size={{ xs: 12, sm: 4 }}>
               <TextField
                 fullWidth
                 label="Port (short name)"
@@ -718,7 +720,7 @@ const Places = () => {
                 helperText="Shown on the tracking page. Falls back to Name if empty."
               />
             </Grid>
-            <Grid item size={6}>
+            <Grid item size={{ xs: 12, sm: 6 }}>
               <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
                 <FormControlLabel
                   control={

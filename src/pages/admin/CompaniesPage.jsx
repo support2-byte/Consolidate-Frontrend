@@ -149,7 +149,7 @@ export default function CompaniesPage() {
   };
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
       <Stack
         direction="row"
         justifyContent="space-between"
@@ -180,7 +180,8 @@ export default function CompaniesPage() {
             <CircularProgress size={28} />
           </Box>
         ) : (
-          <Table>
+          <Box sx={{ width: "100%", overflowX: "auto" }}>
+          <Table sx={{ minWidth: { xs: 640, md: 0 } }}>
             <TableHead>
               <TableRow>
                 <TableCell>Logo</TableCell>
@@ -278,6 +279,7 @@ export default function CompaniesPage() {
               )}
             </TableBody>
           </Table>
+          </Box>
         )}
       </Paper>
 

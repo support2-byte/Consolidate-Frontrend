@@ -137,7 +137,7 @@ export default function ContainerReleases() {
   return (
     <Paper
       sx={{
-        p: 3,
+        p: { xs: 1.5, sm: 3 },
         borderRadius: 3,
         boxShadow: 3,
         bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa",
@@ -176,9 +176,10 @@ export default function ContainerReleases() {
         sx={{
           borderRadius: 2,
           width: "100%",
+          overflowX: "auto",
         }}
       >
-        <Table stickyHeader>
+        <Table stickyHeader sx={{ minWidth: { xs: 900, md: 0 } }}>
           <TableHead>
             <TableRow>
               <StyledTableHeadCell>Container</StyledTableHeadCell>

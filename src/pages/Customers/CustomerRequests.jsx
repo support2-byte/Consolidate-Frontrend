@@ -165,6 +165,7 @@ export default function CustomerRequests() {
       </Tabs>
 
       <Paper variant="outlined">
+        <Box sx={{ width: "100%", overflowX: "auto" }}>
         <Table size="small">
           <TableHead>
             <TableRow>
@@ -256,6 +257,7 @@ export default function CustomerRequests() {
               })}
           </TableBody>
         </Table>
+        </Box>
       </Paper>
 
       <Dialog

@@ -768,7 +768,7 @@ const OrderModalView = ({
                   variant="outlined"
                   sx={{ borderRadius: 2.5, border: `1px solid ${T.grey200}` }}
                 >
-                  <CardContent sx={{ p: 3 }}>
+                  <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
                     <SectionHeader
                       icon={
                         <InfoIcon
@@ -829,7 +829,7 @@ const OrderModalView = ({
                     variant="outlined"
                     sx={{ borderRadius: 2.5, border: `1px solid ${T.grey200}` }}
                   >
-                    <CardContent sx={{ p: 3 }}>
+                    <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
                       <SectionHeader
                         icon={
                           <PersonIcon
@@ -861,7 +861,7 @@ const OrderModalView = ({
                     variant="outlined"
                     sx={{ borderRadius: 2.5, border: `1px solid ${T.grey200}` }}
                   >
-                    <CardContent sx={{ p: 3 }}>
+                    <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
                       <SectionHeader
                         icon={
                           <PersonIcon
@@ -886,7 +886,7 @@ const OrderModalView = ({
                   variant="outlined"
                   sx={{ borderRadius: 2.5, border: `1px solid ${T.grey200}` }}
                 >
-                  <CardContent sx={{ p: 3 }}>
+                  <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
                     <SectionHeader
                       icon={
                         <InventoryIcon
@@ -910,7 +910,7 @@ const OrderModalView = ({
                     variant="outlined"
                     sx={{ borderRadius: 2.5, border: `1px solid ${T.grey200}` }}
                   >
-                    <CardContent sx={{ p: 3 }}>
+                    <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
                       <SectionHeader
                         icon={
                           <HistoryIcon

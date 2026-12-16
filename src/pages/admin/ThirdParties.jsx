@@ -259,7 +259,7 @@ const ThirdParties = () => {
   );
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
       <Box
         sx={{
           display: "flex",
@@ -351,7 +351,8 @@ const ThirdParties = () => {
             </Button>
           </Alert>
         )}
-        <Table>
+        <Box sx={{ width: "100%", overflowX: "auto" }}>
+        <Table sx={{ minWidth: { xs: 640, md: 0 } }}>
           <TableHead sx={{ background: "#0d6c6a", color: "#fff" }}>
             <TableRow>
               <TableCell sx={{ color: "#fff" }}>
@@ -472,6 +473,7 @@ const ThirdParties = () => {
             )}
           </TableBody>
         </Table>
+        </Box>
       </Paper>
 
       <Dialog

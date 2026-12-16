@@ -239,7 +239,7 @@ export const OrderDetailedLayout = ({ trackingData, timelineSteps = [] }) => {
                 <Paper
                   variant="outlined"
                   sx={{
-                    p: 3,
+                    p: { xs: 1.5, sm: 3 },
                     mt: 3,
                     bgcolor: (t) =>
                       t.palette.mode === "dark" ? "#523e35" : "#fffbeb",
