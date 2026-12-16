@@ -11,6 +11,7 @@ import Consignments from "./pages/consignments/Consignments";
 import ContainerForm from "./pages/Containers/AddContainer";
 import ContainerReleases from "./pages/Containers/ContainerReleases";
 import CustomerAdd from "./pages/Customers/AddCustomer";
+import CustomerDetail from "./pages/Customers/CustomerDetail";
 import CustomerRequests from "./pages/Customers/CustomerRequests";
 import Customers from "./pages/Customers/Customers";
 import DashboardCharts from "./pages/dashboard/DashboardCharts";
@@ -30,6 +31,7 @@ import { Navigate, Outlet, createBrowserRouter } from "react-router-dom";
 import NotificationSettings from "./pages/notifications/NotificationSetting";
 import OrderForm from "./pages/Orders/AddOrder";
 import OrderTrackingPage from "./pages/tracking/OrderTrackingPage";
+import OrderView from "./pages/Orders/OrderView";
 import OrdersList from "./pages/Orders/Orders";
 import PaymentTypes from "./pages/admin/PaymentTypes";
 import Places from "./pages/admin/Places";
@@ -69,6 +71,14 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute permission={{ module: "customers", action: "view" }}>
             <Customers />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "customers/party/:zohoId",
+        element: (
+          <ProtectedRoute permission={{ module: "customers", action: "view" }}>
+            <CustomerDetail />
           </ProtectedRoute>
         ),
       },
@@ -146,6 +156,14 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute permission={{ module: "orders", action: "create" }}>
             <OrderForm mode="add" />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "orders/:id",
+        element: (
+          <ProtectedRoute permission={{ module: "orders", action: "view" }}>
+            <OrderView />
           </ProtectedRoute>
         ),
       },

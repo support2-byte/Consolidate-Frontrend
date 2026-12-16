@@ -1,13 +1,65 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { Box, Typography, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TablePagination, Paper, CircularProgress, Button, TextField, Tabs, Tab, Stack, MenuItem, FormControl, InputLabel, Select, IconButton, Collapse, Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material";
+import {
+  Box,
+  Typography,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TablePagination,
+  Paper,
+  CircularProgress,
+  Button,
+  TextField,
+  Tabs,
+  Tab,
+  Stack,
+  MenuItem,
+  FormControl,
+  InputLabel,
+  Select,
+  IconButton,
+  Collapse,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+} from "@mui/material";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
 import { toast } from "react-toastify";
 import { api } from "../../libs/client";
-import { ACTIONS, CONSIGNMENT_FINAL, ETA_REACHED, FINAL, FLAG_INFO, MAX_GRACE, NEEDS_ATTENTION, ORANGE, TEAL, actionBtn, addDays, etaBounds, formatDate, head, statusChip, subHead, subHeadCell, tealText, toLocalISO } from "../../utils/eta-monitoring/ETAMonitoringPage.helpers";
-import { CopyText, HELP, HeadCell, chip, flagChips, statusCell } from "../../components/eta-monitoring/ETAMonitoringPage.parts";
+import {
+  ACTIONS,
+  BUCKETS,
+  CONSIGNMENT_FINAL,
+  FINAL,
+  MAX_GRACE,
+  ORANGE,
+  TEAL,
+  actionBtn,
+  addDays,
+  etaBounds,
+  formatDate,
+  head,
+  statusChip,
+  subHead,
+  subHeadCell,
+  tealText,
+  toLocalISO,
+} from "../../utils/eta-monitoring/ETAMonitoringPage.helpers";
+import {
+  CopyText,
+  HELP,
+  HeadCell,
+  chip,
+  dueChip,
+  statusCell,
+} from "../../components/eta-monitoring/ETAMonitoringPage.parts";
 
 export default function ETAMonitoringPage() {
   const [tab, setTab] = useState(0);
@@ -20,7 +72,7 @@ export default function ETAMonitoringPage() {
   const [running, setRunning] = useState(false);
   const [statusFilter, setStatusFilter] = useState("");
   const [statusOptions, setStatusOptions] = useState([]);
-  const [flagFilter, setFlagFilter] = useState("");
+  const [bucket, setBucket] = useState("");
   const [etaFrom, setEtaFrom] = useState("");
   const [etaTo, setEtaTo] = useState("");
   const [counts, setCounts] = useState({});
@@ -31,7 +83,7 @@ export default function ETAMonitoringPage() {
   const [cid, setCid] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const scopeKey = tab === 1 ? "consignments" : "items";
+  const unit = tab === 1 ? "consignments" : "orders";
 
   const groups = useMemo(() => {
     if (tab !== 0) return [];
@@ -66,7 +118,7 @@ export default function ETAMonitoringPage() {
           limit: rowsPerPage,
           search,
           status: statusFilter,
-          ...(tab < 2 && flagFilter ? { flag: flagFilter } : {}),
+          ...(tab < 2 && bucket ? { bucket } : {}),
           ...(tab < 2 && etaFrom ? { eta_from: etaFrom } : {}),
           ...(tab < 2 && etaTo ? { eta_to: etaTo } : {}),
         },
@@ -81,16 +133,7 @@ export default function ETAMonitoringPage() {
     } finally {
       setLoading(false);
     }
-  }, [
-    tab,
-    page,
-    rowsPerPage,
-    search,
-    statusFilter,
-    flagFilter,
-    etaFrom,
-    etaTo,
-  ]);
+  }, [tab, page, rowsPerPage, search, statusFilter, bucket, etaFrom, etaTo]);
 
   const loadStatusOptions = useCallback(async () => {
     try {
@@ -98,6 +141,7 @@ export default function ETAMonitoringPage() {
         tab === 1
           ? "/api/eta-monitor/consignment-statuses"
           : "/api/eta-monitor/statuses",
+        { params: tab === 2 ? { scope: "log" } : {} },
       );
       setStatusOptions(data.statuses || []);
     } catch {}
@@ -118,7 +162,7 @@ export default function ETAMonitoringPage() {
     setTab(v);
     setPage(0);
     setStatusFilter("");
-    setFlagFilter("");
+    setBucket("");
     setOpenGroups({});
   };
 
@@ -128,7 +172,9 @@ export default function ETAMonitoringPage() {
       const { data } = await api.post("/api/eta-monitor/run");
       const s = data.summary;
       toast.success(
-        `Check complete: ${s.notified} flagged, ${s.statusChanges} status resets.`,
+        s.email?.sent
+          ? `Check complete: ${s.statusChanges} status resets. Email sent for ${s.email.count} orders.`
+          : `Check complete: ${s.statusChanges} status resets.`,
       );
       load();
       loadStatusOptions();
@@ -190,6 +236,7 @@ export default function ETAMonitoringPage() {
     if (FINAL.includes(r.status))
       return <Typography variant="body2">-</Typography>;
     const limitReached = (r.grace_used ?? 0) >= MAX_GRACE;
+    const canDelay = r.days_left != null && r.days_left <= 0 && !r.is_delayed;
     return (
       <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
         <Button
@@ -204,7 +251,7 @@ export default function ETAMonitoringPage() {
         >
           Update ETA
         </Button>
-        {r.needs_attention && (
+        {canDelay && (
           <Button
             size="small"
             variant="outlined"
@@ -215,7 +262,7 @@ export default function ETAMonitoringPage() {
             Mark Delayed
           </Button>
         )}
-        {r.needs_attention && limitReached && (
+        {canDelay && limitReached && (
           <Typography
             variant="caption"
             color="text.secondary"
@@ -247,7 +294,7 @@ export default function ETAMonitoringPage() {
         >
           Update ETA
         </Button>
-        {r.needs_attention && (
+        {r.days_left != null && r.days_left <= 0 && !r.is_delayed && (
           <Button
             size="small"
             variant="outlined"
@@ -264,8 +311,8 @@ export default function ETAMonitoringPage() {
 
   const renderItemGroup = (g) => {
     const isOpen = !!openGroups[g.key];
-    const na = g.items.filter((i) => i.needs_attention).length;
-    const er = g.items.filter((i) => i.eta_reached).length;
+    const dueDays = g.items.map((i) => i.days_left).filter((d) => d != null);
+    const soonest = dueDays.length ? Math.min(...dueDays) : null;
 
     return (
       <Fragment key={g.key}>
@@ -299,24 +346,9 @@ export default function ETAMonitoringPage() {
               {g.items.length} item{g.items.length > 1 ? "s" : ""}
             </Typography>
           </TableCell>
-          <TableCell colSpan={4} />
-          <TableCell>
-            <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
-              {na > 0 &&
-                chip(
-                  `${na} ${NEEDS_ATTENTION.label}`,
-                  NEEDS_ATTENTION.bg,
-                  NEEDS_ATTENTION.text,
-                )}
-              {er > 0 &&
-                chip(
-                  `${er} ${ETA_REACHED.label}`,
-                  ETA_REACHED.bg,
-                  ETA_REACHED.text,
-                )}
-            </Stack>
-          </TableCell>
-          <TableCell />
+          <TableCell colSpan={2} />
+          <TableCell>{dueChip(soonest)}</TableCell>
+          <TableCell colSpan={2} />
         </TableRow>
 
         {isOpen && (
@@ -333,19 +365,13 @@ export default function ETAMonitoringPage() {
               >
                 Items in this order ({g.items.length})
               </TableCell>
-              {[
-                "Receiver",
-                "Status",
-                "In Status",
-                "Grace",
-                "ETA",
-                "Flag",
-                "Actions",
-              ].map((h) => (
-                <TableCell key={h} sx={subHead}>
-                  {h}
-                </TableCell>
-              ))}
+              {["Receiver", "Status", "ETA", "Due", "Grace", "Actions"].map(
+                (h) => (
+                  <TableCell key={h} sx={subHead}>
+                    {h}
+                  </TableCell>
+                ),
+              )}
             </TableRow>
 
             {g.items.map((r, i) => {
@@ -385,17 +411,14 @@ export default function ETAMonitoringPage() {
                   </TableCell>
                   <TableCell>{statusCell(r)}</TableCell>
                   <TableCell sx={{ fontSize: 13 }}>
-                    {r.days_in_status}d
+                    {formatDate(r.eta)}
                   </TableCell>
+                  <TableCell>{dueChip(r.days_left)}</TableCell>
                   <TableCell sx={{ fontSize: 13 }}>
                     {FINAL.includes(r.status)
                       ? "-"
                       : `${r.grace_used}/${MAX_GRACE}`}
                   </TableCell>
-                  <TableCell sx={{ fontSize: 13 }}>
-                    {formatDate(r.eta)}
-                  </TableCell>
-                  <TableCell>{flagChips(r)}</TableCell>
                   <TableCell>{renderItemActions(r)}</TableCell>
                 </TableRow>
               );
@@ -434,27 +457,9 @@ export default function ETAMonitoringPage() {
           </TableCell>
           <TableCell>{statusCell(r)}</TableCell>
           <TableCell>{formatDate(r.eta)}</TableCell>
+          <TableCell>{dueChip(r.days_left)}</TableCell>
           <TableCell>
             {r.total_items} item{r.total_items > 1 ? "s" : ""}
-          </TableCell>
-          <TableCell>
-            <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
-              {r.needs_attention &&
-                chip(
-                  `${r.needs_attention_items} ${NEEDS_ATTENTION.label}`,
-                  NEEDS_ATTENTION.bg,
-                  NEEDS_ATTENTION.text,
-                )}
-              {r.eta_reached &&
-                chip(
-                  `${r.eta_reached_items} ${ETA_REACHED.label}`,
-                  ETA_REACHED.bg,
-                  ETA_REACHED.text,
-                )}
-              {!r.needs_attention && !r.eta_reached && (
-                <Typography variant="body2">-</Typography>
-              )}
-            </Stack>
           </TableCell>
           <TableCell>{renderConsignmentActions(r)}</TableCell>
         </TableRow>
@@ -474,7 +479,7 @@ export default function ETAMonitoringPage() {
               <Table size="small">
                 <TableHead sx={{ bgcolor: "transparent" }}>
                   <TableRow sx={{ bgcolor: "transparent" }}>
-                    {["Form Number", "Receiver", "Status", "ETA", "Flag"].map(
+                    {["Form Number", "Receiver", "Status", "ETA", "Due"].map(
                       (h) => (
                         <TableCell key={h} sx={subHeadCell}>
                           {h}
@@ -496,7 +501,7 @@ export default function ETAMonitoringPage() {
                       <TableCell sx={{ fontSize: 13 }}>
                         {formatDate(it.eta)}
                       </TableCell>
-                      <TableCell>{flagChips(it)}</TableCell>
+                      <TableCell>{dueChip(it.days_left)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -666,7 +671,7 @@ export default function ETAMonitoringPage() {
     );
   };
 
-  const colSpan = tab === 1 ? 7 : 9;
+  const colSpan = tab === 0 ? 8 : tab === 1 ? 7 : 9;
 
   return (
     <Box sx={{ p: 3 }}>
@@ -728,32 +733,25 @@ export default function ETAMonitoringPage() {
             }}
           >
             <li>
-              A daily check looks at every open item. Idle time is the number of
-              days since the status changed, or since the last grace or ETA
-              update.
+              Cards count {unit} by days left to their ETA, for the next 7 days.
+              Red means the ETA has already passed.
+            </li>
+            <li>Ready for Delivery and Shipment Delivered are not included.</li>
+            <li>
+              Click a card to filter the list. It works together with search,
+              status and ETA dates.
             </li>
             <li>
-              When idle time reaches half of the time between that date and the
-              ETA, the item is flagged <b>Needs Attention</b> and an email goes
-              to admins.
+              <b>Update ETA</b> sets a new date up to 30 days ahead. Every ETA
+              change counts as one grace, up to {MAX_GRACE}.
             </li>
             <li>
-              <b>Update ETA</b> sets a new date up to 30 days ahead, pre-filled
-              with the status's Grace Days. <b>Mark as Delayed</b> keeps the ETA
-              unchanged.
+              <b>Mark Delayed</b> appears once the ETA is reached and keeps the
+              ETA unchanged. Any status change resets grace and clears Delayed.
             </li>
             <li>
-              Every ETA change counts as one grace and restarts the idle clock.
-              The counter stops at {MAX_GRACE}. Items are never marked Delayed
-              automatically.
-            </li>
-            <li>
-              A consignment is flagged when any of its items is flagged.
-              Updating a consignment's ETA updates all its items.
-            </li>
-            <li>
-              Any status change resets grace used to 0 and clears the Delayed
-              mark.
+              Updating a consignment's ETA updates all its items. A daily email
+              lists orders reaching ETA within 7 days or already overdue.
             </li>
           </Box>
         </Paper>
@@ -851,75 +849,85 @@ export default function ETAMonitoringPage() {
             </>
           )}
         </Stack>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-          Items are flagged Needs Attention when they stay in one status past
-          the midpoint between the status date and the ETA.
-        </Typography>
       </Paper>
 
       {tab < 2 && (
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" },
-            gap: 2,
-            mb: 2,
-          }}
-        >
-          {FLAG_INFO.map((f) => {
-            const active = flagFilter === f.value;
-            const toggle = () => {
-              setFlagFilter(active ? "" : f.value);
-              setPage(0);
-            };
-            return (
-              <Paper
-                key={f.value}
-                elevation={0}
-                role="button"
-                tabIndex={0}
-                aria-pressed={active}
-                onClick={toggle}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    toggle();
-                  }
-                }}
-                sx={{
-                  p: 2,
-                  borderRadius: 2,
-                  cursor: "pointer",
-                  border: active ? `2px solid ${f.text}` : "1px solid #e8e8e8",
-                  borderLeft: `4px solid ${f.text}`,
-                  bgcolor: f.bg,
-                  boxShadow: active ? "0 2px 8px rgba(0,0,0,.15)" : "none",
-                  opacity: flagFilter && !active ? 0.6 : 1,
-                  transition: "all .15s ease",
-                  "&:hover": { opacity: 1 },
-                }}
-              >
-                <Stack direction="row" alignItems="baseline" spacing={1}>
+        <Box sx={{ mb: 2 }}>
+          <Stack
+            direction="row"
+            spacing={0.75}
+            alignItems="center"
+            sx={{ mb: 1 }}
+          >
+            <InfoOutlinedIcon sx={{ fontSize: 16, color: "text.secondary" }} />
+            <Typography variant="body2" color="text.secondary">
+              Number of {unit} reaching their ETA. Ready for Delivery and
+              Shipment Delivered are not included.
+            </Typography>
+          </Stack>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "repeat(3, 1fr)",
+                sm: "repeat(5, 1fr)",
+                md: "repeat(9, 1fr)",
+              },
+              gap: 1.5,
+            }}
+          >
+            {BUCKETS.map((b) => {
+              const active = bucket === b.value;
+              const count = counts[b.key] ?? 0;
+              const toggle = () => {
+                setBucket(active ? "" : b.value);
+                setPage(0);
+              };
+              return (
+                <Paper
+                  key={b.value}
+                  elevation={0}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={active}
+                  onClick={toggle}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      toggle();
+                    }
+                  }}
+                  sx={{
+                    p: 1.5,
+                    borderRadius: 2,
+                    cursor: "pointer",
+                    textAlign: "center",
+                    bgcolor: b.tone.bg,
+                    color: b.tone.text,
+                    boxShadow: active ? `0 0 0 3px ${b.tone.ring}` : "none",
+                    opacity: active || count > 0 ? 1 : 0.5,
+                    transition: "all .15s ease",
+                    "&:hover": { opacity: 1 },
+                  }}
+                >
                   <Typography
                     variant="h4"
                     fontWeight="bold"
-                    sx={{ color: f.text, lineHeight: 1 }}
+                    sx={{ lineHeight: 1, color: "inherit" }}
                   >
-                    {counts[f.value] ?? 0}
+                    {count}
                   </Typography>
-                  <Typography fontWeight={700} sx={{ color: f.text }}>
-                    {f.label}
+                  <Typography
+                    variant="body2"
+                    fontWeight={700}
+                    sx={{ mt: 0.5, color: "inherit" }}
+                  >
+                    {b.label}
                   </Typography>
-                </Stack>
-                <Typography
-                  variant="body2"
-                  sx={{ mt: 0.75, color: "text.secondary" }}
-                >
-                  {f.desc[scopeKey]}
-                </Typography>
-              </Paper>
-            );
-          })}
+                </Paper>
+              );
+            })}
+          </Box>
         </Box>
       )}
 
@@ -947,10 +955,9 @@ export default function ETAMonitoringPage() {
                     <TableCell sx={{ ...head, py: 1.5 }}>Form Number</TableCell>
                     <TableCell sx={head}>Receiver</TableCell>
                     <TableCell sx={head}>Status</TableCell>
-                    <HeadCell label="In Status" help={HELP.inStatus} />
-                    <HeadCell label="Grace Used" help={HELP.grace} />
                     <TableCell sx={head}>ETA</TableCell>
-                    <HeadCell label="Flag" help={HELP.flag} />
+                    <HeadCell label="Due" help={HELP.due} />
+                    <HeadCell label="Grace Used" help={HELP.grace} />
                     <TableCell sx={head}>Actions</TableCell>
                   </>
                 )}
@@ -960,8 +967,8 @@ export default function ETAMonitoringPage() {
                     <TableCell sx={{ ...head, py: 1.5 }}>Consignment</TableCell>
                     <TableCell sx={head}>Status</TableCell>
                     <TableCell sx={head}>ETA</TableCell>
+                    <HeadCell label="Due" help={HELP.due} />
                     <TableCell sx={head}>Items</TableCell>
-                    <HeadCell label="Flag" help={HELP.flag} />
                     <TableCell sx={head}>Actions</TableCell>
                   </>
                 )}
@@ -996,7 +1003,9 @@ export default function ETAMonitoringPage() {
                   >
                     {tab === 2
                       ? "Nothing logged yet."
-                      : "No items are being monitored yet. Click Run check now."}
+                      : search || statusFilter || etaFrom || etaTo || bucket
+                        ? "Nothing matches these filters."
+                        : "No items are being monitored yet. Click Run check now."}
                   </TableCell>
                 </TableRow>
               ) : tab === 0 ? (
