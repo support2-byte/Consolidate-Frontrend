@@ -20,6 +20,7 @@ import {
 import SendIcon from "@mui/icons-material/Send";
 import AttachFileIcon from "@mui/icons-material/AttachFile";
 import CloseIcon from "@mui/icons-material/Close";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import moment from "moment";
 import { getSocket } from "../../libs/socket";
 import {
@@ -152,7 +153,10 @@ export default function ChatSupportPage() {
     <Box
       sx={{
         display: "flex",
-        height: "calc(100vh - 100px)",
+        height: {
+          xs: ["calc(100vh - 88px)", "calc(100dvh - 88px)"],
+          md: "calc(100vh - 100px)",
+        },
         bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#FAFAF9",
         borderRadius: 2,
         overflow: "hidden",
@@ -162,11 +166,11 @@ export default function ChatSupportPage() {
     >
       <Box
         sx={{
-          width: 340,
+          width: { xs: "100%", md: 340 },
+          display: { xs: activeRoom ? "none" : "flex", md: "flex" },
           borderRight: "1px solid",
           borderColor: "rgba(9,125,118,0.15)",
           bgcolor: "background.paper",
-          display: "flex",
           flexDirection: "column",
         }}
       >
@@ -269,7 +273,14 @@ export default function ChatSupportPage() {
         </List>
       </Box>
 
-      <Box sx={{ flex: 1, display: "flex", flexDirection: "column" }}>
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          display: { xs: activeRoom ? "flex" : "none", md: "flex" },
+          flexDirection: "column",
+        }}
+      >
         {!activeRoom ? (
           <Box
             sx={{
@@ -311,6 +322,13 @@ export default function ChatSupportPage() {
               }}
             >
               <Stack direction="row" alignItems="center" spacing={1.5}>
+                <IconButton
+                  size="small"
+                  onClick={() => setActiveRoomId(null)}
+                  sx={{ display: { xs: "inline-flex", md: "none" }, ml: -0.5 }}
+                >
+                  <ArrowBackIcon />
+                </IconButton>
                 <Avatar
                   sx={{
                     bgcolor:

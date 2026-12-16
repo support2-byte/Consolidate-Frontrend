@@ -299,7 +299,7 @@ export default function CustomerForm({ mode = "add" }) {
     {
       field: "file_name",
       headerName: "File Name",
-      flex: 1,
+      flex: 1, minWidth: 130,
       renderCell: (params) => (
         <a
           href={`/api/customers/${id}/documents/${params.row.document_id}/download`}
@@ -314,14 +314,14 @@ export default function CustomerForm({ mode = "add" }) {
         </a>
       ),
     },
-    { field: "file_type", headerName: "File Type", flex: 1 },
-    { field: "file_size_formatted", headerName: "Size", flex: 1 },
-    { field: "uploaded_on_date_formatted", headerName: "Uploaded On", flex: 1 },
-    { field: "uploaded_by", headerName: "Uploaded By", flex: 1 },
+    { field: "file_type", headerName: "File Type", flex: 1, minWidth: 130 },
+    { field: "file_size_formatted", headerName: "Size", flex: 1, minWidth: 130 },
+    { field: "uploaded_on_date_formatted", headerName: "Uploaded On", flex: 1, minWidth: 130 },
+    { field: "uploaded_by", headerName: "Uploaded By", flex: 1, minWidth: 130 },
     {
       field: "actions",
       headerName: "Actions",
-      flex: 1,
+      flex: 1, minWidth: 130,
       renderCell: (params) => (
         <IconButton
           color="error"
@@ -333,8 +333,8 @@ export default function CustomerForm({ mode = "add" }) {
     },
   ];
   return (
-    <Paper sx={{ p: 3 }}>
-      <Paper elevation={3} sx={{ p: 3, mt: 3 }}>
+    <Paper sx={{ p: { xs: 2, sm: 3 } }}>
+      <Paper elevation={3} sx={{ p: { xs: 2, sm: 3 }, mt: 3 }}>
         <Grid
           container
           flexDirection="row"
@@ -347,7 +347,7 @@ export default function CustomerForm({ mode = "add" }) {
             Customer Info
           </Typography>
         </Grid>
-        <Box sx={{ display: "flex", gap: 2 }}>
+        <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 2 }}>
           <TextField
             fullWidth
             required
@@ -371,7 +371,7 @@ export default function CustomerForm({ mode = "add" }) {
             helperText={!form.email ? "Email is required" : ""}
           />
         </Box>
-        <Box sx={{ display: "flex", gap: 2, mt: 2 }}>
+        <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 2, mt: 2 }}>
           <FormControl fullWidth>
             <InputLabel id="associated_by-label">Associated By</InputLabel>
             <Select
@@ -397,7 +397,7 @@ export default function CustomerForm({ mode = "add" }) {
             onChange={handleChange}
           />
         </Box>
-        <Box sx={{ display: "flex", gap: 2, mt: 2 }}>
+        <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 2, mt: 2 }}>
           <TextField
             fullWidth
             label="Address"
@@ -442,7 +442,7 @@ export default function CustomerForm({ mode = "add" }) {
         </Button>
       </Paper>
       {mode === "edit" && (
-        <Paper elevation={3} sx={{ p: 3, mt: 3 }}>
+        <Paper elevation={3} sx={{ p: { xs: 2, sm: 3 }, mt: 3 }}>
           <CardContent sx={{ mt: 0, p: 0 }}>
             <Typography variant="h5" fontWeight="bold" mb={2}>
               Contacts

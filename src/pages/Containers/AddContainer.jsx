@@ -23,7 +23,14 @@ import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
 
 import { useContainerData } from "../../hooks/useContainerData";
 import { usePDFGenerators } from "../../hooks/usePDFGenerators";
-import ContainerTableRow from "../../components/containers/ContainerTableRow";
+import ContainerTableRow, {
+  ContainerMobileCard,
+} from "../../components/containers/ContainerTableRow";
+import {
+  MobileCardEmpty,
+  MobileCardList,
+  useIsPhone,
+} from "../../components/common/MobileCards";
 import ContainerFormModal from "../../components/containers/ContainerFormModal";
 import HistoryModal from "../../components/containers/HistoryModal";
 import ContainerEtaReportModal from "../../components/containers/ContainerEtaReportModal";
@@ -52,6 +59,7 @@ const filterFieldSx = {
 };
 
 const ContainerModule = ({ propContainers = [] }) => {
+  const isPhone = useIsPhone();
   const state = useContainerData(propContainers);
   const { places } = useContext(AppContext);
 
@@ -142,8 +150,8 @@ const ContainerModule = ({ propContainers = [] }) => {
   return (
     <Box
       sx={{
-        p: { xs: 2, md: 3 },
-        height: "100vh",
+        p: { xs: 0.5, sm: 2, md: 3 },
+        height: { xs: "auto", md: "100vh" },
         display: "flex",
         flexDirection: "column",
       }}
@@ -161,6 +169,8 @@ const ContainerModule = ({ propContainers = [] }) => {
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
+            flexWrap: "wrap",
+            gap: 1.5,
             mb: 2,
           }}
         >
@@ -170,7 +180,17 @@ const ContainerModule = ({ propContainers = [] }) => {
           >
             Container Master
           </Typography>
-          <Box sx={{ display: "flex", gap: 1.5 }}>
+          <Box
+            sx={{
+              display: "flex",
+              gap: 1.5,
+              flexWrap: "wrap",
+              width: { xs: "100%", sm: "auto" },
+              "& > .MuiButton-root": {
+                flex: { xs: "1 1 0", sm: "0 0 auto" },
+              },
+            }}
+          >
             <Button
               variant="outlined"
               startIcon={<AssessmentOutlinedIcon />}
@@ -178,7 +198,7 @@ const ContainerModule = ({ propContainers = [] }) => {
               sx={{
                 borderRadius: 2,
                 textTransform: "none",
-                px: 3,
+                px: { xs: 2, sm: 3 },
                 py: 1,
                 fontSize: "1rem",
                 borderColor: "#0d6c6a",
@@ -197,7 +217,7 @@ const ContainerModule = ({ propContainers = [] }) => {
               sx={{
                 borderRadius: 2,
                 textTransform: "none",
-                px: 5,
+                px: { xs: 2, sm: 5 },
                 py: 1,
                 fontSize: "1rem",
                 background: "#0d6c6a",
@@ -217,6 +237,12 @@ const ContainerModule = ({ propContainers = [] }) => {
             flexWrap: "wrap",
             gap: 1.5,
             alignItems: "center",
+            "@media (max-width:599.95px)": {
+              "& > .MuiFormControl-root": {
+                flex: "1 1 calc(50% - 8px)",
+                minWidth: "0 !important",
+              },
+            },
           }}
         >
           <TextField
@@ -328,6 +354,34 @@ const ContainerModule = ({ propContainers = [] }) => {
             overflow: "hidden",
           }}
         >
+          {isPhone ? (
+            <MobileCardList sx={{ pb: 1 }}>
+              {loadingContainers ? (
+                <MobileCardEmpty>
+                  <CircularProgress size={24} />
+                </MobileCardEmpty>
+              ) : error ? (
+                <MobileCardEmpty>
+                  <Typography variant="body2" color="error">
+                    {error}
+                  </Typography>
+                </MobileCardEmpty>
+              ) : containers.length === 0 ? (
+                <MobileCardEmpty>No containers found</MobileCardEmpty>
+              ) : (
+                containers.map((container, index) => (
+                  <ContainerMobileCard
+                    key={container.cid || index}
+                    container={container}
+                    loadingHistory={loadingHistory}
+                    onQuickEdit={handleQuickEdit}
+                    onEdit={handleEdit}
+                    onOpenHistory={openHistory}
+                  />
+                ))
+              )}
+            </MobileCardList>
+          ) : (
           <TableContainer
             component={Paper}
             sx={{ flex: 1, overflow: "auto", boxShadow: 3, borderRadius: 2 }}
@@ -401,6 +455,7 @@ const ContainerModule = ({ propContainers = [] }) => {
               </TableBody>
             </Table>
           </TableContainer>
+          )}
 
           {!loadingContainers && totalCount > 0 && (
             <TablePagination

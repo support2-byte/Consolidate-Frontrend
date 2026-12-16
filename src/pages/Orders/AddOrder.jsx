@@ -1266,7 +1266,7 @@ const OrderForm = () => {
     return (
       <Paper
         sx={{
-          p: 3,
+          p: { xs: 1.5, sm: 3 },
           borderRadius: 3,
           boxShadow: 3,
           bgcolor: (t) => (t.palette.mode === "dark" ? "#243044" : "#fafafa"),
@@ -1299,17 +1299,18 @@ const OrderForm = () => {
     <>
       <Paper
         sx={{
-          p: 3,
+          p: { xs: 1.5, sm: 3 },
           borderRadius: 3,
           boxShadow: 3,
           bgcolor: (t) => (t.palette.mode === "dark" ? "#243044" : "#fafafa"),
         }}
       >
-        <Box sx={{ p: 3 }}>
+        <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
           <Stack
-            direction="row"
+            direction={{ xs: "column", lg: "row" }}
             justifyContent="space-between"
-            alignItems="center"
+            alignItems={{ xs: "flex-start", lg: "center" }}
+            spacing={{ xs: 1.5, lg: 0 }}
             mb={3}
             className="MuiStack-root css-twoet5"
           >
@@ -1318,11 +1319,22 @@ const OrderForm = () => {
             </Typography>
             <Stack
               direction="row"
-              sx={{
+              sx={(theme) => ({
                 position: "sticky",
                 top: 63,
                 background: "background.paper",
-              }}
+                [theme.breakpoints.down("lg")]: {
+                  flexWrap: "wrap",
+                  width: "100%",
+                  "& > .MuiButton-root": {
+                    flex: "1 1 0",
+                    minWidth: 0,
+                    px: 1,
+                    whiteSpace: "normal",
+                    lineHeight: 1.25,
+                  },
+                },
+              })}
               gap={1}
             >
               <Button

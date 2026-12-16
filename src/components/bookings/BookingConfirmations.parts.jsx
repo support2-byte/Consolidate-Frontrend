@@ -288,6 +288,7 @@ export function BookingRow({
                   >
                     Items
                   </Typography>
+                  <Box sx={{ width: "100%", overflowX: "auto" }}>
                   <Table size="small">
                     <TableHead>
                       <TableRow>
@@ -314,6 +315,7 @@ export function BookingRow({
                       ))}
                     </TableBody>
                   </Table>
+                  </Box>
                 </Box>
               )}
               {b.expected_ship_date && (

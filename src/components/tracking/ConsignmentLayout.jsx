@@ -307,7 +307,7 @@ export const ConsignmentLayout = ({ trackingData, timelineSteps = [] }) => {
                             background:
                               "linear-gradient(135deg, #1b263b 0%, #0d6c6a 100%)",
                             color: "#fff",
-                            p: 3,
+                            p: { xs: 1.5, sm: 3 },
                           }}
                         >
                           <Typography variant="h6" fontWeight={700}>
@@ -432,7 +432,7 @@ export const ConsignmentLayout = ({ trackingData, timelineSteps = [] }) => {
                         {receiver.dropOffDetails?.length > 0 && (
                           <Box
                             sx={{
-                              p: 3,
+                              p: { xs: 1.5, sm: 3 },
                               bgcolor: (t) =>
                                 t.palette.mode === "dark"
                                   ? "#523e35"

@@ -142,7 +142,7 @@ export default function OrderTrackingPage() {
   };
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
       <Box sx={{ mb: 3 }}>
         <Typography variant="h4" fontWeight="bold" color="#f58220">
           Status History

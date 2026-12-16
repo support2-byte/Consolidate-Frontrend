@@ -23,7 +23,7 @@ const BarcodePrintTest = () => {
   };
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
       <Typography variant="h3" gutterBottom>
         Barcode Print Test
       </Typography>

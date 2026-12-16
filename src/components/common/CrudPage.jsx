@@ -37,6 +37,12 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 import CloseIcon from "@mui/icons-material/Close";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import {
+  MobileCard,
+  MobileCardEmpty,
+  MobileCardList,
+  useIsPhone,
+} from "./MobileCards";
 
 const TEAL = "#1a7a6e";
 const ORANGE = "#e07b2a";
@@ -68,6 +74,7 @@ export default function CrudPage({
   const [rowSyncingId, setRowSyncingId] = useState(null);
 
   const fullScreenImportModal = useMediaQuery("(max-width:600px)");
+  const isPhone = useIsPhone();
 
   const rows = isControlled ? externalRows : internalRows;
   const loading = isControlled ? !!externalLoading : internalLoading;
@@ -374,7 +381,7 @@ export default function CrudPage({
   );
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 0.5, sm: 2, md: 3 } }}>
       <Box
         sx={{
           display: "flex",
@@ -389,7 +396,7 @@ export default function CrudPage({
           {title}
         </Typography>
 
-        <Stack direction="row" spacing={1.5}>
+        <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
           {enableImportFromDoc && (
             <Button
               variant="outlined"
@@ -500,7 +507,11 @@ export default function CrudPage({
           placeholder="Search..."
           value={searchTerm}
           onChange={handleSearchChange}
-          sx={{ minWidth: 260, bgcolor: "background.paper" }}
+          sx={{
+            minWidth: { xs: 0, sm: 260 },
+            width: { xs: "100%", sm: "auto" },
+            bgcolor: "background.paper",
+          }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
@@ -527,7 +538,11 @@ export default function CrudPage({
                 setExtraFilterValue(e.target.value);
                 setPage(0);
               }}
-              sx={{ minWidth: 180, bgcolor: "background.paper" }}
+              sx={{
+                minWidth: { xs: 0, sm: 180 },
+                flex: { xs: "1 1 100%", sm: "0 0 auto" },
+                bgcolor: "background.paper",
+              }}
             >
               <MenuItem value="all">All</MenuItem>
               {extraFilter.options.map((o) => (
@@ -592,6 +607,89 @@ export default function CrudPage({
         </Stack>
       </Box>
 
+      {isPhone ? (
+        <MobileCardList>
+          {loading ? (
+            <MobileCardEmpty>
+              <CircularProgress
+                size={28}
+                sx={{ color: (t) => (t.palette.mode === "dark" ? "#92e8dd" : TEAL) }}
+              />
+            </MobileCardEmpty>
+          ) : paginatedRows.length === 0 ? (
+            <MobileCardEmpty>No records found.</MobileCardEmpty>
+          ) : (
+            paginatedRows.map((row) => {
+              const firstColumn =
+                columns.find((c) => /name|company|title/i.test(c.key)) ||
+                columns[0];
+              const otherColumns = columns.filter((c) => c !== firstColumn);
+              const cellValue = (c) =>
+                c.render ? c.render(row) : displayValue(row[c.key]);
+              return (
+                <MobileCard
+                  key={row.zoho_id}
+                  title={firstColumn ? cellValue(firstColumn) : null}
+                  fields={otherColumns.map((c) => ({
+                    label: c.label,
+                    value: cellValue(c),
+                  }))}
+                  footer={
+                    <Stack direction="row" spacing={0.5} justifyContent="flex-end">
+                      {onSyncRow && (
+                        <IconButton
+                          size="small"
+                          onClick={() => handleSyncRow(row)}
+                          disabled={
+                            rowSyncingId === row.zoho_id ||
+                            String(row.zoho_id).startsWith("LOCAL-")
+                          }
+                          sx={{
+                            color: (t) =>
+                              t.palette.mode === "dark" ? "#92e8dd" : TEAL,
+                          }}
+                        >
+                          {rowSyncingId === row.zoho_id ? (
+                            <CircularProgress
+                              size={16}
+                              sx={{
+                                color: (t) =>
+                                  t.palette.mode === "dark" ? "#92e8dd" : TEAL,
+                              }}
+                            />
+                          ) : (
+                            <SyncIcon fontSize="small" />
+                          )}
+                        </IconButton>
+                      )}
+                      <IconButton
+                        size="small"
+                        onClick={() => startEdit(row)}
+                        sx={{
+                          color: (t) =>
+                            t.palette.mode === "dark" ? "#92e8dd" : TEAL,
+                        }}
+                      >
+                        <EditIcon fontSize="small" />
+                      </IconButton>
+                      <IconButton
+                        size="small"
+                        onClick={() => handleDeleteClick(row.zoho_id)}
+                        sx={{
+                          color: (t) =>
+                            t.palette.mode === "dark" ? "#e99191" : "#c62828",
+                        }}
+                      >
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    </Stack>
+                  }
+                />
+              );
+            })
+          )}
+        </MobileCardList>
+      ) : (
       <Paper
         elevation={0}
         sx={{
@@ -738,6 +836,7 @@ export default function CrudPage({
           </Table>
         </TableContainer>
       </Paper>
+      )}
 
       <TablePagination
         component="div"
@@ -747,6 +846,13 @@ export default function CrudPage({
         rowsPerPage={rowsPerPage}
         onRowsPerPageChange={handleChangeRowsPerPage}
         rowsPerPageOptions={[10, 20, 50, 100]}
+        sx={{
+          "& .MuiTablePagination-toolbar": {
+            flexWrap: { xs: "wrap", sm: "nowrap" },
+            justifyContent: { xs: "center", sm: "flex-end" },
+          },
+          "& .MuiTablePagination-spacer": { display: { xs: "none", sm: "block" } },
+        }}
       />
 
       {enableImportFromDoc && (

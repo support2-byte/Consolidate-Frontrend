@@ -205,16 +205,18 @@ const Banks = () => {
   );
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
       <Box
         sx={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
+          flexWrap: "wrap",
+          gap: 2,
           mb: 3,
         }}
       >
-        <Box>
+        <Box sx={{ minWidth: 0, flex: "1 1 220px" }}>
           <Typography
             variant="h4"
             component="h1"
@@ -232,6 +234,7 @@ const Banks = () => {
           startIcon={<AddIcon />}
           onClick={() => handleOpenDialog()}
           size="large"
+          sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
         >
           Add New Bank
         </Button>
@@ -258,7 +261,8 @@ const Banks = () => {
             </Button>
           </Alert>
         )}
-        <Table>
+        <Box sx={{ width: "100%", overflowX: "auto" }}>
+        <Table sx={{ minWidth: { xs: 640, md: 0 } }}>
           <TableHead sx={{ background: "#0d6c6a", color: "#fff" }}>
             <TableRow>
               <TableCell sx={{ background: "#0d6c6a", color: "#fff" }}>
@@ -341,6 +345,7 @@ const Banks = () => {
                 ))}
           </TableBody>
         </Table>
+        </Box>
       </Paper>
 
       <Dialog

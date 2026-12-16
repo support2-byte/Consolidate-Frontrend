@@ -478,7 +478,7 @@ export default function ContainerEtaReportModal({ open, onClose }) {
                 label="Container number"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                sx={{ width: 220 }}
+                sx={{ width: { xs: "100%", sm: 220 } }}
               />
               <Autocomplete
                 multiple
@@ -497,7 +497,7 @@ export default function ContainerEtaReportModal({ open, onClose }) {
                 value={pol}
                 onChange={(_, v) => setPol(v)}
                 renderInput={(p) => <TextField {...p} label="POL" />}
-                sx={{ width: 200 }}
+                sx={{ width: { xs: "100%", sm: 200 } }}
               />
               <Autocomplete
                 size="small"
@@ -505,7 +505,7 @@ export default function ContainerEtaReportModal({ open, onClose }) {
                 value={pod}
                 onChange={(_, v) => setPod(v)}
                 renderInput={(p) => <TextField {...p} label="POD" />}
-                sx={{ width: 200 }}
+                sx={{ width: { xs: "100%", sm: 200 } }}
               />
               <TextField
                 size="small"
@@ -514,7 +514,7 @@ export default function ContainerEtaReportModal({ open, onClose }) {
                 InputLabelProps={{ shrink: true }}
                 value={assignedFrom}
                 onChange={(e) => setAssignedFrom(e.target.value)}
-                sx={{ width: 160 }}
+                sx={{ width: { xs: "100%", sm: 160 } }}
               />
               <TextField
                 size="small"
@@ -523,7 +523,7 @@ export default function ContainerEtaReportModal({ open, onClose }) {
                 InputLabelProps={{ shrink: true }}
                 value={assignedTo}
                 onChange={(e) => setAssignedTo(e.target.value)}
-                sx={{ width: 160 }}
+                sx={{ width: { xs: "100%", sm: 160 } }}
               />
               {filtered && (
                 <Button
