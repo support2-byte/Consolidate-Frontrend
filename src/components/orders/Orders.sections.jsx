@@ -76,8 +76,6 @@ import MoreVertIcon from "@mui/icons-material/MoreVert";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
 import { isBackwardStatus } from "../../constants/lockedStatuses";
 import EditIcon from "@mui/icons-material/Edit";
-import { api } from "../../libs/client";
-import CargoIcon from "@mui/icons-material/LocalShipping";
 
 export const DocumentsDialog = ({
   activeDocHtml,
@@ -1904,15 +1902,11 @@ export const StatusUpdateDialog = ({
 export const OrderActionMenu = ({
   actionMenuOrder,
   handleCloseActionMenu,
-  handleDocuments,
   handleEdit,
   handleStatusUpdate,
   handleView,
   menuPosition,
   readOnlyRole,
-  setCollectionsOrder,
-  setOpenCollectionsModal,
-  setSnackbar,
 }) => (
   <Menu
     open={!!menuPosition}
@@ -1920,9 +1914,8 @@ export const OrderActionMenu = ({
     anchorReference="anchorPosition"
     anchorPosition={menuPosition}
   >
-    {!readOnlyRole && [
+    {!readOnlyRole && (
       <MenuItem
-        key="status"
         onClick={() => {
           handleStatusUpdate(actionMenuOrder);
           handleCloseActionMenu();
@@ -1930,18 +1923,8 @@ export const OrderActionMenu = ({
       >
         <UpdateIcon fontSize="small" sx={{ mr: 1.5 }} />
         Update Status
-      </MenuItem>,
-      <MenuItem
-        key="docs"
-        onClick={() => {
-          handleDocuments(actionMenuOrder.id);
-          handleCloseActionMenu();
-        }}
-      >
-        <DescriptionIcon fontSize="small" sx={{ mr: 1.5 }} />
-        Documents
-      </MenuItem>,
-    ]}
+      </MenuItem>
+    )}
     <MenuItem
       onClick={() => {
         handleView(actionMenuOrder.id);
@@ -1951,9 +1934,8 @@ export const OrderActionMenu = ({
       <VisibilityIcon fontSize="small" sx={{ mr: 1.5 }} />
       View Details
     </MenuItem>
-    {!readOnlyRole && [
+    {!readOnlyRole && (
       <MenuItem
-        key="edit"
         onClick={() => {
           handleEdit(actionMenuOrder.id);
           handleCloseActionMenu();
@@ -1961,28 +1943,7 @@ export const OrderActionMenu = ({
       >
         <EditIcon fontSize="small" sx={{ mr: 1.5 }} />
         Edit
-      </MenuItem>,
-      <MenuItem
-        key="collections"
-        onClick={async () => {
-          const orderToOpen = actionMenuOrder;
-          handleCloseActionMenu();
-          try {
-            const { data } = await api.get(`/api/orders/${orderToOpen.id}`);
-            setCollectionsOrder(data);
-            setOpenCollectionsModal(true);
-          } catch {
-            setSnackbar({
-              open: true,
-              message: "Failed to load order for collections",
-              severity: "error",
-            });
-          }
-        }}
-      >
-        <CargoIcon fontSize="small" sx={{ mr: 1.5 }} />
-        Add Collections
-      </MenuItem>,
-    ]}
+      </MenuItem>
+    )}
   </Menu>
 );

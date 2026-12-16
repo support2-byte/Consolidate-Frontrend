@@ -36,7 +36,7 @@ export const saveBlob = (blob, title) => {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 };
 
-export const htmlToPdfBlob = async (doc) => {
+export const htmlToPdfBlob = async (doc, shared) => {
   const MM = 96 / 25.4;
   const A4W = 210;
   const A4H = 297;
@@ -77,12 +77,14 @@ export const htmlToPdfBlob = async (doc) => {
       ),
     );
 
-    const pdf = new jsPDF({
-      unit: "mm",
-      format: "a4",
-      orientation: "portrait",
-    });
-    let first = true;
+    const pdf =
+      shared ||
+      new jsPDF({
+        unit: "mm",
+        format: "a4",
+        orientation: "portrait",
+      });
+    let first = !shared?.hasContent;
     const addSlice = (canvas, sy, sh, xMm, yMm, wMm) => {
       const part = document.createElement("canvas");
       part.width = canvas.width;
@@ -93,6 +95,7 @@ export const htmlToPdfBlob = async (doc) => {
       ctx.drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, canvas.width, sh);
       if (!first) pdf.addPage();
       first = false;
+      pdf.hasContent = true;
       pdf.addImage(
         part.toDataURL("image/jpeg", 0.95),
         "JPEG",
@@ -214,7 +217,7 @@ export const htmlToPdfBlob = async (doc) => {
         i = j + 1;
       }
     }
-    return pdf.output("blob");
+    return shared ? null : pdf.output("blob");
   } finally {
     iframe.remove();
   }

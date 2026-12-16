@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Alert,
   Autocomplete,
@@ -22,6 +29,7 @@ import SendIcon from "@mui/icons-material/Send";
 import { toast } from "react-toastify";
 import { api } from "../../libs/client";
 import { useAuth } from "../../context/AuthContext";
+import { AppContext } from "../../context/AppContext";
 
 const TEAL = "#0d6c6a";
 const TEAL_DARK = "#0a5250";
@@ -45,6 +53,12 @@ const REPORTS = {
     short: "Due Payments",
     path: "/api/reports/due",
     file: "Collection-Due-Payments",
+  },
+  status: {
+    label: "Status Report (selected statuses, not in the daily email)",
+    short: "Status Report",
+    path: "/api/reports/status",
+    file: "Status-Report",
   },
 };
 
@@ -129,11 +143,29 @@ export default function ReportsPage() {
   const { isSuperAdmin, isAdmin } = useAuth();
   const allowed = isSuperAdmin() || isAdmin();
 
+  const { statuses } = useContext(AppContext);
   const [selected, setSelected] = useState({
     rfd: true,
     collected: true,
     due: true,
+    status: false,
   });
+  const [statusDraft, setStatusDraft] = useState([]);
+  const [statusFilter, setStatusFilter] = useState([]);
+  const reqRef = useRef({});
+
+  const statusOptions = useMemo(
+    () => [
+      ...new Set(
+        (statuses || [])
+          .filter((s) => s.status !== false && s.order_status)
+          .map((s) => s.order_status),
+      ),
+    ],
+    [statuses],
+  );
+  const draftChanged =
+    [...statusDraft].sort().join("|") !== [...statusFilter].sort().join("|");
   const [to, setTo] = useState([]);
   const [cc, setCc] = useState([]);
   const [bcc, setBcc] = useState([]);
@@ -151,17 +183,35 @@ export default function ReportsPage() {
   const [previewKey, setPreviewKey] = useState("rfd");
   const [previews, setPreviews] = useState({});
 
-  const loadPreview = useCallback(async (key) => {
-    setPreviews((p) => ({ ...p, [key]: { ...p[key], loading: true } }));
-    try {
-      const { data } = await api.get(REPORTS[key].path);
-      setPreviews((p) => ({ ...p, [key]: { ...data, loading: false } }));
-      setTo((cur) => (cur.length ? cur : data.recipients || []));
-    } catch (err) {
-      setPreviews((p) => ({ ...p, [key]: { loading: false, failed: true } }));
-      toast.error(err.response?.data?.message || "Failed to load the report");
-    }
-  }, []);
+  const loadPreview = useCallback(
+    async (key) => {
+      const mine = (reqRef.current[key] = (reqRef.current[key] || 0) + 1);
+      setPreviews((p) => ({ ...p, [key]: { ...p[key], loading: true } }));
+      try {
+        const { data } = await api.get(REPORTS[key].path, {
+          params:
+            key === "status" ? { statuses: statusFilter.join("|") } : undefined,
+        });
+        if (reqRef.current[key] !== mine) return;
+        setPreviews((p) => ({ ...p, [key]: { ...data, loading: false } }));
+        setTo((cur) => (cur.length ? cur : data.recipients || []));
+      } catch (err) {
+        if (reqRef.current[key] !== mine) return;
+        setPreviews((p) => ({ ...p, [key]: { loading: false, failed: true } }));
+        toast.error(err.response?.data?.message || "Failed to load the report");
+      }
+    },
+    [statusFilter],
+  );
+
+  const applyStatusFilter = () => {
+    setStatusFilter(statusDraft);
+    setPreviews((p) => {
+      const next = { ...p };
+      delete next.status;
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (allowed && !previews[previewKey]) loadPreview(previewKey);
@@ -175,6 +225,8 @@ export default function ReportsPage() {
     try {
       const res = await api.get(`${REPORTS[key].path}/pdf`, {
         responseType: "blob",
+        params:
+          key === "status" ? { statuses: statusFilter.join("|") } : undefined,
       });
       const url = URL.createObjectURL(res.data);
       const a = document.createElement("a");
@@ -227,6 +279,7 @@ export default function ReportsPage() {
         bcc: finalBcc,
         subject: subject.trim(),
         message,
+        statuses: statusFilter,
       });
       const r = data.recipients || {};
       const n = new Set([...(r.to || []), ...(r.cc || []), ...(r.bcc || [])])
@@ -265,8 +318,10 @@ export default function ReportsPage() {
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
         The daily email goes out automatically at 10:00 PM UAE time with the
-        three reports. Here you can queue a manual email: the reports are saved
-        as they are right now, and you send it later from Email Notifications.
+        Outstanding, Daily Collection and Due Payments reports. The Status
+        Report is never part of it. Here you can queue a manual email: the
+        reports are saved as they are right now, and you send it later from
+        Email Notifications.
       </Typography>
 
       <Box
@@ -317,6 +372,19 @@ export default function ReportsPage() {
                   />
                 ))}
               </FormGroup>
+              {selected.status && (
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: "block", mt: 0.5 }}
+                >
+                  Status Report statuses:{" "}
+                  {statusFilter.length
+                    ? statusFilter.join(", ")
+                    : "all statuses"}{" "}
+                  (the filter applied on the Status Report tab)
+                </Typography>
+              )}
             </Box>
 
             <EmailChipInput
@@ -421,6 +489,51 @@ export default function ReportsPage() {
               </Button>
             </Stack>
           </Stack>
+          {previewKey === "status" && (
+            <Stack
+              direction={{ xs: "column", md: "row" }}
+              spacing={1}
+              alignItems={{ md: "flex-start" }}
+              sx={{ p: 1.5, borderBottom: 1, borderColor: "divider" }}
+            >
+              <Autocomplete
+                multiple
+                disableCloseOnSelect
+                size="small"
+                fullWidth
+                options={statusOptions}
+                value={statusDraft}
+                onChange={(_, v) => setStatusDraft(v)}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Status filter"
+                    placeholder={statusDraft.length ? "" : "All statuses"}
+                  />
+                )}
+              />
+              <Button
+                variant="contained"
+                onClick={applyStatusFilter}
+                disabled={!draftChanged || preview?.loading}
+                sx={{
+                  bgcolor: TEAL,
+                  "&:hover": { bgcolor: TEAL_DARK },
+                  minWidth: 96,
+                  height: 40,
+                }}
+              >
+                Apply
+              </Button>
+              <Button
+                onClick={() => setStatusDraft([])}
+                disabled={!statusDraft.length}
+                sx={{ height: 40 }}
+              >
+                Clear
+              </Button>
+            </Stack>
+          )}
           <Box sx={{ height: "75vh" }}>
             {!preview || preview.loading ? (
               <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>

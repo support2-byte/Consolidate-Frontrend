@@ -12,14 +12,12 @@ import {
   useTheme,
 } from "@mui/material";
 import { useNavigate } from "react-router-dom";
-import OrderModalView from "../../components/orders/OrderModalView";
 import AssignModal from "../../components/orders/AssignContainer";
 import { api } from "../../libs/client";
 import { AppContext } from "../../context/AppContext";
 import { buildStatusRankMap } from "../../constants/lockedStatuses";
 import { useLoading } from "../../context/LoadingContext";
 import { useAuth } from "../../context/AuthContext";
-import CollectionsModal from "../../components/orders/CollectionsModal";
 import { WharfageConsignmentNote } from "../../generators/mblGenerator";
 import { HouseBillOfLading } from "../../generators/hblGenerator";
 import {
@@ -56,7 +54,6 @@ import {
   makeFetchOrders,
   makeHandleSyncFile,
   makeRunTrackingSync,
-  makeHandleDocuments,
   makeHandleAssign,
   makeExportOrders,
   makeHandleDirectAssign,
@@ -80,7 +77,6 @@ const OrdersList = () => {
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
   const [trackerKey, setTrackerKey] = useState(0);
   const [, setDocuments] = useState([]);
-  const [, setDocumentsLoading] = useState(false);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [error, setError] = useState(null);
   const [loadingContainers, setLoadingContainers] = useState(false);
@@ -146,10 +142,6 @@ const OrdersList = () => {
     severity: "info",
   });
 
-  const [openModal, setOpenModal] = useState(false);
-  const [selectedOrder, setSelectedOrder] = useState(null);
-  const [modalLoading, setModalLoading] = useState(false);
-  const [modalError, setModalError] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [exportMenuAnchor, setExportMenuAnchor] = useState(null);
   const [hasActiveFilter, setHasActiveFilter] = useState(false);
@@ -186,9 +178,6 @@ const OrdersList = () => {
   const [selectedCid, setSelectedCid] = useState("");
   const [etaSaving, setEtaSaving] = useState(false);
   const [updateMenuAnchor, setUpdateMenuAnchor] = useState(null);
-
-  const [openCollectionsModal, setOpenCollectionsModal] = useState(false);
-  const [collectionsOrder, setCollectionsOrder] = useState(null);
 
   const [actionMenuOrder, setActionMenuOrder] = useState(null);
   const [menuPosition, setMenuPosition] = useState(null);
@@ -518,27 +507,6 @@ const OrdersList = () => {
     setSnackbar,
   });
 
-  const refreshOrdersSilently = async () => {
-    try {
-      const params = {
-        status: filters.status?.trim() || "",
-        search: filters.search?.trim() || "",
-        partial: filters.partial ? "true" : "",
-        noTracking: filters.noTracking ? "true" : "",
-        multipleContainers: filters.multipleContainers ? "true" : "",
-        page: page + 1,
-        limit: rowsPerPage,
-        includeContainer: true,
-      };
-      const response = await api.get("/api/orders", { params });
-      const ordersData =
-        response.data.data || response.data.orders || response.data || [];
-      setOrders(ordersData);
-    } catch (err) {
-      console.error("Silent refresh failed:", err);
-    }
-  };
-
   useEffect(() => {
     fetchOrders();
   }, [
@@ -635,19 +603,6 @@ const OrdersList = () => {
     setOpenDocumentsModal(true);
   };
 
-  const handleDocuments = makeHandleDocuments({
-    setHubTab,
-    setSignPreselect,
-    setTempOrderId,
-    setDocumentsLoading,
-    setOpenDocumentsModal,
-    setActiveDocKey,
-    setSelectedCompanyId,
-    setActiveOrderData,
-    setHblCustomText,
-    setSnackbar,
-  });
-
   const handleCloseDocumentsModal = () => {
     setOpenDocumentsModal(false);
     setHubTab(0);
@@ -726,31 +681,6 @@ const OrdersList = () => {
       });
     } finally {
       setLoadingContainers(false);
-    }
-  };
-  const fetchOrderDetails = async (orderId) => {
-    setModalLoading(true);
-    setModalError(null);
-    try {
-      const response = await api.get(`/api/orders/${orderId}`);
-      setSelectedOrder(response.data);
-    } catch (err) {
-      console.error("Error fetching order details:", err);
-      setModalError(
-        err.response?.data?.error ||
-          err.message ||
-          "Failed to fetch order details",
-      );
-      setSnackbar({
-        open: true,
-        message:
-          err.response?.data?.error ||
-          err.message ||
-          "Failed to fetch order details",
-        severity: "error",
-      });
-    } finally {
-      setModalLoading(false);
     }
   };
   const handleClick = (id) => {
@@ -834,14 +764,7 @@ const OrdersList = () => {
     navigate(`/orders/${orderId}/edit/`, { state: { orderId } });
   };
   const handleView = (orderId) => {
-    fetchOrderDetails(orderId);
-    setOpenModal(true);
-  };
-
-  const handleCloseModal = () => {
-    setOpenModal(false);
-    setSelectedOrder(null);
-    setModalError(null);
+    navigate(`/orders/${orderId}`, { state: { orderId } });
   };
   const handleSnackbarClose = () => {
     setSnackbar((prev) => ({ ...prev, open: false }));
@@ -1175,14 +1098,6 @@ const OrdersList = () => {
           statuses={statuses}
         />
 
-        <OrderModalView
-          openModal={openModal}
-          handleCloseModal={handleCloseModal}
-          selectedOrder={selectedOrder}
-          modalLoading={modalLoading}
-          modalError={modalError}
-          places={filterPlaces}
-        />
         <Snackbar
           open={snackbar.open}
           autoHideDuration={6000}
@@ -1214,23 +1129,6 @@ const OrdersList = () => {
           onUpdateReceiver={handleUpdateReceiver}
           fetchOrders={fetchOrders}
           places={places}
-        />
-        <CollectionsModal
-          open={openCollectionsModal}
-          onClose={() => setOpenCollectionsModal(false)}
-          order={collectionsOrder}
-          getPlaceName={getPlaceName}
-          onSave={async () => {
-            refreshOrdersSilently();
-            try {
-              const { data } = await api.get(
-                `/api/orders/${collectionsOrder.id}`,
-              );
-              setCollectionsOrder(data);
-            } catch (err) {
-              console.error("Failed to refresh collections order:", err);
-            }
-          }}
         />
         <FilterDialog
           applyFilters={applyFilters}
@@ -1299,15 +1197,11 @@ const OrdersList = () => {
         <OrderActionMenu
           actionMenuOrder={actionMenuOrder}
           handleCloseActionMenu={handleCloseActionMenu}
-          handleDocuments={handleDocuments}
           handleEdit={handleEdit}
           handleStatusUpdate={handleStatusUpdate}
           handleView={handleView}
           menuPosition={menuPosition}
           readOnlyRole={readOnlyRole}
-          setCollectionsOrder={setCollectionsOrder}
-          setOpenCollectionsModal={setOpenCollectionsModal}
-          setSnackbar={setSnackbar}
         />
       </Paper>
     </>
