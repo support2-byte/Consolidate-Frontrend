@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   AppBar,
@@ -24,7 +24,9 @@ import {
   DialogContent,
   DialogActions,
   Button,
+  useMediaQuery,
 } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import {
   Menu as MenuIcon,
   Brightness4 as Brightness4Icon,
@@ -85,8 +87,19 @@ export default function DashboardLayout() {
   const { mode, toggleTheme } = useThemeContext();
   const { user, logout, can } = useAuth();
 
+  const muiTheme = useTheme();
+  const isMobile = useMediaQuery(muiTheme.breakpoints.down("md"));
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsedPref, setCollapsed] = useState(false);
+  const collapsed = collapsedPref && !isMobile;
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isMobile) setMobileOpen(false);
+  }, [isMobile]);
   const [openAdmin, setOpenAdmin] = useState(false);
   const [openGroups, setOpenGroups] = useState({});
   const [profileAnchorEl, setProfileAnchorEl] = useState(null);
@@ -640,11 +653,13 @@ export default function DashboardLayout() {
           </IconButton>
         </Tooltip>
 
-        <Tooltip title={collapsed ? "Expand" : "Collapse"}>
-          <IconButton onClick={() => setCollapsed(!collapsed)}>
-            {collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
-          </IconButton>
-        </Tooltip>
+        {!isMobile && (
+          <Tooltip title={collapsed ? "Expand" : "Collapse"}>
+            <IconButton onClick={() => setCollapsed(!collapsed)}>
+              {collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
+            </IconButton>
+          </Tooltip>
+        )}
       </Box>
     </Box>
   );
@@ -653,8 +668,8 @@ export default function DashboardLayout() {
     <Box
       sx={{
         display: "flex",
-        minHeight: "100vh",
-        height: "100vh",
+        minHeight: ["100vh", "100dvh"],
+        height: ["100vh", "100dvh"],
         overflow: "hidden",
         bgcolor: mode === "dark" ? "#0f172a" : "#f8fafc",
       }}
@@ -665,7 +680,8 @@ export default function DashboardLayout() {
         position="fixed"
         elevation={0}
         sx={{
-          zIndex: (theme) => theme.zIndex.drawer + 1,
+          zIndex: (theme) =>
+            isMobile ? theme.zIndex.appBar : theme.zIndex.drawer + 1,
           background:
             mode === "dark"
               ? "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)"
@@ -854,7 +870,7 @@ export default function DashboardLayout() {
             width: drawerWidth,
             transition: "width .3s ease",
             boxSizing: "border-box",
-            height: "100vh",
+            height: ["100vh", "100dvh"],
             overflow: "hidden",
             background: mode === "dark" ? " #0f172a" : "#f8fafc",
             borderRight:
@@ -885,7 +901,8 @@ export default function DashboardLayout() {
           },
           "& .MuiDrawer-paper": {
             width: 260,
-            height: "100vh",
+            maxWidth: "85vw",
+            height: ["100vh", "100dvh"],
             background: mode === "dark" ? "#0f172a" : "#f8fafc",
           },
         }}
@@ -906,12 +923,21 @@ export default function DashboardLayout() {
           width: "100%",
           maxWidth: "100%",
           mx: { md: "auto" },
-          height: layoutHeight,
+          height: {
+            xs: ["calc(100vh - 64px)", "calc(100dvh - 64px)"],
+            md: layoutHeight,
+          },
+          pb: {
+            xs: "calc(12px + env(safe-area-inset-bottom))",
+            md: 3,
+          },
           overflowY: "auto",
-          overflowX: "hidden",
+          overflowX: { xs: "auto", md: "hidden" },
+          WebkitOverflowScrolling: "touch",
+          overscrollBehaviorY: { xs: "contain", md: "auto" },
           background: mode === "dark" ? "#0f172a" : "#f8fafc",
           transition: "margin 0.3s, padding 0.3s",
-          borderRadius: 3,
+          borderRadius: { xs: 0, md: 3 },
         }}
       >
         <Slide direction="up" in mountOnEnter unmountOnExit timeout={600}>

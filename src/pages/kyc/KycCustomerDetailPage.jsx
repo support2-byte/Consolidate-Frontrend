@@ -225,7 +225,7 @@ export default function KycCustomerDetailPage() {
 
   if (error || !submissions.length) {
     return (
-      <Box sx={{ p: 3 }}>
+      <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
         <Stack spacing={2}>
           <Button
             variant="contained"
@@ -234,7 +234,7 @@ export default function KycCustomerDetailPage() {
           >
             Back to KYC Module
           </Button>
-          <Paper sx={{ p: 4 }}>
+          <Paper sx={{ p: { xs: 2, sm: 4 } }}>
             <Typography variant="h6">
               {error || "No KYC submissions found for this customer."}
             </Typography>
@@ -511,7 +511,7 @@ export default function KycCustomerDetailPage() {
                       </Stack>
                     </Box>
 
-                    <Box sx={{ p: 3 }}>
+                    <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
                       <Stack spacing={3}>
                         <Box>
                           <Typography

@@ -2892,6 +2892,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                                             bgcolor: "action.hover",
                                           }}
                                         >
+                                          <Box sx={{ width: "100%", overflowX: "auto" }}>
                                           <Table size="small">
                                             <TableHead>
                                               <TableRow>
@@ -2931,6 +2932,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                                               ))}
                                             </TableBody>
                                           </Table>
+                                          </Box>
                                         </Box>
                                       </Collapse>
                                     </TableCell>

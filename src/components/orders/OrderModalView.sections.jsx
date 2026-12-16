@@ -43,7 +43,7 @@ export const TransportTabPanel = ({
             border: `1px solid ${T.grey200}`,
           }}
         >
-          <CardContent sx={{ p: 3 }}>
+          <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
             <SectionHeader
               icon={
                 <DriveEtaIcon
@@ -80,7 +80,7 @@ export const TransportTabPanel = ({
             border: `1px solid ${T.grey200}`,
           }}
         >
-          <CardContent sx={{ p: 3 }}>
+          <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
             <SectionHeader
               icon={
                 <LocalShippingIcon
@@ -105,7 +105,7 @@ export const TransportTabPanel = ({
           border: `1px solid ${T.grey200}`,
         }}
       >
-        <CardContent sx={{ p: 3 }}>
+        <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
           <SectionHeader
             icon={
               <InventoryIcon
@@ -369,7 +369,7 @@ export const FinanceTabPanel = ({
         border: `1px solid ${T.grey200}`,
       }}
     >
-      <CardContent sx={{ p: 3 }}>
+      <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
         <Box
           sx={{
             display: "flex",

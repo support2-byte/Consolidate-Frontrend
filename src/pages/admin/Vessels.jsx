@@ -184,7 +184,7 @@ const Vessels = () => {
   );
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
       <Box
         sx={{
           display: "flex",
@@ -241,6 +241,7 @@ const Vessels = () => {
             </Button>
           </Alert>
         )}
+        <Box sx={{ width: "100%", overflowX: "auto" }}>
         <Table>
           <TableHead sx={{ backgroundColor: "#0d6c6a" }}>
             <TableRow>
@@ -307,6 +308,7 @@ const Vessels = () => {
                 ))}
           </TableBody>
         </Table>
+        </Box>
       </Paper>
 
       <Dialog

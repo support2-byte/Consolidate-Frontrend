@@ -222,6 +222,7 @@ export const ConsignmentCard = ({
             >
               Order Details ({orderRows.length})
             </Typography>
+            <Box sx={{ width: "100%", overflowX: "auto" }}>
             <Table size="small">
               <TableHead>
                 <TableRow>
@@ -292,6 +293,7 @@ export const ConsignmentCard = ({
                             >
                               Order Item Details ({r.events.length})
                             </Typography>
+                            <Box sx={{ width: "100%", overflowX: "auto" }}>
                             <Table size="small">
                               <TableHead>
                                 <TableRow>
@@ -365,6 +367,7 @@ export const ConsignmentCard = ({
                                 ))}
                               </TableBody>
                             </Table>
+                            </Box>
                           </Box>
                         </Collapse>
                       </TableCell>
@@ -373,6 +376,7 @@ export const ConsignmentCard = ({
                 ))}
               </TableBody>
             </Table>
+            </Box>
           </TableCell>
         </TableRow>
       )}

@@ -104,7 +104,7 @@ export default function DriversPage() {
 
   if (loading) {
     return (
-      <Box sx={{ p: 3 }}>
+      <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
         <Typography>Loading...</Typography>
       </Box>
     );
@@ -113,7 +113,7 @@ export default function DriversPage() {
   const rows = tab === 0 ? drivers : trucks;
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
       <Box
         sx={{
           display: "flex",
@@ -150,7 +150,7 @@ export default function DriversPage() {
       </Tabs>
 
       <Paper sx={{ p: 2, overflowX: "auto" }}>
-        <Table>
+        <Table sx={{ minWidth: { xs: 640, md: 0 } }}>
           <TableHead sx={{ background: "#0d6c6a" }}>
             {tab === 0 ? (
               <TableRow>

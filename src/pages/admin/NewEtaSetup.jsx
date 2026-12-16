@@ -266,7 +266,7 @@ export default function StatusesPage() {
   };
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
       <Box
         sx={{
           display: "flex",
@@ -312,7 +312,7 @@ export default function StatusesPage() {
           onDragEnd={handleDragEnd}
         >
           <TableContainer>
-            <Table size="small">
+            <Table size="small" sx={{ minWidth: { xs: 760, md: 0 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: TEAL }}>
                   <TableCell

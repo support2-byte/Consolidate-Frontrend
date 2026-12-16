@@ -1318,7 +1318,10 @@ const NotificationSettings = () => {
             <CloseIcon fontSize="small" />
           </IconButton>
         </DialogTitle>
-        <DialogContent dividers sx={{ p: 0 }}>
+        <DialogContent
+          dividers
+          sx={{ p: 0, height: "60vh", overflowY: "auto" }}
+        >
           {historyLoading ? (
             <Box sx={{ textAlign: "center", py: 6 }}>
               <CircularProgress />

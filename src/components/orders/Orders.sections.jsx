@@ -1,7 +1,9 @@
+import { useState } from "react";
 import {
   Box,
   Typography,
   Chip,
+  Collapse,
   Stack,
   Divider,
   IconButton,
@@ -76,6 +78,9 @@ import MoreVertIcon from "@mui/icons-material/MoreVert";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
 import { isBackwardStatus } from "../../constants/lockedStatuses";
 import EditIcon from "@mui/icons-material/Edit";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { MobileCard, MobileCardList, MobileCardEmpty } from "../common/MobileCards";
 
 export const DocumentsDialog = ({
   activeDocHtml,
@@ -596,16 +601,35 @@ export const OrdersToolbar = ({
   total,
 }) => (
   <Stack
-    direction="row"
+    direction={{ xs: "column", lg: "row" }}
     justifyContent="space-between"
-    alignItems="center"
+    alignItems={{ xs: "flex-start", lg: "center" }}
+    spacing={{ xs: 1.5, lg: 0 }}
     mb={3}
   >
     <Typography variant="h4" fontWeight="bold" color="#f58220">
       Orders List
     </Typography>
     {!readOnlyRole && (
-      <Stack direction="row" spacing={2}>
+      <Stack
+        direction="row"
+        spacing={2}
+        flexWrap={{ xs: "wrap", lg: "nowrap" }}
+        useFlexGap
+        sx={(theme) => ({
+          [theme.breakpoints.down("md")]: {
+            width: "100%",
+            "& > .MuiButton-root": {
+              flex: "1 1 calc(50% - 8px)",
+              minWidth: 0,
+              fontSize: "0.78rem",
+              paddingLeft: 8,
+              paddingRight: 8,
+              lineHeight: 1.25,
+            },
+          },
+        })}
+      >
         <Button
           variant="contained"
           disabled={numSelected === 0}
@@ -723,8 +747,22 @@ export const OrdersFilterBar = ({
   setOpenSync,
   statuses,
 }) => (
-  <Stack direction="row" spacing={2} mb={3} alignItems="center">
-    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+  <Stack
+    direction="row"
+    spacing={2}
+    mb={3}
+    alignItems="center"
+    flexWrap={{ xs: "wrap", lg: "nowrap" }}
+    useFlexGap
+  >
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: 1,
+        width: { xs: "100%", md: "auto" },
+      }}
+    >
       <TextField
         label="Search Orders"
         placeholder="Booking Ref, Form No, Sender, Receiver, Status..."
@@ -738,7 +776,7 @@ export const OrdersFilterBar = ({
           }));
         }}
         size="small"
-        sx={{ width: 320 }}
+        sx={{ width: { xs: "auto", md: 320 }, flex: { xs: 1, md: "0 1 auto" } }}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();
@@ -776,11 +814,12 @@ export const OrdersFilterBar = ({
         variant="outlined"
         disabled={!filters.search}
         onClick={handleClearSearch}
+        sx={{ flexShrink: { xs: 0, lg: 1 } }}
       >
         Clear Search
       </Button>
     </Box>
-    <FormControl size="small" sx={{ minWidth: 150 }}>
+    <FormControl size="small" sx={{ minWidth: 150, flex: { xs: "1 1 140px", md: "0 1 auto" } }}>
       <InputLabel>Status</InputLabel>
       <Select
         name="status"
@@ -832,6 +871,7 @@ export const OrdersFilterBar = ({
         startIcon={<UpdateIcon />}
         onClick={() => setOpenSync(true)}
         sx={{
+          width: { xs: "100%", md: "auto" },
           height: 40,
           borderRadius: 2,
           textTransform: "none",
@@ -1267,6 +1307,306 @@ export const OrdersTable = ({
       </TableBody>
     </Table>
   </TableContainer>
+);
+
+
+const summarizeOrder = (order, statuses) => {
+  const productsSummary = (order.receivers || []).flatMap((receiver) =>
+    (receiver.shippingdetails || []).map((detail) => ({
+      weight: parseFloat(detail.weight || 0),
+      total_number: parseInt(detail.totalNumber || 0),
+      shippingDetailStatus: detail.status || "",
+      isDelayed: !!detail.isDelayed,
+      eta: detail.trackingEta || receiver.eta || null,
+      itemRef: detail.itemRef || "",
+      category: detail.category || "Unknown",
+      subcategory: detail.subcategory || "",
+      type: detail.type || "Package",
+      key: detail.id ?? detail.itemRef,
+      receiver: receiver.receiver_name || "",
+      containerLines:
+        (detail.containerDetails || []).length > 1
+          ? detail.containerDetails.map((cd, i) => ({
+              key: `${cd.container?.cid ?? i}`,
+              no: cd.container?.container_number || null,
+              status: cd.item_status || detail.status || "",
+              eta: cd.eta || detail.trackingEta || null,
+            }))
+          : [],
+    })),
+  );
+  const totalItems = productsSummary.reduce((sum, p) => sum + p.total_number, 0);
+  const totalWeight = productsSummary.reduce((sum, p) => sum + p.weight, 0);
+  const delayedCount = productsSummary.filter((p) => p.isDelayed).length;
+  const containerNos = new Set(
+    (order.receivers || []).flatMap((r) =>
+      (r.shippingdetails || []).flatMap((d) =>
+        (d.containerDetails || [])
+          .map((cd) => cd.container?.container_number)
+          .filter(Boolean),
+      ),
+    ),
+  );
+  const containerCount = Math.max(
+    containerNos.size,
+    Number(order.container_count) || 0,
+  );
+  const { label: leastStatusLabel, eta: leastStatusEta } = getLeastStatus(
+    productsSummary,
+    statuses,
+  );
+  const collection = getCollectionProgress(order);
+  return {
+    productsSummary,
+    totalItems,
+    totalWeight,
+    delayedCount,
+    containerCount,
+    leastStatusLabel,
+    leastStatusEta,
+    collection,
+  };
+};
+
+const OrderCardItem = ({
+  CombinedTooltip,
+  getPlaceName,
+  handleClick,
+  handleCopyContainer,
+  handleOpenActionMenu,
+  handleView,
+  isSelected,
+  order,
+  readOnlyRole,
+  statuses,
+}) => {
+  const [expanded, setExpanded] = useState(false);
+  const {
+    productsSummary,
+    totalItems,
+    totalWeight,
+    delayedCount,
+    containerCount,
+    leastStatusLabel,
+    leastStatusEta,
+    collection,
+  } = summarizeOrder(order, statuses);
+
+  const statusChip = (
+    <StatusChip
+      size="large"
+      height={24}
+      status={leastStatusLabel}
+      eta={fmtEtaDMY(leastStatusEta)}
+    />
+  );
+
+  const receiverNames = (order.receivers || [])
+    .map((r) => r.receiverName || r.receiver_name || "")
+    .filter(Boolean);
+
+  return (
+    <MobileCard
+      selected={isSelected(order.id)}
+      onClick={() => handleView(order.id)}
+      leading={
+        !readOnlyRole && (
+          <Checkbox
+            checked={isSelected(order.id)}
+            onChange={() => handleClick(order.id)}
+            inputProps={{ "aria-label": `select order ${order.id}` }}
+          />
+        )
+      }
+      title={
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+          <span>{order.tracking_id || order.rgl_booking_number || `Order #${order.id}`}</span>
+          {order.tracking_id && (
+            <IconButton
+              size="small"
+              aria-label="Copy tracking ID"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleCopyContainer(order.tracking_id);
+              }}
+              sx={{ p: 0.5 }}
+            >
+              <ContentCopyIcon sx={{ fontSize: 15 }} />
+            </IconButton>
+          )}
+        </Box>
+      }
+      subtitle={`${order.rgl_booking_number ? `Form ${order.rgl_booking_number} · ` : ""}${new Date(order.created_at).toLocaleDateString()}`}
+      actions={
+        <IconButton
+          size="small"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            handleOpenActionMenu(e, order);
+          }}
+          aria-label="Actions"
+        >
+          <MoreVertIcon />
+        </IconButton>
+      }
+      fields={[
+        {
+          label: "Status",
+          full: true,
+          value: (
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 0.75,
+                "& .MuiChip-root": { ml: 0 },
+              }}
+            >
+              <StatusHover
+                items={productsSummary}
+                progress={collection.isPartial ? collection : null}
+              >
+                {collection.isPartial ? (
+                  <PartialPulse status={leastStatusLabel}>{statusChip}</PartialPulse>
+                ) : (
+                  statusChip
+                )}
+              </StatusHover>
+              {containerCount > 1 && (
+                <Chip
+                  size="small"
+                  label={`${containerCount} containers`}
+                  sx={{
+                    height: 20,
+                    fontSize: "0.65rem",
+                    fontWeight: 700,
+                    bgcolor: (t) =>
+                      t.palette.mode === "dark" ? "#1a3b47" : "#e8f5f4",
+                    color: (t) =>
+                      t.palette.mode === "dark" ? "#8eebe9" : "#0a5250",
+                  }}
+                />
+              )}
+              {delayedCount > 0 && (
+                <Chip
+                  label={`Delayed${delayedCount > 1 ? ` (${delayedCount})` : ""}`}
+                  size="small"
+                  sx={{
+                    height: 20,
+                    fontSize: "0.65rem",
+                    fontWeight: 600,
+                    bgcolor: (t) =>
+                      t.palette.mode === "dark" ? "#492a38" : "#ffebee",
+                    color: (t) =>
+                      t.palette.mode === "dark" ? "#e99191" : "#c62828",
+                  }}
+                />
+              )}
+            </Box>
+          ),
+        },
+        {
+          label: `Receivers${receiverNames.length > 1 ? ` (${receiverNames.length})` : ""}`,
+          full: true,
+          value: receiverNames.length ? receiverNames.join(", ") : "-",
+        },
+        { label: "POD", value: getPlaceName(order.place_of_delivery) || "-" },
+        { label: "Sender", value: order.sender_name?.substring(0, 20) || "-" },
+        {
+          label: "Items & weight",
+          full: true,
+          value: `${totalItems.toFixed()} Packages · ${totalWeight.toFixed()} kg`,
+        },
+      ]}
+      footer={
+        <>
+          <Button
+            size="small"
+            onClick={() => setExpanded((v) => !v)}
+            endIcon={
+              <ExpandMoreIcon
+                sx={{
+                  transform: expanded ? "rotate(180deg)" : "none",
+                  transition: "transform .2s",
+                }}
+              />
+            }
+            sx={{ px: 0.5 }}
+          >
+            Receivers & containers
+          </Button>
+          <Collapse in={expanded} unmountOnExit>
+            <Box sx={{ mt: 1 }}>
+              <CombinedTooltip order={order} />
+            </Box>
+          </Collapse>
+        </>
+      }
+    />
+  );
+};
+
+export const OrdersCardList = ({
+  CombinedTooltip,
+  getPlaceName,
+  handleClick,
+  handleCopyContainer,
+  handleOpenActionMenu,
+  handleSelectAllClick,
+  handleView,
+  isSelected,
+  numSelected,
+  orders,
+  readOnlyRole,
+  rowCount,
+  selectAllFiltered,
+  statuses,
+}) => (
+  <Box sx={{ mb: 3 }}>
+    {!readOnlyRole && (
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          mb: 1,
+          pl: 0.5,
+        }}
+      >
+        <Checkbox
+          checked={selectAllFiltered}
+          indeterminate={!selectAllFiltered && numSelected > 0}
+          onChange={handleSelectAllClick}
+          disabled={rowCount === 0}
+          inputProps={{ "aria-label": "select all orders" }}
+        />
+        <Typography variant="body2" color="text.secondary">
+          {numSelected > 0
+            ? `${numSelected} selected`
+            : "Select all orders matching the current filters"}
+        </Typography>
+      </Box>
+    )}
+    <MobileCardList>
+      {orders.length === 0 && <MobileCardEmpty>No orders found.</MobileCardEmpty>}
+      {orders.map((order) => (
+        <OrderCardItem
+          key={order.id}
+          CombinedTooltip={CombinedTooltip}
+          getPlaceName={getPlaceName}
+          handleClick={handleClick}
+          handleCopyContainer={handleCopyContainer}
+          handleOpenActionMenu={handleOpenActionMenu}
+          handleView={handleView}
+          isSelected={isSelected}
+          order={order}
+          readOnlyRole={readOnlyRole}
+          statuses={statuses}
+        />
+      ))}
+    </MobileCardList>
+  </Box>
 );
 
 export const FilterDialog = ({

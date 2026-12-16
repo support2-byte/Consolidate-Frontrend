@@ -914,7 +914,7 @@ const OrderView = () => {
                   variant="outlined"
                   sx={{ borderRadius: 2.5, border: `1px solid ${T.grey200}` }}
                 >
-                  <CardContent sx={{ p: 3 }}>
+                  <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
                     <SectionHeader
                       icon={
                         <HistoryIcon sx={{ color: tealText, fontSize: 20 }} />

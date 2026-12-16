@@ -1995,6 +1995,7 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                                             bgcolor: "action.hover",
                                           }}
                                         >
+                                          <Box sx={{ width: "100%", overflowX: "auto" }}>
                                           <Table size="small">
                                             <TableHead>
                                               <TableRow>
@@ -2020,6 +2021,7 @@ const ViewConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                                               ))}
                                             </TableBody>
                                           </Table>
+                                          </Box>
                                         </Box>
                                       </Collapse>
                                     </TableCell>

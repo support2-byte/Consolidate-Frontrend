@@ -26,6 +26,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
 import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
+import NotesIcon from "@mui/icons-material/Notes";
 import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
 import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
@@ -267,7 +268,7 @@ export default function CustomerDetail() {
 
   if (error || !data) {
     return (
-      <Box sx={{ p: 3 }}>
+      <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
         <Button startIcon={<ArrowBackIcon />} onClick={goBack} sx={{ mb: 2 }}>
           Back
         </Button>
@@ -316,7 +317,7 @@ export default function CustomerDetail() {
           variant="outlined"
           sx={{ borderRadius: 2.5, border: `1px solid ${T.grey200}` }}
         >
-          <CardContent sx={{ p: 3 }}>
+          <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
             <Stack alignItems="center" spacing={1} sx={{ mb: 2 }}>
               <Avatar
                 sx={{ bgcolor: T.teal, width: 64, height: 64, fontSize: 26 }}
@@ -390,6 +391,26 @@ export default function CustomerDetail() {
                 icon={<LocationOnOutlinedIcon />}
                 label="Address"
                 value={customer.address}
+              />
+              <InfoRow
+                icon={<BadgeOutlinedIcon />}
+                label="Emirates ID"
+                value={customer.emiratesId}
+              />
+              <InfoRow
+                icon={<BadgeOutlinedIcon />}
+                label="CNIC"
+                value={customer.cnic}
+              />
+              <InfoRow
+                icon={<BadgeOutlinedIcon />}
+                label="Passport"
+                value={customer.passport}
+              />
+              <InfoRow
+                icon={<NotesIcon />}
+                label="Zoho Notes"
+                value={customer.notes}
               />
             </Stack>
             {!customer.inCustomers && (

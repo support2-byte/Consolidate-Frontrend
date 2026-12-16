@@ -177,7 +177,7 @@ export default function FinanceOverview() {
 
   if (!allowed)
     return (
-      <Box sx={{ p: 3 }}>
+      <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
         <Alert severity="error">You do not have access to this page.</Alert>
       </Box>
     );

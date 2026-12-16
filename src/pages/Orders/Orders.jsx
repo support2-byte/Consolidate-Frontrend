@@ -43,6 +43,7 @@ import {
   OrdersToolbar,
   OrdersFilterBar,
   OrdersTable,
+  OrdersCardList,
   FilterDialog,
   TrackingSyncDialog,
   DirectAssignDialog,
@@ -934,7 +935,7 @@ const OrdersList = () => {
     return (
       <Paper
         sx={{
-          p: 3,
+          p: { xs: 1.5, sm: 3 },
           borderRadius: 3,
           boxShadow: 3,
           bgcolor: (t) => (t.palette.mode === "dark" ? "#243044" : "#fafafa"),
@@ -958,7 +959,7 @@ const OrdersList = () => {
     return (
       <Paper
         sx={{
-          p: 3,
+          p: { xs: 1.5, sm: 3 },
           borderRadius: 3,
           boxShadow: 3,
           bgcolor: (t) => (t.palette.mode === "dark" ? "#243044" : "#fafafa"),
@@ -1011,7 +1012,7 @@ const OrdersList = () => {
 
       <Paper
         sx={{
-          p: 3,
+          p: { xs: 1.5, sm: 3 },
           borderRadius: 3,
           boxShadow: 3,
           bgcolor: (t) => (t.palette.mode === "dark" ? "#243044" : "#fafafa"),
@@ -1062,6 +1063,10 @@ const OrdersList = () => {
           }
           sx={{
             borderTop: "1px solid rgba(224, 224, 224, 1)",
+            "& .MuiTablePagination-toolbar": {
+              flexWrap: { xs: "wrap", sm: "nowrap" },
+              justifyContent: { xs: "center", sm: "flex-end" },
+            },
             "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows":
               {
                 color: "#f58220",
@@ -1081,6 +1086,24 @@ const OrdersList = () => {
             },
           }}
         />
+        {fullScreen ? (
+        <OrdersCardList
+          CombinedTooltip={CombinedTooltip}
+          getPlaceName={getPlaceName}
+          handleClick={handleClick}
+          handleCopyContainer={handleCopyContainer}
+          handleOpenActionMenu={handleOpenActionMenu}
+          handleSelectAllClick={handleSelectAllClick}
+          handleView={handleView}
+          isSelected={isSelected}
+          numSelected={numSelected}
+          orders={orders}
+          readOnlyRole={readOnlyRole}
+          rowCount={rowCount}
+          selectAllFiltered={selectAllFiltered}
+          statuses={statuses}
+        />
+        ) : (
         <OrdersTable
           CombinedTooltip={CombinedTooltip}
           getPlaceName={getPlaceName}
@@ -1097,6 +1120,7 @@ const OrdersList = () => {
           selectAllFiltered={selectAllFiltered}
           statuses={statuses}
         />
+        )}
 
         <Snackbar
           open={snackbar.open}

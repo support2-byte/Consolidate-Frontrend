@@ -1074,7 +1074,7 @@ export const StorageLogDialog = ({ open, onClose, storage, itemId }) => {
           <CloseIcon />
         </IconButton>
       </DialogTitle>
-      <DialogContent dividers sx={{ p: 0 }}>
+      <DialogContent dividers sx={{ p: 0, height: "60vh", overflowY: "auto" }}>
         {rows.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ p: 3 }}>
             No reminders have been sent yet.

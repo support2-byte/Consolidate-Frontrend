@@ -109,7 +109,7 @@ const PaymentTypes = () => {
 
   if (loading) {
     return (
-      <Box sx={{ p: 3 }}>
+      <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
         <Typography>Loading...</Typography>
       </Box>
     );
@@ -117,14 +117,14 @@ const PaymentTypes = () => {
 
   if (error) {
     return (
-      <Box sx={{ p: 3 }}>
+      <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
         <Typography color="error">Error: {error}</Typography>
       </Box>
     );
   }
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
       <Box
         sx={{
           display: "flex",
@@ -150,7 +150,7 @@ const PaymentTypes = () => {
         </Button>
       </Box>
       <Paper sx={{ p: 2, overflowX: "auto" }}>
-        <Table>
+        <Table sx={{ minWidth: { xs: 640, md: 0 } }}>
           <TableHead sx={{ background: "#0d6c6a", color: "#fff" }}>
             <TableRow>
               <TableCell sx={{ color: "#fff" }}>Payment Type Name</TableCell>
