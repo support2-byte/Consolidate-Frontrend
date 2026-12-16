@@ -97,6 +97,9 @@ const NotificationSettings = () => {
   const [reportView, setReportView] = useState("email");
   const [generating, setGenerating] = useState(false);
   const [storageFilters, setStorageFilters] = useState(STORAGE_FILTERS_DEFAULT);
+  const [historyRow, setHistoryRow] = useState(null);
+  const [historyRows, setHistoryRows] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   const currentTab = TABS[activeTab];
   const isEmailsTab = currentTab.key === "emails";
@@ -148,6 +151,27 @@ const NotificationSettings = () => {
       cancelled = true;
     };
   }, [previewRow]);
+
+  useEffect(() => {
+    setHistoryRows([]);
+    if (!historyRow) return;
+    let cancelled = false;
+    setHistoryLoading(true);
+    api
+      .get(`${currentTab.endpoint}/history`, {
+        params: { email: historyRow.recipient_email },
+      })
+      .then(({ data }) => {
+        if (!cancelled && data.success) setHistoryRows(data.rows || []);
+      })
+      .catch(() => toast.error("Failed to load sent history"))
+      .finally(() => {
+        if (!cancelled) setHistoryLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [historyRow]);
 
   const downloadReportPdf = async (file) => {
     try {
@@ -442,6 +466,60 @@ const NotificationSettings = () => {
             maximumFractionDigits: 2,
           })}
         </Typography>
+      );
+    }
+
+    if (isStorageTab && col === "sent_count") {
+      const count = Number(value) || 0;
+      return (
+        <Tooltip title={count ? "View sent history" : "Nothing sent yet"} arrow>
+          <span>
+            <Chip
+              label={`${count} sent`}
+              size="small"
+              variant="outlined"
+              disabled={!count}
+              onClick={() => setHistoryRow(row)}
+              sx={{
+                fontWeight: 600,
+                bgcolor: count ? "#e3f2fd" : "transparent",
+                color: count ? "#1565c0" : "text.secondary",
+                borderColor: count ? "#1565c0" : "divider",
+                cursor: count ? "pointer" : "default",
+              }}
+            />
+          </span>
+        </Tooltip>
+      );
+    }
+
+    if (isStorageTab && col === "free_days_left") {
+      if (value === null || value === undefined) return "—";
+      const left = Number(value) || 0;
+      const expired = Number(row.billable_days) > 0;
+      const tone = expired
+        ? { bg: "#fdecea", text: "#c62828", label: "Expired" }
+        : left === 0
+          ? { bg: "#fff3e0", text: "#e65100", label: "Ends today" }
+          : left <= 2
+            ? {
+                bg: "#fffde7",
+                text: "#9a6b00",
+                label: `${left} day${left === 1 ? "" : "s"} left`,
+              }
+            : { bg: "#e8f5e9", text: "#2e7d32", label: `${left} days left` };
+      return (
+        <Chip
+          label={tone.label}
+          size="small"
+          variant="outlined"
+          sx={{
+            bgcolor: tone.bg,
+            color: tone.text,
+            borderColor: tone.text,
+            fontWeight: 600,
+          }}
+        />
       );
     }
 
@@ -1209,6 +1287,116 @@ const NotificationSettings = () => {
                 No template available for "{previewRow?.email_type}".
               </Alert>
             </Box>
+          )}
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={Boolean(historyRow)}
+        onClose={() => setHistoryRow(null)}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{ sx: { borderRadius: 2 } }}
+      >
+        <DialogTitle
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            pr: 1,
+          }}
+        >
+          <Box>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+              Sent history
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {historyRow?.recipient_name || "—"} ·{" "}
+              {historyRow?.recipient_email} · {historyRows.length} sent
+            </Typography>
+          </Box>
+          <IconButton onClick={() => setHistoryRow(null)} size="small">
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers sx={{ p: 0 }}>
+          {historyLoading ? (
+            <Box sx={{ textAlign: "center", py: 6 }}>
+              <CircularProgress />
+            </Box>
+          ) : historyRows.length === 0 ? (
+            <Box sx={{ p: 3 }}>
+              <Alert severity="info">No reminders have been sent yet.</Alert>
+            </Box>
+          ) : (
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>#</TableCell>
+                    <TableCell>Sent At</TableCell>
+                    <TableCell>Order</TableCell>
+                    <TableCell>Item</TableCell>
+                    <TableCell>To</TableCell>
+                    <TableCell>Billable Days</TableCell>
+                    <TableCell>Amount</TableCell>
+                    <TableCell align="right" />
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {historyRows.map((h, idx) => {
+                    const { bg, text } = getColors(
+                      RECIPIENT_TYPE_COLORS,
+                      String(h.recipient_type || "").toLowerCase(),
+                    );
+                    return (
+                      <TableRow key={h.id} hover>
+                        <TableCell>{historyRows.length - idx}</TableCell>
+                        <TableCell sx={{ whiteSpace: "nowrap" }}>
+                          {formatDate(h.sent_at)}
+                        </TableCell>
+                        <TableCell
+                          sx={{ whiteSpace: "nowrap", fontWeight: 600 }}
+                        >
+                          {h.order_number || "—"}
+                        </TableCell>
+                        <TableCell>{h.item || "—"}</TableCell>
+                        <TableCell>
+                          <Chip
+                            label={formatLabel(h.recipient_type) || "—"}
+                            size="small"
+                            variant="outlined"
+                            sx={{ bgcolor: bg, color: text, borderColor: text }}
+                          />
+                        </TableCell>
+                        <TableCell>{Number(h.billable_days) || 0}</TableCell>
+                        <TableCell
+                          sx={{ whiteSpace: "nowrap", fontWeight: 600 }}
+                        >
+                          AED{" "}
+                          {Number(h.accrued_amount || 0).toLocaleString(
+                            "en-US",
+                            {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            },
+                          )}
+                        </TableCell>
+                        <TableCell align="right">
+                          <Button
+                            size="small"
+                            variant="text"
+                            startIcon={<VisibilityOutlinedIcon />}
+                            onClick={() => setPreviewRow(h)}
+                          >
+                            View
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
           )}
         </DialogContent>
       </Dialog>

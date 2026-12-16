@@ -1,13 +1,44 @@
+import { useState, useEffect, useCallback, useMemo, useContext } from "react";
 import {
-  useState,
-  useEffect,
-  useCallback,
-  useMemo,
-  useContext,
-} from "react";
-import { Box, Chip, Typography, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TablePagination, Paper, Stack, Button, TextField, FormControl, InputLabel, Select, MenuItem, Checkbox, FormControlLabel, IconButton, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, Snackbar, Alert, CircularProgress } from "@mui/material";
+  Box,
+  Chip,
+  Typography,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TablePagination,
+  Paper,
+  Stack,
+  Button,
+  TextField,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Checkbox,
+  FormControlLabel,
+  IconButton,
+  Tooltip,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Snackbar,
+  Alert,
+  CircularProgress,
+} from "@mui/material";
 import { AppContext } from "../../context/AppContext";
-import { Add as AddIcon, Edit as EditIcon, Visibility as VisibilityIcon, ReceiptLongOutlined as OrdersIcon, Inventory2Outlined as ItemsIcon, ViewInArOutlined as ContainerIcon } from "@mui/icons-material";
+import {
+  Add as AddIcon,
+  Edit as EditIcon,
+  Visibility as VisibilityIcon,
+  ReceiptLongOutlined as OrdersIcon,
+  Inventory2Outlined as ItemsIcon,
+  ViewInArOutlined as ContainerIcon,
+} from "@mui/icons-material";
 import { TimerReset } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../libs/client";
@@ -18,13 +49,23 @@ import { useAuth } from "../../context/AuthContext";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import EditAccessDialog from "../../components/consignments/EditAccessDialog";
+import ManifestPrintDialog from "../../components/consignments/ManifestPrintDialog";
+import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import {
   isLockedStatus,
   consignmentLockedMessage,
   buildStatusRankMap,
   isBackwardStatus,
 } from "../../constants/lockedStatuses";
-import { ContainersHover, EtaBadge, HoverPill, ItemsHover, OrdersHover, StyledTableHeadCell, StyledTableRow } from "../../components/consignments/Consignments.parts";
+import {
+  ContainersHover,
+  EtaBadge,
+  HoverPill,
+  ItemsHover,
+  OrdersHover,
+  StyledTableHeadCell,
+  StyledTableRow,
+} from "../../components/consignments/Consignments.parts";
 import { hoverTooltipBase } from "../../utils/consignments/Consignments.helpers";
 
 applyPlugin(jsPDF);
@@ -36,6 +77,8 @@ export default function Consignments() {
   const { isSuperAdmin, isAdmin, isAccounts } = useAuth();
   const canGrantAccess = isSuperAdmin() || isAdmin();
   const readOnlyRole = isAccounts();
+  const canSelect = canGrantAccess || !readOnlyRole;
+  const [printOpen, setPrintOpen] = useState(false);
   const [accessOpen, setAccessOpen] = useState(false);
   const [consignments, setConsignments] = useState([]);
   const [orderBy] = useState("created_at");
@@ -46,7 +89,13 @@ export default function Consignments() {
     consignment_id: "",
     status: "",
     container_number: "",
+    vessel_id: "",
+    voyage: "",
+    date_field: "created_at",
+    date_from: "",
+    date_to: "",
   });
+  const [vessels, setVessels] = useState([]);
   const [selected, setSelected] = useState([]);
   const [rowCount, setRowCount] = useState(0);
   const [openStatusDialog, setOpenStatusDialog] = useState(false);
@@ -69,6 +118,12 @@ export default function Consignments() {
       consignment_id: filters.consignment_id || undefined,
       container_number: filters.container_number || undefined,
       status: filters.status || undefined,
+      vessel_id: filters.vessel_id || undefined,
+      voyage: filters.voyage || undefined,
+      date_field:
+        filters.date_from || filters.date_to ? filters.date_field : undefined,
+      date_from: filters.date_from || undefined,
+      date_to: filters.date_to || undefined,
     }),
     [page, rowsPerPage, orderBy, order, filters],
   );
@@ -98,6 +153,21 @@ export default function Consignments() {
   useEffect(() => {
     getConsignments();
   }, [getConsignments]);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get("/api/options/vessels")
+      .then((res) => {
+        const d = res.data;
+        const list = Array.isArray(d) ? d : d?.data || d?.vessels || [];
+        if (active) setVessels(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const consignmentStatuses = useMemo(
     () =>
@@ -157,6 +227,20 @@ export default function Consignments() {
     setFilters((prev) => ({
       ...prev,
       status: e.target.checked ? "Partially Delivered" : "",
+    }));
+    setPage(0);
+  };
+
+  const hasAdvancedFilters =
+    filters.vessel_id || filters.voyage || filters.date_from || filters.date_to;
+  const clearAdvancedFilters = () => {
+    setFilters((prev) => ({
+      ...prev,
+      vessel_id: "",
+      voyage: "",
+      date_field: "created_at",
+      date_from: "",
+      date_to: "",
     }));
     setPage(0);
   };
@@ -248,7 +332,14 @@ export default function Consignments() {
   };
 
   return (
-    <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa" }}>
+    <Paper
+      sx={{
+        p: 3,
+        borderRadius: 3,
+        boxShadow: 3,
+        bgcolor: (t) => (t.palette.mode === "dark" ? "#243044" : "#fafafa"),
+      }}
+    >
       <Stack
         direction="row"
         justifyContent="space-between"
@@ -265,9 +356,24 @@ export default function Consignments() {
               startIcon={<ManageAccountsIcon />}
               disabled={selected.length === 0}
               onClick={() => setAccessOpen(true)}
-              sx={{ borderColor: "#0d6c6a", color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a" }}
+              sx={{
+                borderColor: "#0d6c6a",
+                color: (t) =>
+                  t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
+              }}
             >
               Edit Access{selected.length ? ` (${selected.length})` : ""}
+            </Button>
+          )}
+          {!readOnlyRole && (
+            <Button
+              variant="outlined"
+              startIcon={<PrintOutlinedIcon />}
+              disabled={selected.length === 0}
+              onClick={() => setPrintOpen(true)}
+              sx={{ borderColor: "#f58220", color: "#f58220" }}
+            >
+              Print Manifests{selected.length ? ` (${selected.length})` : ""}
             </Button>
           )}
           {!readOnlyRole && (
@@ -332,6 +438,85 @@ export default function Consignments() {
         />
       </Stack>
 
+      <Stack
+        direction={{ xs: "column", md: "row" }}
+        spacing={2}
+        mb={3}
+        alignItems={{ md: "center" }}
+      >
+        <FormControl size="small" fullWidth>
+          <InputLabel>Vessel</InputLabel>
+          <Select
+            name="vessel_id"
+            value={filters.vessel_id}
+            label="Vessel"
+            onChange={handleFilterChange}
+          >
+            <MenuItem value="">All</MenuItem>
+            {vessels.map((v) => (
+              <MenuItem key={v.id} value={String(v.id)}>
+                {v.name}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+
+        <TextField
+          label="Search Voyage"
+          name="voyage"
+          value={filters.voyage}
+          onChange={handleFilterChange}
+          size="small"
+          fullWidth
+        />
+
+        <FormControl size="small" sx={{ minWidth: 130 }}>
+          <InputLabel>Date by</InputLabel>
+          <Select
+            name="date_field"
+            value={filters.date_field}
+            label="Date by"
+            onChange={handleFilterChange}
+          >
+            <MenuItem value="created_at">Created</MenuItem>
+            <MenuItem value="eta">ETA</MenuItem>
+          </Select>
+        </FormControl>
+
+        <TextField
+          label="From"
+          name="date_from"
+          type="date"
+          value={filters.date_from}
+          onChange={handleFilterChange}
+          size="small"
+          fullWidth
+          InputLabelProps={{ shrink: true }}
+          inputProps={{ max: filters.date_to || undefined }}
+        />
+
+        <TextField
+          label="To"
+          name="date_to"
+          type="date"
+          value={filters.date_to}
+          onChange={handleFilterChange}
+          size="small"
+          fullWidth
+          InputLabelProps={{ shrink: true }}
+          inputProps={{ min: filters.date_from || undefined }}
+        />
+
+        <Button
+          size="small"
+          onClick={clearAdvancedFilters}
+          disabled={!hasAdvancedFilters}
+          sx={{ whiteSpace: "nowrap" }}
+        >
+          Clear
+        </Button>
+      </Stack>
+
       <TablePagination
         rowsPerPageOptions={[5, 10, 25, 50]}
         component="div"
@@ -356,7 +541,7 @@ export default function Consignments() {
         <Table sx={{ width: "100%", tableLayout: "fixed" }}>
           <TableHead>
             <TableRow>
-              {canGrantAccess && (
+              {canSelect && (
                 <StyledTableHeadCell sx={{ width: 48, px: 1 }}>
                   <Checkbox
                     size="small"
@@ -424,7 +609,7 @@ export default function Consignments() {
                   hover
                   selected={selected.includes(row.id)}
                 >
-                  {canGrantAccess && (
+                  {canSelect && (
                     <TableCell sx={{ px: 1 }}>
                       <Checkbox
                         size="small"
@@ -461,7 +646,10 @@ export default function Consignments() {
                             cursor: "pointer",
                             fontWeight: 600,
                             "&:hover": {
-                              color: (t) => t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
+                              color: (t) =>
+                                t.palette.mode === "dark"
+                                  ? "#8eebe9"
+                                  : "#0d6c6a",
                               textDecoration: "underline",
                             },
                           }}
@@ -669,6 +857,12 @@ export default function Consignments() {
           setSelected([]);
           getConsignments();
         }}
+      />
+
+      <ManifestPrintDialog
+        open={printOpen}
+        onClose={() => setPrintOpen(false)}
+        consignmentIds={selected}
       />
 
       <Snackbar

@@ -29,39 +29,72 @@ export const subHeadCell = {
   bgcolor: (t) => (t.palette.mode === "dark" ? "#523e35" : "#ffe9d2"),
 };
 
-export const NEEDS_ATTENTION = {
-  value: "needs_attention",
-  label: "Needs Attention",
-  bg: (t) => (t.palette.mode === "dark" ? "#523e35" : "#fff3e0"),
-  text: (t) => (t.palette.mode === "dark" ? "#ebaf8e" : "#e65100"),
-  desc: {
-    items:
-      "Item has stayed in one status for too long. Update the ETA or mark it as Delayed.",
-    consignments:
-      "At least one item in this consignment has stayed in one status for too long.",
-  },
-};
-
-export const ETA_REACHED = {
-  value: "eta_reached",
-  label: "ETA Reached",
-  bg: (t) => (t.palette.mode === "dark" ? "#3c2957" : "#f3e5f5"),
-  text: (t) => (t.palette.mode === "dark" ? "#c88eeb" : "#6a1b9a"),
-  desc: {
-    items:
-      "Today is on or after the ETA and the item still needs attention or is Delayed.",
-    consignments:
-      "Today is on or after the ETA of at least one item that still needs attention or is Delayed.",
-  },
-};
-
 export const DELAYED = {
   label: "Delayed",
   bg: (t) => (t.palette.mode === "dark" ? "#492a38" : "#ffebee"),
   text: (t) => (t.palette.mode === "dark" ? "#e99191" : "#c62828"),
 };
 
-export const FLAG_INFO = [NEEDS_ATTENTION, ETA_REACHED];
+const TONES = {
+  overdue: { bg: () => "#c62828", text: () => "#ffffff", ring: "#7f1d1d" },
+  today: {
+    bg: (t) => (t.palette.mode === "dark" ? "#4a2c26" : "#fbe9e7"),
+    text: (t) => (t.palette.mode === "dark" ? "#f0a58c" : "#bf360c"),
+    ring: "#bf360c",
+  },
+  soon: {
+    bg: (t) => (t.palette.mode === "dark" ? "#5a3b27" : "#ffe0b2"),
+    text: (t) => (t.palette.mode === "dark" ? "#ebaf8e" : "#e65100"),
+    ring: "#e65100",
+  },
+  mid: {
+    bg: (t) => (t.palette.mode === "dark" ? "#4f4220" : "#ffecb3"),
+    text: (t) => (t.palette.mode === "dark" ? "#f0cf6e" : "#a15c00"),
+    ring: "#b8860b",
+  },
+  later: {
+    bg: (t) => (t.palette.mode === "dark" ? "#443f1f" : "#fff9c4"),
+    text: (t) => (t.palette.mode === "dark" ? "#e6dc7a" : "#7a6a00"),
+    ring: "#a89500",
+  },
+  far: {
+    bg: (t) => (t.palette.mode === "dark" ? "#243044" : "#f5f5f5"),
+    text: (t) => (t.palette.mode === "dark" ? "#a0aec0" : "#546e7a"),
+    ring: "#546e7a",
+  },
+};
+
+export const dueTone = (days) =>
+  days < 0
+    ? TONES.overdue
+    : days === 0
+      ? TONES.today
+      : days <= 2
+        ? TONES.soon
+        : days <= 4
+          ? TONES.mid
+          : days <= 7
+            ? TONES.later
+            : TONES.far;
+
+export const dueLabel = (days) =>
+  days < 0
+    ? `${-days}d overdue`
+    : days === 0
+      ? "Today"
+      : days === 1
+        ? "1 day"
+        : `${days} days`;
+
+export const BUCKETS = [
+  { value: "overdue", key: "overdue", label: "Overdue", tone: TONES.overdue },
+  ...Array.from({ length: 8 }, (_, d) => ({
+    value: String(d),
+    key: `d${d}`,
+    label: dueLabel(d),
+    tone: dueTone(d),
+  })),
+];
 
 export const ACTIONS = {
   status_changed: {

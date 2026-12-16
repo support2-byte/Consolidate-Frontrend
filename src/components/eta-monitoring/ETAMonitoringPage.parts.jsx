@@ -8,33 +8,20 @@ import {
   Typography,
 } from "@mui/material";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import { Fragment } from "react";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { toast } from "react-toastify";
 import {
   DELAYED,
-  ETA_REACHED,
-  NEEDS_ATTENTION,
+  dueLabel,
+  dueTone,
   head,
   statusChip,
 } from "../../utils/eta-monitoring/ETAMonitoringPage.helpers";
 
 export const HELP = {
-  inStatus: "Days since the item's status last changed.",
   grace:
     "Grace extensions used for the current status, out of 2. Resets to 0 when the status changes.",
-  flag: (
-    <Box sx={{ lineHeight: 1.7 }}>
-      <div>
-        <b>Needs Attention:</b> the item has stayed in one status past the
-        midpoint between its status date and its ETA.
-      </div>
-      <div>
-        <b>ETA Reached:</b> today is on or after the ETA and the item still
-        needs attention or is Delayed.
-      </div>
-    </Box>
-  ),
+  due: "Days left until the ETA. Red means the ETA has already passed.",
 };
 
 export const HeadCell = ({ label, help }) => (
@@ -60,26 +47,10 @@ export const chip = (label, bg, text) => (
   />
 );
 
-export const flagChips = (r) => {
-  const out = [];
-  if (r.needs_attention)
-    out.push(
-      <Fragment key="na">
-        {chip(NEEDS_ATTENTION.label, NEEDS_ATTENTION.bg, NEEDS_ATTENTION.text)}
-      </Fragment>,
-    );
-  if (r.eta_reached)
-    out.push(
-      <Fragment key="er">
-        {chip(ETA_REACHED.label, ETA_REACHED.bg, ETA_REACHED.text)}
-      </Fragment>,
-    );
-  if (!out.length) return <Typography variant="body2">-</Typography>;
-  return (
-    <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
-      {out}
-    </Stack>
-  );
+export const dueChip = (days) => {
+  if (days == null) return <Typography variant="body2">-</Typography>;
+  const tone = dueTone(days);
+  return chip(dueLabel(days), tone.bg, tone.text);
 };
 
 export const statusCell = (r) => (
