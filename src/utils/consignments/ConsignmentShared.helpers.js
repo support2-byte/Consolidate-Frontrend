@@ -666,7 +666,13 @@ export const validationSchema = Yup.object({
   consignment_value: Yup.number()
     .min(0)
     .required("Consignment Value is required"),
-  vessel: Yup.string().required("Vessel is required"),
+  vessel: Yup.string().test(
+    "vessel-required",
+    "Vessel is required",
+    function (v) {
+      return Boolean(v) || Boolean(this.parent?.vesselName?.trim());
+    },
+  ),
   netWeight: Yup.number().min(0).required("Net Weight is required"),
   gross_weight: Yup.number().min(0).required("Gross Weight is required"),
 

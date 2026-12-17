@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Alert,
@@ -35,10 +35,8 @@ import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import { toast } from "react-toastify";
 import { api } from "../../libs/client";
 import { useAuth } from "../../context/AuthContext";
-import { AppContext } from "../../context/AppContext";
 import { DocTable } from "../../components/finance/DocTable";
 import { FinStatCard } from "../../components/finance/FinancePage.parts";
-import OrderModalView from "../../components/orders/OrderModalView";
 import PartyOrdersTable from "../../components/customers/PartyOrdersTable";
 import {
   T,
@@ -94,8 +92,6 @@ export default function CustomerDetail() {
   const navigate = useNavigate();
   const { isSuperAdmin, isAdmin, isAccounts } = useAuth();
   const canViewJobDetails = isSuperAdmin() || isAdmin() || isAccounts();
-  const canViewFinanceTotals = isSuperAdmin() || isAdmin();
-  const { places } = useContext(AppContext);
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -111,16 +107,12 @@ export default function CustomerDetail() {
   const [previewingId, setPreviewingId] = useState(null);
   const [previewDoc, setPreviewDoc] = useState(null);
 
-  const [orderOpen, setOrderOpen] = useState(false);
-  const [orderLoading, setOrderLoading] = useState(false);
-  const [orderError, setOrderError] = useState(null);
-  const [selectedOrder, setSelectedOrder] = useState(null);
-
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError(null);
     setData(null);
+    setTab("overview");
     api
       .get(`/api/customers/${encodeURIComponent(zohoId)}/overview`)
       .then(({ data: d }) => {
@@ -168,11 +160,21 @@ export default function CustomerDetail() {
   useEffect(() => setPage(0), [invoices]);
 
   const senderOrders = useMemo(
-    () => (data?.senderOrders || []).map((o) => ({ ...o, role: "sender" })),
+    () =>
+      (data?.senderOrders || []).map((o) => ({
+        ...o,
+        role: "sender",
+        counterRole: "receiver",
+      })),
     [data],
   );
   const receiverOrders = useMemo(
-    () => (data?.receiverOrders || []).map((o) => ({ ...o, role: "receiver" })),
+    () =>
+      (data?.receiverOrders || []).map((o) => ({
+        ...o,
+        role: "receiver",
+        counterRole: "sender",
+      })),
     [data],
   );
   const recentOrders = useMemo(
@@ -210,25 +212,7 @@ export default function CustomerDetail() {
     return [...m.values()];
   }, [invoices]);
 
-  const openOrder = async (id) => {
-    setOrderOpen(true);
-    setOrderLoading(true);
-    setOrderError(null);
-    setSelectedOrder(null);
-    try {
-      const { data: d } = await api.get(`/api/orders/${id}`);
-      setSelectedOrder(d.order || d);
-    } catch (err) {
-      setOrderError(err.response?.data?.error || "Failed to load order.");
-    } finally {
-      setOrderLoading(false);
-    }
-  };
-
-  const closeOrder = () => {
-    setOrderOpen(false);
-    setSelectedOrder(null);
-  };
+  const openOrder = (id) => navigate(`/orders/${id}`);
 
   const openPreview = async (kind, doc) => {
     setPreviewingId(doc.id);
@@ -254,9 +238,14 @@ export default function CustomerDetail() {
   };
 
   const goBack = () =>
-    navigate(
-      `/customers?tab=${roleParam === "receiver" ? "receivers" : "senders"}`,
-    );
+    window.history.state?.idx > 0
+      ? navigate(-1)
+      : navigate(
+          `/customers?tab=${roleParam === "receiver" ? "receivers" : "senders"}`,
+        );
+
+  const openParty = (id, role) =>
+    navigate(`/customers/party/${encodeURIComponent(id)}?role=${role}`);
 
   if (loading) {
     return (
@@ -282,8 +271,8 @@ export default function CustomerDetail() {
   const activeOrders = ordersView === "sender" ? senderOrders : receiverOrders;
 
   return (
-    <Box sx={{ p: { xs: 2, md: 3 } }}>
-      <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 2.5 }}>
+    <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 } }}>
+      <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 2 }}>
         <IconButton onClick={goBack}>
           <ArrowBackIcon />
         </IconButton>
@@ -307,9 +296,9 @@ export default function CustomerDetail() {
           display: "grid",
           gridTemplateColumns: {
             xs: "minmax(0, 1fr)",
-            lg: "320px minmax(0, 1fr)",
+            lg: "280px minmax(0, 1fr)",
           },
-          gap: 2.5,
+          gap: { xs: 2, md: 2.5 },
           alignItems: "start",
         }}
       >
@@ -317,7 +306,7 @@ export default function CustomerDetail() {
           variant="outlined"
           sx={{ borderRadius: 2.5, border: `1px solid ${T.grey200}` }}
         >
-          <CardContent sx={{ p: 3 }}>
+          <CardContent sx={{ p: 2.5 }}>
             <Stack alignItems="center" spacing={1} sx={{ mb: 2 }}>
               <Avatar
                 sx={{ bgcolor: T.teal, width: 64, height: 64, fontSize: 26 }}
@@ -478,7 +467,7 @@ export default function CustomerDetail() {
                   label="Orders as Receiver"
                   sub="Received"
                 />
-                {canViewFinanceTotals && (
+                {canViewJobDetails && (
                   <>
                     <FinStatCard
                       color="#7c3aed"
@@ -505,7 +494,7 @@ export default function CustomerDetail() {
                 )}
               </Box>
 
-              {canViewFinanceTotals && missingRate > 0 && (
+              {canViewJobDetails && missingRate > 0 && (
                 <Alert severity="warning">
                   {missingRate} invoice{missingRate > 1 ? "s have" : " has"} no
                   exchange rate yet, so {missingRate > 1 ? "they are" : "it is"}{" "}
@@ -524,6 +513,8 @@ export default function CustomerDetail() {
                 <PartyOrdersTable
                   rows={recentOrders}
                   onOpen={openOrder}
+                  onParty={openParty}
+                  counterLabel="With"
                   showRole
                   paginate={false}
                 />
@@ -568,6 +559,8 @@ export default function CustomerDetail() {
               <PartyOrdersTable
                 rows={activeOrders}
                 onOpen={openOrder}
+                onParty={openParty}
+                counterLabel={ordersView === "sender" ? "Receiver" : "Sender"}
                 receiverExtras={ordersView === "receiver"}
               />
             </Stack>
@@ -596,6 +589,7 @@ export default function CustomerDetail() {
                     page={page}
                     rowsPerPage={rowsPerPage}
                     dueInRed
+                    compact
                   />
                   <TablePagination
                     component="div"
@@ -616,15 +610,6 @@ export default function CustomerDetail() {
           )}
         </Box>
       </Box>
-
-      <OrderModalView
-        openModal={orderOpen}
-        handleCloseModal={closeOrder}
-        selectedOrder={selectedOrder}
-        modalLoading={orderLoading}
-        modalError={orderError}
-        places={places}
-      />
 
       <Dialog
         open={!!previewDoc}

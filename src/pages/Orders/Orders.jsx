@@ -48,7 +48,6 @@ import {
   TrackingSyncDialog,
   DirectAssignDialog,
   StatusUpdateDialog,
-  OrderActionMenu,
 } from "../../components/orders/Orders.sections";
 import { makePrettyList } from "../../components/orders/Orders.render";
 import {
@@ -180,9 +179,6 @@ const OrdersList = () => {
   const [etaSaving, setEtaSaving] = useState(false);
   const [updateMenuAnchor, setUpdateMenuAnchor] = useState(null);
 
-  const [actionMenuOrder, setActionMenuOrder] = useState(null);
-  const [menuPosition, setMenuPosition] = useState(null);
-
   const [docTab, setDocTab] = useState(0);
   const [activeDocKey, setActiveDocKey] = useState(null);
   const [selectedCompanyId, setSelectedCompanyId] = useState("");
@@ -209,22 +205,6 @@ const OrdersList = () => {
     const calc = toLocalISO(d);
     const { min, max } = etaBounds(getCurrentEta());
     return calc < min ? min : calc > max ? max : calc;
-  };
-
-  const handleOpenActionMenu = (e, order) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    setActionMenuOrder(order);
-    setMenuPosition({
-      top: e.clientY,
-      left: e.clientX,
-    });
-  };
-
-  const handleCloseActionMenu = () => {
-    setMenuPosition(null);
-    setActionMenuOrder(null);
   };
 
   const handleStatusUpdate = (orderId, order) => {
@@ -1100,7 +1080,8 @@ const OrdersList = () => {
             getPlaceName={getPlaceName}
             handleClick={handleClick}
             handleCopyContainer={handleCopyContainer}
-            handleOpenActionMenu={handleOpenActionMenu}
+            handleEdit={handleEdit}
+            handleStatusUpdate={handleStatusUpdate}
             handleSelectAllClick={handleSelectAllClick}
             handleView={handleView}
             isSelected={isSelected}
@@ -1117,7 +1098,8 @@ const OrdersList = () => {
             getPlaceName={getPlaceName}
             handleClick={handleClick}
             handleCopyContainer={handleCopyContainer}
-            handleOpenActionMenu={handleOpenActionMenu}
+            handleEdit={handleEdit}
+            handleStatusUpdate={handleStatusUpdate}
             handleSelectAllClick={handleSelectAllClick}
             handleView={handleView}
             isSelected={isSelected}
@@ -1225,15 +1207,6 @@ const OrdersList = () => {
           statuses={statuses}
           updateMenuAnchor={updateMenuAnchor}
           updateOptions={updateOptions}
-        />
-        <OrderActionMenu
-          actionMenuOrder={actionMenuOrder}
-          handleCloseActionMenu={handleCloseActionMenu}
-          handleEdit={handleEdit}
-          handleStatusUpdate={handleStatusUpdate}
-          handleView={handleView}
-          menuPosition={menuPosition}
-          readOnlyRole={readOnlyRole}
         />
       </Paper>
     </>

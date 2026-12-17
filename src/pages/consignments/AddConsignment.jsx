@@ -40,6 +40,7 @@ import {
   Tab,
   Collapse,
   Autocomplete,
+  createFilterOptions,
 } from "@mui/material";
 import { toast } from "react-toastify";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -156,6 +157,8 @@ import {
 } from "../../hooks/useConsignmentShared";
 
 applyPlugin(jsPDF);
+
+const vesselFilter = createFilterOptions();
 
 const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
   const context = useAuth();
@@ -305,6 +308,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
     currency_code: "",
     eta: currentDate,
     vessel: "",
+    vesselName: "",
     shippingLine: "",
     delivered: 0,
     pending: 0,
@@ -572,6 +576,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
       "bankName",
       "paymentType",
       "voyage",
+      "vesselName",
       "consignment_value",
       "currency_code",
       "delivered",
@@ -635,6 +640,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
       consignment_value: 0,
       currency_code: "",
       vessel: "",
+      vesselName: "",
       shippingLine: "",
       delivered: 0,
       pending: 0,
@@ -1209,6 +1215,45 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
       }));
     }
   };
+  const selectedVessel = (options.vesselOptions || []).find(
+    (o) => o.value === String(values.vessel ?? ""),
+  );
+
+  const setVesselSelection = (vessel, vesselName) => {
+    setValues((prev) => ({ ...prev, vessel, vesselName }));
+    if (vessel || vesselName) {
+      setErrors((prev) => ({ ...prev, vessel: undefined }));
+    }
+  };
+
+  const handleVesselChange = (_, v) => {
+    if (!v) return setVesselSelection("", "");
+    if (typeof v === "string") return resolveVesselText(v);
+    if (v.isNew) return setVesselSelection("", v.inputValue.trim());
+    setVesselSelection(v.value, "");
+  };
+
+  const resolveVesselText = (text) => {
+    const name = text.trim();
+    if (!name) return setVesselSelection("", "");
+    const match = (options.vesselOptions || []).find(
+      (o) => o.label.trim().toLowerCase() === name.toLowerCase(),
+    );
+    if (match) setVesselSelection(match.value, "");
+    else setVesselSelection("", name);
+  };
+
+  const handleVesselBlur = () => {
+    setTouched((prev) => ({ ...prev, vessel: true }));
+    setErrors((prev) => ({
+      ...prev,
+      vessel:
+        values.vessel || values.vesselName?.trim()
+          ? undefined
+          : "Vessel is required",
+    }));
+  };
+
   const handleBankChange = makeHandleBankChange({
     handleChange,
     options,
@@ -1461,6 +1506,7 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
 
         currency_code: values.currency_code || "GBP",
         vessel: parseInt(values.vessel, 10) || null,
+        vessel_name: values.vessel ? null : values.vesselName?.trim() || null,
         voyage: values.voyage?.trim() || null,
         shipping_line: values.shippingLine?.trim() || null,
         seal_no: values.seal_no?.trim() || null,
@@ -2536,19 +2582,69 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                         />
                       </Box>
                       <Box sx={span(3)}>
-                        <CustomSelect
-                          name="vessel"
-                          value={values.vessel ?? ""}
-                          onChange={handleChange}
-                          onBlur={() => handleSelectBlur("vessel")}
-                          label="Vessel"
+                        <Autocomplete
+                          freeSolo={mode === "add"}
+                          fullWidth
+                          selectOnFocus
+                          clearOnBlur={false}
+                          handleHomeEndKeys
                           options={options.vesselOptions || []}
-                          required
-                          error={touched.vessel && Boolean(errors.vessel)}
-                          helperText={
-                            touched.vessel && errors.vessel ? errors.vessel : ""
+                          value={
+                            selectedVessel ||
+                            (values.vesselName ? values.vesselName : null)
                           }
-                          tooltip="Select vessel"
+                          onChange={handleVesselChange}
+                          onInputChange={(_, v, reason) => {
+                            if (reason === "input" && mode === "add") {
+                              resolveVesselText(v);
+                            }
+                          }}
+                          onBlur={handleVesselBlur}
+                          getOptionLabel={(o) =>
+                            typeof o === "string" ? o : o.label
+                          }
+                          isOptionEqualToValue={(o, v) =>
+                            o.value === (v.value ?? v)
+                          }
+                          filterOptions={(opts, params) => {
+                            const filtered = vesselFilter(opts, params);
+                            const name = params.inputValue.trim();
+                            const exists = opts.some(
+                              (o) =>
+                                o.label.trim().toLowerCase() ===
+                                name.toLowerCase(),
+                            );
+                            if (mode === "add" && name && !exists) {
+                              filtered.push({
+                                isNew: true,
+                                inputValue: name,
+                                label: `Add "${name}"`,
+                              });
+                            }
+                            return filtered;
+                          }}
+                          renderOption={(props, o) => {
+                            const { key, ...rest } = props;
+                            return (
+                              <li key={key} {...rest}>
+                                {o.label}
+                              </li>
+                            );
+                          }}
+                          renderInput={(params) => (
+                            <TextField
+                              {...params}
+                              label="Vessel*"
+                              error={touched.vessel && Boolean(errors.vessel)}
+                              helperText={
+                                touched.vessel && errors.vessel
+                                  ? errors.vessel
+                                  : values.vesselName
+                                    ? "New vessel, will be added on save"
+                                    : ""
+                              }
+                            />
+                          )}
                         />
                       </Box>
                       <Box sx={span(3)}>
@@ -2892,46 +2988,53 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
                                             bgcolor: "action.hover",
                                           }}
                                         >
-                                          <Box sx={{ width: "100%", overflowX: "auto" }}>
-                                          <Table size="small">
-                                            <TableHead>
-                                              <TableRow>
-                                                {itemHeaders.map((h) => (
-                                                  <TableCell
-                                                    key={h}
-                                                    sx={headCellSx}
-                                                  >
-                                                    {h}
-                                                  </TableCell>
-                                                ))}
-                                              </TableRow>
-                                            </TableHead>
-                                            <TableBody>
-                                              {row.shipments.map((shipment) => (
-                                                <TableRow
-                                                  key={`${shipment.shippingDetailId}-${shipment.containerCid}`}
-                                                >
-                                                  <ShipmentRowCells
-                                                    shipment={shipment}
-                                                  />
-                                                  <TableCell>
-                                                    <Button
-                                                      color="error"
-                                                      variant="contained"
-                                                      size="small"
-                                                      onClick={() =>
-                                                        handleRemoveShipment(
-                                                          shipment,
-                                                        )
-                                                      }
+                                          <Box
+                                            sx={{
+                                              width: "100%",
+                                              overflowX: "auto",
+                                            }}
+                                          >
+                                            <Table size="small">
+                                              <TableHead>
+                                                <TableRow>
+                                                  {itemHeaders.map((h) => (
+                                                    <TableCell
+                                                      key={h}
+                                                      sx={headCellSx}
                                                     >
-                                                      Remove
-                                                    </Button>
-                                                  </TableCell>
+                                                      {h}
+                                                    </TableCell>
+                                                  ))}
                                                 </TableRow>
-                                              ))}
-                                            </TableBody>
-                                          </Table>
+                                              </TableHead>
+                                              <TableBody>
+                                                {row.shipments.map(
+                                                  (shipment) => (
+                                                    <TableRow
+                                                      key={`${shipment.shippingDetailId}-${shipment.containerCid}`}
+                                                    >
+                                                      <ShipmentRowCells
+                                                        shipment={shipment}
+                                                      />
+                                                      <TableCell>
+                                                        <Button
+                                                          color="error"
+                                                          variant="contained"
+                                                          size="small"
+                                                          onClick={() =>
+                                                            handleRemoveShipment(
+                                                              shipment,
+                                                            )
+                                                          }
+                                                        >
+                                                          Remove
+                                                        </Button>
+                                                      </TableCell>
+                                                    </TableRow>
+                                                  ),
+                                                )}
+                                              </TableBody>
+                                            </Table>
                                           </Box>
                                         </Box>
                                       </Collapse>
