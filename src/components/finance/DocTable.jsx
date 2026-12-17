@@ -42,6 +42,7 @@ export function DocTable({
   page,
   rowsPerPage,
   dueInRed = false,
+  compact = false,
 }) {
   const [open, setOpen] = useState({});
   const head = {
@@ -67,16 +68,22 @@ export function DocTable({
         bgcolor: "background.paper",
       }}
     >
-      <Table size="small" sx={{ minWidth: 1250 }}>
+      <Table
+        size="small"
+        sx={{
+          minWidth: compact ? 780 : 1250,
+          ...(compact && { "& .MuiTableCell-root": { px: 1 } }),
+        }}
+      >
         <TableHead>
           <TableRow>
             {[
               `Form No / ${kind} No`,
-              partyLabel,
+              ...(compact ? [] : [partyLabel]),
               "Consignment",
               "Date",
               "Due Date",
-              "RFD Date",
+              ...(compact ? [] : ["RFD Date"]),
               "Status",
             ].map((h) => (
               <TableCell key={h} sx={head}>
@@ -97,7 +104,7 @@ export function DocTable({
           {groups.length === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={12}
+                colSpan={compact ? 10 : 12}
                 align="center"
                 sx={{ py: 4, color: T.grey600 }}
               >
@@ -125,6 +132,17 @@ export function DocTable({
                   ),
                 ];
                 const rfdTxt = fmtDate(g.rfdDate);
+                const countChip = (
+                  <Chip
+                    size="small"
+                    label={`${g.docs.length} ${kind.toLowerCase()}${g.docs.length > 1 ? "s" : ""}`}
+                    sx={{
+                      bgcolor: T.tealMid,
+                      color: T.tealDark,
+                      fontWeight: 700,
+                    }}
+                  />
+                );
                 return [
                   <TableRow
                     key={k}
@@ -134,7 +152,12 @@ export function DocTable({
                   >
                     <TableCell sx={{ fontWeight: 700, color: T.tealDark }}>
                       <Box
-                        sx={{ display: "flex", alignItems: "center", gap: 1 }}
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 1,
+                          flexWrap: "wrap",
+                        }}
                       >
                         <ExpandMoreIcon
                           fontSize="small"
@@ -162,19 +185,10 @@ export function DocTable({
                             </Typography>
                           )}
                         </Box>
+                        {compact && countChip}
                       </Box>
                     </TableCell>
-                    <TableCell>
-                      <Chip
-                        size="small"
-                        label={`${g.docs.length} ${kind.toLowerCase()}${g.docs.length > 1 ? "s" : ""}`}
-                        sx={{
-                          bgcolor: T.tealMid,
-                          color: T.tealDark,
-                          fontWeight: 700,
-                        }}
-                      />
-                    </TableCell>
+                    {!compact && <TableCell>{countChip}</TableCell>}
                     <TableCell sx={{ fontWeight: 600 }}>
                       {!isOpen ? (cons.length ? cons.join(", ") : "-") : ""}
                     </TableCell>
@@ -194,9 +208,11 @@ export function DocTable({
                           )
                         : ""}
                     </TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>
-                      {!isOpen ? rfdTxt : ""}
-                    </TableCell>
+                    {!compact && (
+                      <TableCell sx={{ fontWeight: 600 }}>
+                        {!isOpen ? rfdTxt : ""}
+                      </TableCell>
+                    )}
                     <TableCell>
                       {!isOpen && (
                         <Chip
@@ -242,27 +258,29 @@ export function DocTable({
                                 </Typography>
                               )}
                             </TableCell>
-                            <TableCell>{d[partyKey]}</TableCell>
+                            {!compact && <TableCell>{d[partyKey]}</TableCell>}
                             <TableCell>{d.consignmentNumber || "-"}</TableCell>
                             <TableCell>{fmtDate(d.date)}</TableCell>
                             <TableCell>{fmtDate(d.dueDate)}</TableCell>
-                            <TableCell>
-                              {rfdTxt}
-                              {od && (
-                                <Typography
-                                  variant="caption"
-                                  sx={{
-                                    display: "block",
-                                    color: "error.main",
-                                    fontWeight: 600,
-                                    mt: 0.25,
-                                  }}
-                                >
-                                  Overdue by {od} {od === 1 ? "day" : "days"} ·
-                                  late charges may apply
-                                </Typography>
-                              )}
-                            </TableCell>
+                            {!compact && (
+                              <TableCell>
+                                {rfdTxt}
+                                {od && (
+                                  <Typography
+                                    variant="caption"
+                                    sx={{
+                                      display: "block",
+                                      color: "error.main",
+                                      fontWeight: 600,
+                                      mt: 0.25,
+                                    }}
+                                  >
+                                    Overdue by {od} {od === 1 ? "day" : "days"}{" "}
+                                    · late charges may apply
+                                  </Typography>
+                                )}
+                              </TableCell>
+                            )}
                             <TableCell>
                               <Chip
                                 label={statusLabel(d, g.rfdDate)}
@@ -308,7 +326,7 @@ export function DocTable({
               })}
               <TableRow sx={{ bgcolor: T.tealLight }}>
                 <TableCell
-                  colSpan={8}
+                  colSpan={compact ? 6 : 8}
                   align="right"
                   sx={{ fontWeight: 700, color: T.tealDark }}
                 >
