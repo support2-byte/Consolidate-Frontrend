@@ -581,6 +581,14 @@ const OrdersList = () => {
     setSyncParseError("");
   };
 
+  const handleSearch = () => {
+    if (page !== 0) {
+      setPage(0);
+      return;
+    }
+    fetchOrders();
+  };
+
   const handleClearSearch = async () => {
     setFilters({
       status: "",
@@ -1038,7 +1046,7 @@ const OrdersList = () => {
         />
         <OrdersFilterBar
           activeFilterCount={activeFilterCount}
-          fetchOrders={fetchOrders}
+          onSearch={handleSearch}
           filters={filters}
           handleClearSearch={handleClearSearch}
           handleFilterChange={handleFilterChange}
@@ -1087,39 +1095,39 @@ const OrdersList = () => {
           }}
         />
         {fullScreen ? (
-        <OrdersCardList
-          CombinedTooltip={CombinedTooltip}
-          getPlaceName={getPlaceName}
-          handleClick={handleClick}
-          handleCopyContainer={handleCopyContainer}
-          handleOpenActionMenu={handleOpenActionMenu}
-          handleSelectAllClick={handleSelectAllClick}
-          handleView={handleView}
-          isSelected={isSelected}
-          numSelected={numSelected}
-          orders={orders}
-          readOnlyRole={readOnlyRole}
-          rowCount={rowCount}
-          selectAllFiltered={selectAllFiltered}
-          statuses={statuses}
-        />
+          <OrdersCardList
+            CombinedTooltip={CombinedTooltip}
+            getPlaceName={getPlaceName}
+            handleClick={handleClick}
+            handleCopyContainer={handleCopyContainer}
+            handleOpenActionMenu={handleOpenActionMenu}
+            handleSelectAllClick={handleSelectAllClick}
+            handleView={handleView}
+            isSelected={isSelected}
+            numSelected={numSelected}
+            orders={orders}
+            readOnlyRole={readOnlyRole}
+            rowCount={rowCount}
+            selectAllFiltered={selectAllFiltered}
+            statuses={statuses}
+          />
         ) : (
-        <OrdersTable
-          CombinedTooltip={CombinedTooltip}
-          getPlaceName={getPlaceName}
-          handleClick={handleClick}
-          handleCopyContainer={handleCopyContainer}
-          handleOpenActionMenu={handleOpenActionMenu}
-          handleSelectAllClick={handleSelectAllClick}
-          handleView={handleView}
-          isSelected={isSelected}
-          numSelected={numSelected}
-          orders={orders}
-          readOnlyRole={readOnlyRole}
-          rowCount={rowCount}
-          selectAllFiltered={selectAllFiltered}
-          statuses={statuses}
-        />
+          <OrdersTable
+            CombinedTooltip={CombinedTooltip}
+            getPlaceName={getPlaceName}
+            handleClick={handleClick}
+            handleCopyContainer={handleCopyContainer}
+            handleOpenActionMenu={handleOpenActionMenu}
+            handleSelectAllClick={handleSelectAllClick}
+            handleView={handleView}
+            isSelected={isSelected}
+            numSelected={numSelected}
+            orders={orders}
+            readOnlyRole={readOnlyRole}
+            rowCount={rowCount}
+            selectAllFiltered={selectAllFiltered}
+            statuses={statuses}
+          />
         )}
 
         <Snackbar

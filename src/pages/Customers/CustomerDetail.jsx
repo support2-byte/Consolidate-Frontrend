@@ -79,7 +79,7 @@ const InfoRow = ({ icon, label, value }) => (
       <Typography
         variant="body2"
         fontWeight={600}
-        sx={{ wordBreak: "break-word" }}
+        sx={{ wordBreak: "break-word", whiteSpace: "pre-wrap" }}
       >
         {value || "N/A"}
       </Typography>
@@ -268,7 +268,7 @@ export default function CustomerDetail() {
 
   if (error || !data) {
     return (
-      <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
+      <Box sx={{ p: 3 }}>
         <Button startIcon={<ArrowBackIcon />} onClick={goBack} sx={{ mb: 2 }}>
           Back
         </Button>
@@ -317,7 +317,7 @@ export default function CustomerDetail() {
           variant="outlined"
           sx={{ borderRadius: 2.5, border: `1px solid ${T.grey200}` }}
         >
-          <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+          <CardContent sx={{ p: 3 }}>
             <Stack alignItems="center" spacing={1} sx={{ mb: 2 }}>
               <Avatar
                 sx={{ bgcolor: T.teal, width: 64, height: 64, fontSize: 26 }}
@@ -595,6 +595,7 @@ export default function CustomerDetail() {
                     previewingId={previewingId}
                     page={page}
                     rowsPerPage={rowsPerPage}
+                    dueInRed
                   />
                   <TablePagination
                     component="div"

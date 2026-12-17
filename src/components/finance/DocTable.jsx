@@ -41,6 +41,7 @@ export function DocTable({
   previewingId,
   page,
   rowsPerPage,
+  dueInRed = false,
 }) {
   const [open, setOpen] = useState({});
   const head = {
@@ -51,6 +52,7 @@ export function DocTable({
   };
   const allDocs = groups.flatMap((g) => g.docs);
   const live = allDocs.filter((d) => d.status !== "void");
+  const dueTotal = sumBy(live, docBalanceAed);
   const shown = groups.slice(
     page * rowsPerPage,
     page * rowsPerPage + rowsPerPage,
@@ -320,9 +322,12 @@ export function DocTable({
                 </TableCell>
                 <TableCell
                   align="right"
-                  sx={{ fontWeight: 700, color: T.tealDark }}
+                  sx={{
+                    fontWeight: 700,
+                    color: dueInRed && dueTotal > 0 ? "error.main" : T.tealDark,
+                  }}
                 >
-                  {fmtAed(sumBy(live, docBalanceAed))}
+                  {fmtAed(dueTotal)}
                 </TableCell>
                 <TableCell
                   align="right"

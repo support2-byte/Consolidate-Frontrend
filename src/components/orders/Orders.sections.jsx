@@ -80,7 +80,11 @@ import { isBackwardStatus } from "../../constants/lockedStatuses";
 import EditIcon from "@mui/icons-material/Edit";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import { MobileCard, MobileCardList, MobileCardEmpty } from "../common/MobileCards";
+import {
+  MobileCard,
+  MobileCardList,
+  MobileCardEmpty,
+} from "../common/MobileCards";
 
 export const DocumentsDialog = ({
   activeDocHtml,
@@ -737,7 +741,7 @@ export const OrdersToolbar = ({
 
 export const OrdersFilterBar = ({
   activeFilterCount,
-  fetchOrders,
+  onSearch,
   filters,
   handleClearSearch,
   handleFilterChange,
@@ -780,26 +784,14 @@ export const OrdersFilterBar = ({
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();
-            if (filters.search?.trim()) {
-              fetchOrders(filters.search.trim());
-            } else {
-              setFilters((prev) => ({ ...prev, search: "" }));
-              fetchOrders("");
-            }
+            onSearch();
           }
         }}
         InputProps={{
           endAdornment: (
             <InputAdornment position="end">
               <IconButton
-                onClick={() => {
-                  if (filters.search?.trim()) {
-                    fetchOrders(filters.search.trim());
-                  } else {
-                    setFilters((prev) => ({ ...prev, search: "" }));
-                    fetchOrders();
-                  }
-                }}
+                onClick={onSearch}
                 sx={{
                   color: "primary.main",
                 }}
@@ -819,7 +811,10 @@ export const OrdersFilterBar = ({
         Clear Search
       </Button>
     </Box>
-    <FormControl size="small" sx={{ minWidth: 150, flex: { xs: "1 1 140px", md: "0 1 auto" } }}>
+    <FormControl
+      size="small"
+      sx={{ minWidth: 150, flex: { xs: "1 1 140px", md: "0 1 auto" } }}
+    >
       <InputLabel>Status</InputLabel>
       <Select
         name="status"
@@ -1309,7 +1304,6 @@ export const OrdersTable = ({
   </TableContainer>
 );
 
-
 const summarizeOrder = (order, statuses) => {
   const productsSummary = (order.receivers || []).flatMap((receiver) =>
     (receiver.shippingdetails || []).map((detail) => ({
@@ -1335,7 +1329,10 @@ const summarizeOrder = (order, statuses) => {
           : [],
     })),
   );
-  const totalItems = productsSummary.reduce((sum, p) => sum + p.total_number, 0);
+  const totalItems = productsSummary.reduce(
+    (sum, p) => sum + p.total_number,
+    0,
+  );
   const totalWeight = productsSummary.reduce((sum, p) => sum + p.weight, 0);
   const delayedCount = productsSummary.filter((p) => p.isDelayed).length;
   const containerNos = new Set(
@@ -1420,7 +1417,11 @@ const OrderCardItem = ({
       }
       title={
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-          <span>{order.tracking_id || order.rgl_booking_number || `Order #${order.id}`}</span>
+          <span>
+            {order.tracking_id ||
+              order.rgl_booking_number ||
+              `Order #${order.id}`}
+          </span>
           {order.tracking_id && (
             <IconButton
               size="small"
@@ -1469,7 +1470,9 @@ const OrderCardItem = ({
                 progress={collection.isPartial ? collection : null}
               >
                 {collection.isPartial ? (
-                  <PartialPulse status={leastStatusLabel}>{statusChip}</PartialPulse>
+                  <PartialPulse status={leastStatusLabel}>
+                    {statusChip}
+                  </PartialPulse>
                 ) : (
                   statusChip
                 )}
@@ -1589,7 +1592,9 @@ export const OrdersCardList = ({
       </Box>
     )}
     <MobileCardList>
-      {orders.length === 0 && <MobileCardEmpty>No orders found.</MobileCardEmpty>}
+      {orders.length === 0 && (
+        <MobileCardEmpty>No orders found.</MobileCardEmpty>
+      )}
       {orders.map((order) => (
         <OrderCardItem
           key={order.id}
