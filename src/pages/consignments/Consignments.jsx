@@ -15,6 +15,7 @@ import {
   Button,
   TextField,
   FormControl,
+  FormHelperText,
   InputLabel,
   Select,
   MenuItem,
@@ -31,12 +32,6 @@ import {
   CircularProgress,
 } from "@mui/material";
 import { AppContext } from "../../context/AppContext";
-import {
-  MobileCard,
-  MobileCardEmpty,
-  MobileCardList,
-  useIsPhone,
-} from "../../components/common/MobileCards";
 import {
   Add as AddIcon,
   Edit as EditIcon,
@@ -77,7 +72,6 @@ import { hoverTooltipBase } from "../../utils/consignments/Consignments.helpers"
 applyPlugin(jsPDF);
 
 export default function Consignments() {
-  const isPhone = useIsPhone();
   const navigate = useNavigate();
   const { statuses } = useContext(AppContext);
   const { isLoading, setIsLoading } = useLoading();
@@ -103,6 +97,7 @@ export default function Consignments() {
     date_to: "",
   });
   const [vessels, setVessels] = useState([]);
+  const [voyages, setVoyages] = useState([]);
   const [selected, setSelected] = useState([]);
   const [rowCount, setRowCount] = useState(0);
   const [openStatusDialog, setOpenStatusDialog] = useState(false);
@@ -144,6 +139,7 @@ export default function Consignments() {
 
       setConsignments(data.data || []);
       setRowCount(data.total || 0);
+      setVoyages(data.voyages || []);
     } catch (err) {
       console.error("Fetch error:", err);
       setError("Failed to load consignments");
@@ -235,6 +231,13 @@ export default function Consignments() {
   const handleFilterChange = (e) => {
     const { name, value } = e.target;
     setFilters((prev) => ({ ...prev, [name]: value }));
+    setPage(0);
+  };
+
+  const handleVesselChange = (e) => {
+    const { value } = e.target;
+    setFilters((prev) => ({ ...prev, vessel_id: value, voyage: "" }));
+    if (!value) setVoyages([]);
     setPage(0);
   };
 
@@ -350,39 +353,22 @@ export default function Consignments() {
   return (
     <Paper
       sx={{
-        p: { xs: 1.5, sm: 3 },
+        p: 3,
         borderRadius: 3,
         boxShadow: 3,
         bgcolor: (t) => (t.palette.mode === "dark" ? "#243044" : "#fafafa"),
       }}
     >
       <Stack
-        direction={{ xs: "column", lg: "row" }}
+        direction="row"
         justifyContent="space-between"
-        alignItems={{ xs: "flex-start", lg: "center" }}
-        spacing={{ xs: 1.5, lg: 0 }}
+        alignItems="center"
         mb={3}
       >
         <Typography variant="h4" fontWeight="bold" color="#f58220">
           Consignments
         </Typography>
-        <Stack
-          direction="row"
-          spacing={1}
-          flexWrap={{ xs: "wrap", lg: "nowrap" }}
-          useFlexGap
-          sx={(theme) => ({
-            [theme.breakpoints.down("lg")]: {
-              width: "100%",
-              "& > .MuiButton-root": {
-                flex: "1 1 calc(50% - 8px)",
-                minWidth: 0,
-                whiteSpace: "normal",
-                lineHeight: 1.25,
-              },
-            },
-          })}
-        >
+        <Stack direction="row" spacing={1}>
           {canGrantAccess && (
             <Button
               variant="outlined"
@@ -422,18 +408,7 @@ export default function Consignments() {
         </Stack>
       </Stack>
 
-      <Stack
-        direction="row"
-        flexWrap={{ xs: "wrap", sm: "nowrap" }}
-        useFlexGap
-        spacing={2}
-        mb={3}
-        sx={(theme) => ({
-          [theme.breakpoints.down("sm")]: {
-            "& > *": { flex: "1 1 calc(50% - 8px)", minWidth: 140 },
-          },
-        })}
-      >
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={2} mb={3}>
         <TextField
           label="Search Consignment #"
           name="consignment_id"
@@ -483,17 +458,10 @@ export default function Consignments() {
       </Stack>
 
       <Stack
-        direction="row"
-        flexWrap={{ xs: "wrap", md: "nowrap" }}
-        useFlexGap
+        direction={{ xs: "column", md: "row" }}
         spacing={2}
         mb={3}
         alignItems={{ md: "center" }}
-        sx={(theme) => ({
-          [theme.breakpoints.down("md")]: {
-            "& > *": { flex: "1 1 calc(50% - 8px)", minWidth: 140 },
-          },
-        })}
       >
         <FormControl size="small" fullWidth>
           <InputLabel>Vessel</InputLabel>
@@ -501,7 +469,7 @@ export default function Consignments() {
             name="vessel_id"
             value={filters.vessel_id}
             label="Vessel"
-            onChange={handleFilterChange}
+            onChange={handleVesselChange}
           >
             <MenuItem value="">All</MenuItem>
             {vessels.map((v) => (
@@ -512,14 +480,35 @@ export default function Consignments() {
           </Select>
         </FormControl>
 
-        <TextField
-          label="Search Voyage"
-          name="voyage"
-          value={filters.voyage}
-          onChange={handleFilterChange}
-          size="small"
-          fullWidth
-        />
+        <FormControl size="small" fullWidth disabled={!filters.vessel_id}>
+          <InputLabel>Voyage</InputLabel>
+          <Select
+            name="voyage"
+            value={voyages.includes(filters.voyage) ? filters.voyage : ""}
+            label="Voyage"
+            onChange={handleFilterChange}
+          >
+            <MenuItem value="">All</MenuItem>
+            {voyages.map((v) => (
+              <MenuItem key={v} value={v}>
+                {v}
+              </MenuItem>
+            ))}
+          </Select>
+          {!filters.vessel_id && (
+            <FormHelperText
+              sx={{
+                position: "absolute",
+                top: "100%",
+                m: 0,
+                mt: 0.25,
+                ml: 1.75,
+              }}
+            >
+              Select a vessel first
+            </FormHelperText>
+          )}
+        </FormControl>
 
         <FormControl size="small" sx={{ minWidth: 130 }}>
           <InputLabel>Date by</InputLabel>
@@ -581,107 +570,134 @@ export default function Consignments() {
         }}
       />
 
-      {isPhone ? (
-        <Box sx={{ mb: 3 }}>
-          {canSelect && (
-            <Box sx={{ display: "flex", alignItems: "center", mb: 1, pl: 0.5 }}>
-              <Checkbox
-                size="small"
-                checked={allPageSelected}
-                indeterminate={!allPageSelected && somePageSelected}
-                onChange={togglePage}
-              />
-              <Typography variant="body2" color="text.secondary">
-                {selected.length > 0
-                  ? `${selected.length} selected`
-                  : "Select all on this page"}
-              </Typography>
-            </Box>
-          )}
-          <MobileCardList>
+      <TableContainer
+        sx={{
+          borderRadius: 2,
+          overflow: "auto",
+          maxHeight: 600,
+          mb: 4,
+        }}
+      >
+        <Table sx={{ width: "100%", tableLayout: "fixed" }}>
+          <TableHead>
+            <TableRow>
+              {canSelect && (
+                <StyledTableHeadCell sx={{ width: 48, px: 1 }}>
+                  <Checkbox
+                    size="small"
+                    checked={allPageSelected}
+                    indeterminate={!allPageSelected && somePageSelected}
+                    onChange={togglePage}
+                    sx={{
+                      color: "#fff",
+                      "&.Mui-checked, &.MuiCheckbox-indeterminate": {
+                        color: "#fff",
+                      },
+                    }}
+                  />
+                </StyledTableHeadCell>
+              )}
+              <StyledTableHeadCell sx={{ width: 140 }}>
+                Consignment #
+              </StyledTableHeadCell>
+              <StyledTableHeadCell sx={{ width: 160 }}>
+                Shipper
+              </StyledTableHeadCell>
+              <StyledTableHeadCell sx={{ width: 160 }}>
+                Consignee
+              </StyledTableHeadCell>
+              <StyledTableHeadCell sx={{ width: 110 }}>
+                Arrival Date
+              </StyledTableHeadCell>
+              <StyledTableHeadCell sx={{ width: 110 }}>
+                Created
+              </StyledTableHeadCell>
+              <StyledTableHeadCell sx={{ width: 100 }}>
+                Gross Wt
+              </StyledTableHeadCell>
+              <StyledTableHeadCell sx={{ width: 80 }}>
+                Orders
+              </StyledTableHeadCell>
+              <StyledTableHeadCell sx={{ width: 110 }}>
+                Delivered Items
+              </StyledTableHeadCell>
+              <StyledTableHeadCell sx={{ width: 130 }}>
+                Status
+              </StyledTableHeadCell>
+              <StyledTableHeadCell sx={{ width: 130 }}>
+                Actions
+              </StyledTableHeadCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
             {isLoading ? (
-              <MobileCardEmpty>
-                <CircularProgress />
-              </MobileCardEmpty>
+              <TableRow>
+                <TableCell colSpan={columns.length + 3} align="center">
+                  <CircularProgress />
+                </TableCell>
+              </TableRow>
             ) : consignments.length === 0 ? (
-              <MobileCardEmpty>No consignments found</MobileCardEmpty>
+              <TableRow>
+                <TableCell colSpan={columns.length + 3} align="center">
+                  No consignments found
+                </TableCell>
+              </TableRow>
             ) : (
               consignments.map((row) => (
-                <MobileCard
+                <StyledTableRow
                   key={row.id}
+                  hover
                   selected={selected.includes(row.id)}
-                  onClick={() => handleView(row.id)}
-                  leading={
-                    canSelect && (
+                >
+                  {canSelect && (
+                    <TableCell sx={{ px: 1 }}>
                       <Checkbox
                         size="small"
                         checked={selected.includes(row.id)}
                         onChange={() => toggleRow(row.id)}
                       />
-                    )
-                  }
-                  title={row.consignment_number || "N/A"}
-                  subtitle={`Created ${renderDate(row.created_at)}`}
-                  status={renderStatus(row.status)}
-                  fields={[
-                    {
-                      label: "Shipper",
-                      value:
-                        row.shipperName?.substring(0, 20) ||
-                        row.shipper?.substring(0, 20) ||
-                        "N/A",
-                    },
-                    {
-                      label: "Consignee",
-                      value:
-                        row.consigneeName?.substring(0, 20) ||
-                        row.consignee?.substring(0, 20) ||
-                        "N/A",
-                    },
-                    {
-                      label: "Arrival Date",
-                      value: <EtaBadge eta={row.eta} render={renderDate} />,
-                    },
-                    { label: "Gross Wt", value: `${row.gross_weight || 0} kg` },
-                    {
-                      label: "Orders",
-                      value: (
-                        <Tooltip
-                          title={
-                            <OrdersHover
-                              forms={row.order_forms}
-                              items={row.items}
-                            />
-                          }
-                          {...hoverTooltipBase}
+                    </TableCell>
+                  )}
+                  <TableCell sx={{ fontSize: 12, wordBreak: "break-word" }}>
+                    <Stack
+                      direction="row"
+                      alignItems="center"
+                      spacing={0.75}
+                      useFlexGap
+                      flexWrap="wrap"
+                    >
+                      <Tooltip title="Click to copy">
+                        <Box
+                          component="span"
+                          onClick={() => {
+                            if (!row.consignment_number) return;
+                            navigator.clipboard
+                              ?.writeText(row.consignment_number)
+                              .then(() =>
+                                setSnackbar({
+                                  open: true,
+                                  message: `Copied: ${row.consignment_number}`,
+                                  severity: "success",
+                                }),
+                              )
+                              .catch(() => {});
+                          }}
+                          sx={{
+                            cursor: "pointer",
+                            fontWeight: 600,
+                            "&:hover": {
+                              color: (t) =>
+                                t.palette.mode === "dark"
+                                  ? "#8eebe9"
+                                  : "#0d6c6a",
+                              textDecoration: "underline",
+                            },
+                          }}
                         >
-                          <span>
-                            <HoverPill icon={<OrdersIcon />}>
-                              {row.total_orders ?? 0}
-                            </HoverPill>
-                          </span>
-                        </Tooltip>
-                      ),
-                    },
-                    {
-                      label: "Delivered Items",
-                      value: (
-                        <Tooltip
-                          title={<ItemsHover items={row.items} />}
-                          {...hoverTooltipBase}
-                        >
-                          <span>
-                            <HoverPill icon={<ItemsIcon />}>
-                              {row.delivered_items ?? 0}/{row.total_items ?? 0}
-                            </HoverPill>
-                          </span>
-                        </Tooltip>
-                      ),
-                    },
-                    (row.containers || []).length > 0 && {
-                      label: "Containers",
-                      full: true,
-                      value: (
+                          {row.consignment_number || "N/A"}
+                        </Box>
+                      </Tooltip>
+                      {(row.containers || []).length > 0 && (
                         <Tooltip
                           title={
                             <ContainersHover containers={row.containers} />
@@ -694,318 +710,124 @@ export default function Consignments() {
                             </HoverPill>
                           </span>
                         </Tooltip>
-                      ),
-                    },
-                  ]}
-                  footer={
-                    <Stack
-                      direction="row"
-                      spacing={1}
-                      justifyContent="flex-end"
+                      )}
+                    </Stack>
+                  </TableCell>
+                  <TableCell sx={{ fontSize: 12, wordBreak: "break-word" }}>
+                    {row.shipperName?.substring(0, 20) ||
+                      row.shipper?.substring(0, 20) ||
+                      "N/A"}
+                  </TableCell>
+                  <TableCell sx={{ fontSize: 12, wordBreak: "break-word" }}>
+                    {row.consigneeName?.substring(0, 20) ||
+                      row.consignee?.substring(0, 20) ||
+                      "N/A"}
+                  </TableCell>
+                  <TableCell sx={{ fontSize: 12 }}>
+                    <EtaBadge eta={row.eta} render={renderDate} />
+                  </TableCell>
+                  <TableCell sx={{ fontSize: 12 }}>
+                    {renderDate(row.created_at)}
+                  </TableCell>
+                  <TableCell sx={{ fontSize: 12 }}>
+                    {row.gross_weight || 0} kg
+                  </TableCell>
+                  <TableCell sx={{ fontSize: 12 }}>
+                    <Tooltip
+                      title={
+                        <OrdersHover
+                          forms={row.order_forms}
+                          items={row.items}
+                        />
+                      }
+                      {...hoverTooltipBase}
                     >
-                      <IconButton
-                        size="small"
-                        onClick={() => handleView(row.id)}
-                      >
-                        <VisibilityIcon fontSize="small" />
-                      </IconButton>
+                      <span>
+                        <HoverPill icon={<OrdersIcon />}>
+                          {row.total_orders ?? 0}
+                        </HoverPill>
+                      </span>
+                    </Tooltip>
+                  </TableCell>
+                  <TableCell sx={{ fontSize: 12 }}>
+                    <Tooltip
+                      title={<ItemsHover items={row.items} />}
+                      {...hoverTooltipBase}
+                    >
+                      <span>
+                        <HoverPill icon={<ItemsIcon />}>
+                          {row.delivered_items ?? 0}/{row.total_items ?? 0}
+                        </HoverPill>
+                      </span>
+                    </Tooltip>
+                  </TableCell>
+                  <TableCell>{renderStatus(row.status)}</TableCell>
+                  <TableCell>
+                    <Stack direction="row" spacing={1}>
+                      <Tooltip title="View">
+                        <IconButton
+                          size="small"
+                          onClick={() => handleView(row.id)}
+                        >
+                          <VisibilityIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                       {!readOnlyRole && (
                         <>
-                          <IconButton
-                            size="small"
-                            disabled={row.can_edit === false}
-                            onClick={() => handleEdit(row.id)}
-                          >
-                            {row.can_edit === false ? (
-                              <LockOutlinedIcon fontSize="small" />
-                            ) : (
-                              <EditIcon fontSize="small" />
-                            )}
-                          </IconButton>
-                          <IconButton
-                            size="small"
-                            onClick={() => handleStatusUpdate(row)}
-                            sx={
-                              isLockedStatus(row.status)
-                                ? { color: "text.disabled" }
-                                : undefined
+                          <Tooltip
+                            title={
+                              row.can_edit === false
+                                ? "Locked since In Transit - ask an admin for edit access"
+                                : "Edit - Access Granted"
                             }
                           >
-                            {isLockedStatus(row.status) ? (
-                              <LockOutlinedIcon fontSize="small" />
-                            ) : (
-                              <TimerReset size={20} />
-                            )}
-                          </IconButton>
+                            <span>
+                              <IconButton
+                                size="small"
+                                disabled={row.can_edit === false}
+                                onClick={() => handleEdit(row.id)}
+                              >
+                                {row.can_edit === false ? (
+                                  <LockOutlinedIcon fontSize="small" />
+                                ) : (
+                                  <EditIcon fontSize="small" />
+                                )}
+                              </IconButton>
+                            </span>
+                          </Tooltip>
+                          <Tooltip
+                            title={
+                              isLockedStatus(row.status)
+                                ? `Locked - consignment is ${row.status}`
+                                : "Update Status"
+                            }
+                          >
+                            <IconButton
+                              size="small"
+                              onClick={() => handleStatusUpdate(row)}
+                              sx={
+                                isLockedStatus(row.status)
+                                  ? { color: "text.disabled" }
+                                  : undefined
+                              }
+                            >
+                              {isLockedStatus(row.status) ? (
+                                <LockOutlinedIcon fontSize="small" />
+                              ) : (
+                                <TimerReset fontSize="small" />
+                              )}
+                            </IconButton>
+                          </Tooltip>
                         </>
                       )}
                     </Stack>
-                  }
-                />
+                  </TableCell>
+                </StyledTableRow>
               ))
             )}
-          </MobileCardList>
-        </Box>
-      ) : (
-        <TableContainer
-          sx={{
-            borderRadius: 2,
-            overflow: "auto",
-            maxHeight: 600,
-            mb: 4,
-          }}
-        >
-          <Table sx={{ width: "100%", tableLayout: "fixed" }}>
-            <TableHead>
-              <TableRow>
-                {canSelect && (
-                  <StyledTableHeadCell sx={{ width: 48, px: 1 }}>
-                    <Checkbox
-                      size="small"
-                      checked={allPageSelected}
-                      indeterminate={!allPageSelected && somePageSelected}
-                      onChange={togglePage}
-                      sx={{
-                        color: "#fff",
-                        "&.Mui-checked, &.MuiCheckbox-indeterminate": {
-                          color: "#fff",
-                        },
-                      }}
-                    />
-                  </StyledTableHeadCell>
-                )}
-                <StyledTableHeadCell sx={{ width: 140 }}>
-                  Consignment #
-                </StyledTableHeadCell>
-                <StyledTableHeadCell sx={{ width: 160 }}>
-                  Shipper
-                </StyledTableHeadCell>
-                <StyledTableHeadCell sx={{ width: 160 }}>
-                  Consignee
-                </StyledTableHeadCell>
-                <StyledTableHeadCell sx={{ width: 110 }}>
-                  Arrival Date
-                </StyledTableHeadCell>
-                <StyledTableHeadCell sx={{ width: 110 }}>
-                  Created
-                </StyledTableHeadCell>
-                <StyledTableHeadCell sx={{ width: 100 }}>
-                  Gross Wt
-                </StyledTableHeadCell>
-                <StyledTableHeadCell sx={{ width: 80 }}>
-                  Orders
-                </StyledTableHeadCell>
-                <StyledTableHeadCell sx={{ width: 110 }}>
-                  Delivered Items
-                </StyledTableHeadCell>
-                <StyledTableHeadCell sx={{ width: 130 }}>
-                  Status
-                </StyledTableHeadCell>
-                <StyledTableHeadCell sx={{ width: 130 }}>
-                  Actions
-                </StyledTableHeadCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={columns.length + 3} align="center">
-                    <CircularProgress />
-                  </TableCell>
-                </TableRow>
-              ) : consignments.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={columns.length + 3} align="center">
-                    No consignments found
-                  </TableCell>
-                </TableRow>
-              ) : (
-                consignments.map((row) => (
-                  <StyledTableRow
-                    key={row.id}
-                    hover
-                    selected={selected.includes(row.id)}
-                  >
-                    {canSelect && (
-                      <TableCell sx={{ px: 1 }}>
-                        <Checkbox
-                          size="small"
-                          checked={selected.includes(row.id)}
-                          onChange={() => toggleRow(row.id)}
-                        />
-                      </TableCell>
-                    )}
-                    <TableCell sx={{ fontSize: 12, wordBreak: "break-word" }}>
-                      <Stack
-                        direction="row"
-                        alignItems="center"
-                        spacing={0.75}
-                        useFlexGap
-                        flexWrap="wrap"
-                      >
-                        <Tooltip title="Click to copy">
-                          <Box
-                            component="span"
-                            onClick={() => {
-                              if (!row.consignment_number) return;
-                              navigator.clipboard
-                                ?.writeText(row.consignment_number)
-                                .then(() =>
-                                  setSnackbar({
-                                    open: true,
-                                    message: `Copied: ${row.consignment_number}`,
-                                    severity: "success",
-                                  }),
-                                )
-                                .catch(() => {});
-                            }}
-                            sx={{
-                              cursor: "pointer",
-                              fontWeight: 600,
-                              "&:hover": {
-                                color: (t) =>
-                                  t.palette.mode === "dark"
-                                    ? "#8eebe9"
-                                    : "#0d6c6a",
-                                textDecoration: "underline",
-                              },
-                            }}
-                          >
-                            {row.consignment_number || "N/A"}
-                          </Box>
-                        </Tooltip>
-                        {(row.containers || []).length > 0 && (
-                          <Tooltip
-                            title={
-                              <ContainersHover containers={row.containers} />
-                            }
-                            {...hoverTooltipBase}
-                          >
-                            <span>
-                              <HoverPill icon={<ContainerIcon />}>
-                                {row.containers.length}
-                              </HoverPill>
-                            </span>
-                          </Tooltip>
-                        )}
-                      </Stack>
-                    </TableCell>
-                    <TableCell sx={{ fontSize: 12, wordBreak: "break-word" }}>
-                      {row.shipperName?.substring(0, 20) ||
-                        row.shipper?.substring(0, 20) ||
-                        "N/A"}
-                    </TableCell>
-                    <TableCell sx={{ fontSize: 12, wordBreak: "break-word" }}>
-                      {row.consigneeName?.substring(0, 20) ||
-                        row.consignee?.substring(0, 20) ||
-                        "N/A"}
-                    </TableCell>
-                    <TableCell sx={{ fontSize: 12 }}>
-                      <EtaBadge eta={row.eta} render={renderDate} />
-                    </TableCell>
-                    <TableCell sx={{ fontSize: 12 }}>
-                      {renderDate(row.created_at)}
-                    </TableCell>
-                    <TableCell sx={{ fontSize: 12 }}>
-                      {row.gross_weight || 0} kg
-                    </TableCell>
-                    <TableCell sx={{ fontSize: 12 }}>
-                      <Tooltip
-                        title={
-                          <OrdersHover
-                            forms={row.order_forms}
-                            items={row.items}
-                          />
-                        }
-                        {...hoverTooltipBase}
-                      >
-                        <span>
-                          <HoverPill icon={<OrdersIcon />}>
-                            {row.total_orders ?? 0}
-                          </HoverPill>
-                        </span>
-                      </Tooltip>
-                    </TableCell>
-                    <TableCell sx={{ fontSize: 12 }}>
-                      <Tooltip
-                        title={<ItemsHover items={row.items} />}
-                        {...hoverTooltipBase}
-                      >
-                        <span>
-                          <HoverPill icon={<ItemsIcon />}>
-                            {row.delivered_items ?? 0}/{row.total_items ?? 0}
-                          </HoverPill>
-                        </span>
-                      </Tooltip>
-                    </TableCell>
-                    <TableCell>{renderStatus(row.status)}</TableCell>
-                    <TableCell>
-                      <Stack direction="row" spacing={1}>
-                        <Tooltip title="View">
-                          <IconButton
-                            size="small"
-                            onClick={() => handleView(row.id)}
-                          >
-                            <VisibilityIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                        {!readOnlyRole && (
-                          <>
-                            <Tooltip
-                              title={
-                                row.can_edit === false
-                                  ? "Locked since In Transit - ask an admin for edit access"
-                                  : "Edit - Access Granted"
-                              }
-                            >
-                              <span>
-                                <IconButton
-                                  size="small"
-                                  disabled={row.can_edit === false}
-                                  onClick={() => handleEdit(row.id)}
-                                >
-                                  {row.can_edit === false ? (
-                                    <LockOutlinedIcon fontSize="small" />
-                                  ) : (
-                                    <EditIcon fontSize="small" />
-                                  )}
-                                </IconButton>
-                              </span>
-                            </Tooltip>
-                            <Tooltip
-                              title={
-                                isLockedStatus(row.status)
-                                  ? `Locked - consignment is ${row.status}`
-                                  : "Update Status"
-                              }
-                            >
-                              <IconButton
-                                size="small"
-                                onClick={() => handleStatusUpdate(row)}
-                                sx={
-                                  isLockedStatus(row.status)
-                                    ? { color: "text.disabled" }
-                                    : undefined
-                                }
-                              >
-                                {isLockedStatus(row.status) ? (
-                                  <LockOutlinedIcon fontSize="small" />
-                                ) : (
-                                  <TimerReset fontSize="small" />
-                                )}
-                              </IconButton>
-                            </Tooltip>
-                          </>
-                        )}
-                      </Stack>
-                    </TableCell>
-                  </StyledTableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
+          </TableBody>
+        </Table>
+      </TableContainer>
 
       <Dialog
         fullWidth
