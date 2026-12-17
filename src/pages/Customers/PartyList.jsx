@@ -15,7 +15,6 @@ import {
   TablePagination,
   TableRow,
   TextField,
-  Tooltip,
   Typography,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
@@ -30,11 +29,12 @@ const LABELS = {
 };
 
 const headCell = { bgcolor: T.teal, color: "#fff", fontWeight: 700 };
+const from = (bp) => ({ display: { xs: "none", [bp]: "table-cell" } });
 
 export default function PartyList({ role }) {
   const navigate = useNavigate();
-  const { isSuperAdmin, isAdmin } = useAuth();
-  const showFinance = isSuperAdmin() || isAdmin();
+  const { isSuperAdmin, isAdmin, isAccounts } = useAuth();
+  const showFinance = isSuperAdmin() || isAdmin() || isAccounts();
 
   const [rows, setRows] = useState([]);
   const [finance, setFinance] = useState({});
@@ -76,16 +76,7 @@ export default function PartyList({ role }) {
     const q = search.trim().toLowerCase();
     if (!q) return rows;
     return rows.filter((r) =>
-      [
-        r.name,
-        r.zohoId,
-        r.email,
-        r.phone,
-        r.emiratesId,
-        r.cnic,
-        r.passport,
-        r.notes,
-      ].some((v) =>
+      [r.name, r.zohoId, r.email, r.phone].some((v) =>
         String(v ?? "")
           .toLowerCase()
           .includes(q),
@@ -101,11 +92,11 @@ export default function PartyList({ role }) {
   const open = (r) =>
     navigate(`/customers/party/${encodeURIComponent(r.zohoId)}?role=${role}`);
 
-  const colCount = showFinance ? 13 : 11;
+  const colCount = showFinance ? 7 : 5;
 
   return (
-    <Box sx={{ p: { xs: 2, md: 3 } }}>
-      <Box sx={{ mb: 2.5 }}>
+    <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 } }}>
+      <Box sx={{ mb: 2 }}>
         <Typography variant="h5" fontWeight={700} color="var(--rg-tealText)">
           {LABELS[role].plural}
         </Typography>
@@ -115,25 +106,21 @@ export default function PartyList({ role }) {
         </Typography>
       </Box>
 
-      <Paper
-        variant="outlined"
-        sx={{ p: 2, mb: 2, borderRadius: 2.5, borderColor: T.grey200 }}
-      >
-        <TextField
-          size="small"
-          placeholder="Search name, Zoho ID, email, phone"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          sx={{ width: { xs: "100%", sm: 440 } }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon fontSize="small" />
-              </InputAdornment>
-            ),
-          }}
-        />
-      </Paper>
+      <TextField
+        size="small"
+        fullWidth
+        placeholder="Search name, Zoho ID, email, phone"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        sx={{ mb: 2, maxWidth: { sm: 440 } }}
+        InputProps={{
+          startAdornment: (
+            <InputAdornment position="start">
+              <SearchIcon fontSize="small" />
+            </InputAdornment>
+          ),
+        }}
+      />
 
       {error && (
         <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>
@@ -141,142 +128,150 @@ export default function PartyList({ role }) {
         </Alert>
       )}
 
-      <TableContainer
-        sx={{
-          border: 1,
-          borderColor: "divider",
-          borderRadius: 2,
-          bgcolor: "background.paper",
-        }}
-      >
-        <Table size="small" sx={{ minWidth: 1400 }}>
-          <TableHead>
-            <TableRow>
-              <TableCell sx={headCell}>Name</TableCell>
-              <TableCell sx={headCell}>Zoho ID</TableCell>
-              <TableCell sx={headCell}>Email</TableCell>
-              <TableCell sx={headCell}>Phone</TableCell>
-              <TableCell sx={headCell}>Emirates ID</TableCell>
-              <TableCell sx={headCell}>CNIC</TableCell>
-              <TableCell sx={headCell}>Passport</TableCell>
-              <TableCell sx={headCell}>Zoho Notes</TableCell>
-              <TableCell sx={headCell}>Status</TableCell>
-              <TableCell align="right" sx={headCell}>
-                Orders
-              </TableCell>
-              <TableCell sx={headCell}>Last Order</TableCell>
-              {showFinance && (
-                <>
-                  <TableCell align="right" sx={headCell}>
-                    Invoiced (AED)
+      <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
+        <TableContainer>
+          <Table
+            size="small"
+            sx={{ "& .MuiTableCell-root": { px: { xs: 1, md: 1.5 } } }}
+          >
+            <TableHead>
+              <TableRow>
+                <TableCell sx={headCell}>Customer</TableCell>
+                <TableCell sx={{ ...headCell, ...from("md") }}>
+                  Contact
+                </TableCell>
+                <TableCell sx={{ ...headCell, ...from("sm") }}>
+                  Status
+                </TableCell>
+                <TableCell align="right" sx={headCell}>
+                  Orders
+                </TableCell>
+                <TableCell sx={{ ...headCell, ...from("sm") }}>
+                  Last Order
+                </TableCell>
+                {showFinance && (
+                  <>
+                    <TableCell
+                      align="right"
+                      sx={{ ...headCell, ...from("md") }}
+                    >
+                      Invoiced
+                    </TableCell>
+                    <TableCell align="right" sx={headCell}>
+                      Due
+                    </TableCell>
+                  </>
+                )}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={colCount} align="center" sx={{ py: 6 }}>
+                    <CircularProgress
+                      size={28}
+                      sx={{
+                        color: (t) =>
+                          t.palette.mode === "dark" ? "#5eead4" : T.teal,
+                      }}
+                    />
                   </TableCell>
-                  <TableCell align="right" sx={headCell}>
-                    Outstanding (AED)
+                </TableRow>
+              ) : pageRows.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={colCount} align="center" sx={{ py: 4 }}>
+                    <Typography variant="body2" color="text.secondary">
+                      No {LABELS[role].plural.toLowerCase()} found
+                    </Typography>
                   </TableCell>
-                </>
+                </TableRow>
+              ) : (
+                pageRows.map((r) => {
+                  const f = finance[r.zohoId];
+                  return (
+                    <TableRow
+                      key={r.zohoId}
+                      hover
+                      onClick={() => open(r)}
+                      sx={{ cursor: "pointer" }}
+                    >
+                      <TableCell>
+                        <Typography
+                          variant="body2"
+                          fontWeight={700}
+                          sx={{ color: T.tealDark, wordBreak: "break-word" }}
+                        >
+                          {r.name || "-"}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: T.grey600 }}>
+                          {r.zohoId}
+                        </Typography>
+                      </TableCell>
+                      <TableCell sx={{ ...from("md"), maxWidth: 240 }}>
+                        <Typography
+                          variant="body2"
+                          noWrap
+                          title={r.email || ""}
+                        >
+                          {r.email || "-"}
+                        </Typography>
+                        <Typography
+                          variant="caption"
+                          sx={{ color: T.grey600 }}
+                          noWrap
+                          display="block"
+                        >
+                          {r.phone || "-"}
+                        </Typography>
+                      </TableCell>
+                      <TableCell sx={from("sm")}>
+                        {r.status == null ? (
+                          "-"
+                        ) : (
+                          <Chip
+                            size="small"
+                            label={r.status ? "Active" : "Inactive"}
+                            color={r.status ? "success" : "default"}
+                            variant="outlined"
+                          />
+                        )}
+                      </TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 600 }}>
+                        {r.ordersCount}
+                      </TableCell>
+                      <TableCell sx={{ ...from("sm"), whiteSpace: "nowrap" }}>
+                        {r.lastOrderAt
+                          ? dayjs(r.lastOrderAt).format("DD MMM YYYY")
+                          : "-"}
+                      </TableCell>
+                      {showFinance && (
+                        <>
+                          <TableCell
+                            align="right"
+                            sx={{ ...from("md"), whiteSpace: "nowrap" }}
+                          >
+                            {f ? fmtAed(f.invoiced) : "-"}
+                          </TableCell>
+                          <TableCell
+                            align="right"
+                            sx={{
+                              fontWeight: 700,
+                              whiteSpace: "nowrap",
+                              color:
+                                f?.outstanding > 0 ? "error.main" : "inherit",
+                            }}
+                          >
+                            {f ? fmtAed(f.outstanding) : "-"}
+                          </TableCell>
+                        </>
+                      )}
+                    </TableRow>
+                  );
+                })
               )}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {loading ? (
-              <TableRow>
-                <TableCell colSpan={colCount} align="center" sx={{ py: 6 }}>
-                  <CircularProgress
-                    size={28}
-                    sx={{
-                      color: (t) =>
-                        t.palette.mode === "dark" ? "#5eead4" : T.teal,
-                    }}
-                  />
-                </TableCell>
-              </TableRow>
-            ) : pageRows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={colCount} align="center" sx={{ py: 4 }}>
-                  <Typography variant="body2" color="text.secondary">
-                    No {LABELS[role].plural.toLowerCase()} found
-                  </Typography>
-                </TableCell>
-              </TableRow>
-            ) : (
-              pageRows.map((r) => {
-                const f = finance[r.zohoId];
-                return (
-                  <TableRow
-                    key={r.zohoId}
-                    hover
-                    onClick={() => open(r)}
-                    sx={{ cursor: "pointer" }}
-                  >
-                    <TableCell sx={{ fontWeight: 700, color: T.tealDark }}>
-                      {r.name || "-"}
-                    </TableCell>
-                    <TableCell>{r.zohoId}</TableCell>
-                    <TableCell>{r.email || "-"}</TableCell>
-                    <TableCell>{r.phone || "-"}</TableCell>
-                    <TableCell>{r.emiratesId || "-"}</TableCell>
-                    <TableCell>{r.cnic || "-"}</TableCell>
-                    <TableCell>{r.passport || "-"}</TableCell>
-                    <TableCell sx={{ maxWidth: 220 }}>
-                      {r.notes ? (
-                        <Tooltip
-                          title={
-                            <span style={{ whiteSpace: "pre-wrap" }}>
-                              {r.notes}
-                            </span>
-                          }
-                        >
-                          <Typography variant="body2" noWrap>
-                            {r.notes}
-                          </Typography>
-                        </Tooltip>
-                      ) : (
-                        "-"
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {r.status == null ? (
-                        "-"
-                      ) : (
-                        <Chip
-                          size="small"
-                          label={r.status ? "Active" : "Inactive"}
-                          color={r.status ? "success" : "default"}
-                          variant="outlined"
-                        />
-                      )}
-                    </TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 600 }}>
-                      {r.ordersCount}
-                    </TableCell>
-                    <TableCell>
-                      {r.lastOrderAt
-                        ? dayjs(r.lastOrderAt).format("MMM DD, YYYY")
-                        : "-"}
-                    </TableCell>
-                    {showFinance && (
-                      <>
-                        <TableCell align="right">
-                          {f ? fmtAed(f.invoiced) : "-"}
-                        </TableCell>
-                        <TableCell
-                          align="right"
-                          sx={{
-                            fontWeight: 700,
-                            color:
-                              f?.outstanding > 0 ? "error.main" : "inherit",
-                          }}
-                        >
-                          {f ? fmtAed(f.outstanding) : "-"}
-                        </TableCell>
-                      </>
-                    )}
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
+            </TableBody>
+          </Table>
+        </TableContainer>
         <TablePagination
           component="div"
           rowsPerPageOptions={[10, 25, 50, 100]}
@@ -289,7 +284,7 @@ export default function PartyList({ role }) {
             setPage(0);
           }}
         />
-      </TableContainer>
+      </Paper>
     </Box>
   );
 }

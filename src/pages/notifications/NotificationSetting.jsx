@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { Fragment, useState, useEffect, useMemo } from "react";
 import {
   Box,
   Typography,
@@ -25,10 +25,13 @@ import {
   DialogTitle,
   DialogContent,
   IconButton,
+  Collapse,
   Divider,
   Tooltip,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
+import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
@@ -77,7 +80,46 @@ const STORAGE_FILTERS_DEFAULT = {
   recipientType: "all",
 };
 
+const STORAGE_MAIN_COLUMNS = [
+  "order_number",
+  "recipient_name",
+  "recipient_type",
+  "reminder_date",
+  "status",
+  "free_days_left",
+  "billable_days",
+  "accrued_amount",
+  "sent_count",
+];
+
+const STORAGE_EXCLUDED_COLUMNS = new Set([
+  "id",
+  "order_id",
+  "item_ref_tip",
+  "recipient_email",
+  "item",
+  "rfd_date",
+]);
+
+const formatDay = (v) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ""));
+  if (!m) return "—";
+  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString(
+    "en-GB",
+    { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" },
+  );
+};
+
+const STORAGE_DETAIL_FIELDS = [
+  { key: "pending_qty", label: "Pending qty" },
+  { key: "elapsed_days", label: "Days in storage" },
+  { key: "attempts", label: "Attempts" },
+  { key: "created_at", label: "Queued at" },
+  { key: "sent_at", label: "Sent at" },
+];
+
 const NotificationSettings = () => {
+  const [expandedRows, setExpandedRows] = useState({});
   const [activeTab, setActiveTab] = useState(0);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -349,6 +391,30 @@ const NotificationSettings = () => {
     [rows],
   );
 
+  const visibleColumns = useMemo(
+    () =>
+      isStorageTab
+        ? STORAGE_MAIN_COLUMNS.filter((c) => columns.includes(c))
+        : columns,
+    [columns, isStorageTab],
+  );
+
+  const detailColumns = useMemo(
+    () =>
+      isStorageTab
+        ? columns.filter(
+            (c) =>
+              !STORAGE_MAIN_COLUMNS.includes(c) &&
+              !STORAGE_EXCLUDED_COLUMNS.has(c) &&
+              c !== "last_error",
+          )
+        : [],
+    [columns, isStorageTab],
+  );
+
+  const toggleRow = (id) =>
+    setExpandedRows((prev) => ({ ...prev, [id]: !prev[id] }));
+
   const reminderDates = useMemo(
     () =>
       [...new Set(rows.map((r) => r.reminder_date).filter(Boolean))].sort(
@@ -409,27 +475,69 @@ const NotificationSettings = () => {
   const renderCell = (row, col) => {
     const value = row[col];
 
+    if (isStorageTab && col === "recipient_name") {
+      return (
+        <Box sx={{ maxWidth: 240 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
+            {value || "—"}
+          </Typography>
+          <Typography variant="caption" color="text.secondary" noWrap>
+            {row.recipient_email || ""}
+          </Typography>
+        </Box>
+      );
+    }
+
     if (isStorageTab && col === "order_number") {
-      return value ? (
-        <Tooltip title="Click to copy">
-          <Box
-            component="span"
-            onClick={() => handleCopyText(value)}
-            sx={{
-              cursor: "pointer",
-              fontWeight: 600,
-              "&:hover": {
-                color: (t) =>
-                  t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
-                textDecoration: "underline",
-              },
-            }}
+      return (
+        <Box sx={{ maxWidth: 260 }}>
+          {value ? (
+            <Tooltip title={row.order_id ? "Open order" : "Click to copy"}>
+              <Box
+                component="span"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (row.order_id)
+                    window.open(
+                      `/orders/${row.order_id}`,
+                      "_blank",
+                      "noopener",
+                    );
+                  else handleCopyText(value);
+                }}
+                sx={{
+                  cursor: "pointer",
+                  fontWeight: 700,
+                  "&:hover": {
+                    color: (t) =>
+                      t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
+                    textDecoration: "underline",
+                  },
+                }}
+              >
+                {value}
+              </Box>
+            </Tooltip>
+          ) : (
+            "-"
+          )}
+          <Typography
+            variant="caption"
+            sx={{ display: "block", color: "#e65100", fontWeight: 600 }}
           >
-            {value}
-          </Box>
-        </Tooltip>
-      ) : (
-        "-"
+            RFD {formatDay(row.rfd_date)}
+          </Typography>
+          <Tooltip title={row.item_ref_tip || ""} arrow>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              noWrap
+              sx={{ display: "block" }}
+            >
+              {row.item || "—"}
+            </Typography>
+          </Tooltip>
+        </Box>
       );
     }
 
@@ -479,7 +587,10 @@ const NotificationSettings = () => {
               size="small"
               variant="outlined"
               disabled={!count}
-              onClick={() => setHistoryRow(row)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setHistoryRow(row);
+              }}
               sx={{
                 fontWeight: 600,
                 bgcolor: count ? "#e3f2fd" : "transparent",
@@ -1014,12 +1125,19 @@ const NotificationSettings = () => {
             <Table sx={{ minWidth: 900 }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: "action.hover" }}>
-                  <TableCell sx={{ whiteSpace: "nowrap" }} width={70}>
-                    <strong>S. No</strong>
-                  </TableCell>
-                  {columns.map((col) => (
+                  {isStorageTab && <TableCell width={48} />}
+                  {!isStorageTab && (
+                    <TableCell sx={{ whiteSpace: "nowrap" }} width={70}>
+                      <strong>S. No</strong>
+                    </TableCell>
+                  )}
+                  {visibleColumns.map((col) => (
                     <TableCell key={col} sx={{ whiteSpace: "nowrap" }}>
-                      <strong>{formatLabel(col)}</strong>
+                      <strong>
+                        {isStorageTab && col === "order_number"
+                          ? "Order / RFD / Item"
+                          : formatLabel(col)}
+                      </strong>
                     </TableCell>
                   ))}
                   {hasRowActions && (
@@ -1033,102 +1151,59 @@ const NotificationSettings = () => {
               </TableHead>
               <TableBody>
                 {paginatedRows.map((row, idx) => (
-                  <TableRow key={row.id} hover>
-                    <TableCell sx={{ whiteSpace: "nowrap" }}>
-                      <Typography variant="body2" color="text.secondary">
-                        {page * rowsPerPage + idx + 1}
-                      </Typography>
-                    </TableCell>
-                    {columns.map((col) => (
-                      <TableCell key={col} sx={{ whiteSpace: "nowrap" }}>
-                        {renderCell(row, col)}
-                      </TableCell>
-                    ))}
-                    {isEmailsTab && (
-                      <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
-                        <Button
-                          size="small"
-                          variant="text"
-                          startIcon={<VisibilityOutlinedIcon />}
-                          onClick={() => setPreviewRow(row)}
-                          sx={{ mr: 1 }}
-                        >
-                          View
-                        </Button>
-
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          startIcon={<EmailOutlinedIcon />}
-                          disabled={
-                            sendingId === row.id || deletingId === row.id
-                          }
-                          onClick={() => handleResend(row.id)}
-                          sx={{ mr: 1 }}
-                        >
-                          {sendingId === row.id ? "Sending..." : "Email"}
-                        </Button>
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          color="error"
-                          startIcon={<DeleteOutlineIcon />}
-                          disabled={
-                            sendingId === row.id ||
-                            deletingId === row.id ||
-                            String(row.status).toLowerCase() === "sent"
-                          }
-                          onClick={() => handleDelete(row.id)}
-                        >
-                          {deletingId === row.id ? "Deleting..." : "Delete"}
-                        </Button>
-                      </TableCell>
-                    )}
-                    {(isKycTab ||
-                      isConfirmationTab ||
-                      isInvoiceTab ||
-                      isReportTab ||
-                      isSigningTab ||
-                      isStorageTab) && (
-                      <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
-                        {isConfirmationTab && (
+                  <Fragment key={row.id}>
+                    <TableRow
+                      hover
+                      onClick={
+                        isStorageTab ? () => toggleRow(row.id) : undefined
+                      }
+                      sx={isStorageTab ? { cursor: "pointer" } : undefined}
+                    >
+                      {isStorageTab && (
+                        <TableCell sx={{ px: 1, color: "text.secondary" }}>
+                          {expandedRows[row.id] ? (
+                            <KeyboardArrowUpIcon fontSize="small" />
+                          ) : (
+                            <KeyboardArrowDownIcon fontSize="small" />
+                          )}
+                        </TableCell>
+                      )}
+                      {!isStorageTab && (
+                        <TableCell sx={{ whiteSpace: "nowrap" }}>
+                          <Typography variant="body2" color="text.secondary">
+                            {page * rowsPerPage + idx + 1}
+                          </Typography>
+                        </TableCell>
+                      )}
+                      {visibleColumns.map((col) => (
+                        <TableCell key={col} sx={{ whiteSpace: "nowrap" }}>
+                          {renderCell(row, col)}
+                        </TableCell>
+                      ))}
+                      {isEmailsTab && (
+                        <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                           <Button
                             size="small"
                             variant="text"
-                            startIcon={<InfoOutlinedIcon />}
-                            onClick={() => setDetailsRow(row)}
+                            startIcon={<VisibilityOutlinedIcon />}
+                            onClick={() => setPreviewRow(row)}
                             sx={{ mr: 1 }}
                           >
-                            {" "}
-                            Details
+                            View
                           </Button>
-                        )}
-                        <Button
-                          size="small"
-                          variant="text"
-                          startIcon={<VisibilityOutlinedIcon />}
-                          onClick={() => setPreviewRow(row)}
-                          sx={{ mr: 1 }}
-                        >
-                          View
-                        </Button>
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          startIcon={<EmailOutlinedIcon />}
-                          disabled={
-                            sendingId === row.id || deletingId === row.id
-                          }
-                          onClick={() => handleResend(row.id)}
-                          sx={{ mr: 1 }}
-                        >
-                          {sendingId === row.id
-                            ? "Sending..."
-                            : String(row.status).toLowerCase() === "pending"
-                              ? "Send"
-                              : "Resend"}
-                        </Button>
-                        {!isStorageTab && (
+
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            startIcon={<EmailOutlinedIcon />}
+                            disabled={
+                              sendingId === row.id || deletingId === row.id
+                            }
+                            onClick={() => handleResend(row.id)}
+                            sx={{ mr: 1 }}
+                          >
+                            {sendingId === row.id ? "Sending..." : "Email"}
+                          </Button>
                           <Button
                             size="small"
                             variant="outlined"
@@ -1143,10 +1218,150 @@ const NotificationSettings = () => {
                           >
                             {deletingId === row.id ? "Deleting..." : "Delete"}
                           </Button>
-                        )}
-                      </TableCell>
+                        </TableCell>
+                      )}
+                      {(isKycTab ||
+                        isConfirmationTab ||
+                        isInvoiceTab ||
+                        isReportTab ||
+                        isSigningTab ||
+                        isStorageTab) && (
+                        <TableCell
+                          align="right"
+                          sx={{ whiteSpace: "nowrap" }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {isConfirmationTab && (
+                            <Button
+                              size="small"
+                              variant="text"
+                              startIcon={<InfoOutlinedIcon />}
+                              onClick={() => setDetailsRow(row)}
+                              sx={{ mr: 1 }}
+                            >
+                              {" "}
+                              Details
+                            </Button>
+                          )}
+                          <Button
+                            size="small"
+                            variant="text"
+                            startIcon={<VisibilityOutlinedIcon />}
+                            onClick={() => setPreviewRow(row)}
+                            sx={{ mr: 1 }}
+                          >
+                            View
+                          </Button>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            startIcon={<EmailOutlinedIcon />}
+                            disabled={
+                              sendingId === row.id || deletingId === row.id
+                            }
+                            onClick={() => handleResend(row.id)}
+                            sx={{ mr: 1 }}
+                          >
+                            {sendingId === row.id
+                              ? "Sending..."
+                              : String(row.status).toLowerCase() === "pending"
+                                ? "Send"
+                                : "Resend"}
+                          </Button>
+                          {!isStorageTab && (
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              color="error"
+                              startIcon={<DeleteOutlineIcon />}
+                              disabled={
+                                sendingId === row.id ||
+                                deletingId === row.id ||
+                                String(row.status).toLowerCase() === "sent"
+                              }
+                              onClick={() => handleDelete(row.id)}
+                            >
+                              {deletingId === row.id ? "Deleting..." : "Delete"}
+                            </Button>
+                          )}
+                        </TableCell>
+                      )}
+                    </TableRow>
+                    {isStorageTab && (
+                      <TableRow>
+                        <TableCell
+                          colSpan={visibleColumns.length + 2}
+                          sx={{
+                            py: 0,
+                            borderBottom: expandedRows[row.id]
+                              ? undefined
+                              : "none",
+                          }}
+                        >
+                          <Collapse in={!!expandedRows[row.id]} unmountOnExit>
+                            <Box
+                              sx={{
+                                my: 1.5,
+                                p: 2,
+                                borderRadius: 2,
+                                borderLeft: "4px solid #0d6c6a",
+                                bgcolor: (t) =>
+                                  t.palette.mode === "dark"
+                                    ? "rgba(13,108,106,0.12)"
+                                    : "#f1f8f7",
+                              }}
+                            >
+                              <Box
+                                sx={{
+                                  display: "grid",
+                                  gridTemplateColumns: {
+                                    xs: "repeat(2, minmax(0, 1fr))",
+                                    md: "repeat(5, minmax(0, 1fr))",
+                                  },
+                                  gap: 2,
+                                }}
+                              >
+                                {STORAGE_DETAIL_FIELDS.filter((f) =>
+                                  detailColumns.includes(f.key),
+                                ).map((f) => (
+                                  <Box key={f.key} sx={{ minWidth: 0 }}>
+                                    <Typography
+                                      variant="caption"
+                                      sx={{
+                                        display: "block",
+                                        fontWeight: 700,
+                                        letterSpacing: 0.4,
+                                        textTransform: "uppercase",
+                                        color: "text.secondary",
+                                      }}
+                                    >
+                                      {f.label}
+                                    </Typography>
+                                    <Box sx={{ mt: 0.25, fontWeight: 600 }}>
+                                      {row[f.key] === null ||
+                                      row[f.key] === undefined ||
+                                      row[f.key] === ""
+                                        ? "—"
+                                        : renderCell(row, f.key)}
+                                    </Box>
+                                  </Box>
+                                ))}
+                              </Box>
+                              {row.last_error && (
+                                <Alert
+                                  severity="warning"
+                                  variant="outlined"
+                                  sx={{ mt: 2, py: 0 }}
+                                >
+                                  {row.last_error}
+                                </Alert>
+                              )}
+                            </Box>
+                          </Collapse>
+                        </TableCell>
+                      </TableRow>
                     )}
-                  </TableRow>
+                  </Fragment>
                 ))}
               </TableBody>
             </Table>

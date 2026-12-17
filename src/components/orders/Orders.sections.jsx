@@ -74,7 +74,6 @@ import Menu from "@mui/material/Menu";
 import SearchIcon from "@mui/icons-material/Search";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import UpdateIcon from "@mui/icons-material/Update";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
 import { isBackwardStatus } from "../../constants/lockedStatuses";
 import EditIcon from "@mui/icons-material/Edit";
@@ -885,12 +884,49 @@ export const OrdersFilterBar = ({
   </Stack>
 );
 
+const OrderRowActions = ({
+  order,
+  readOnlyRole,
+  handleEdit,
+  handleStatusUpdate,
+}) => {
+  if (readOnlyRole) return null;
+  return (
+    <Stack
+      direction="row"
+      spacing={0.5}
+      onClick={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
+      <Tooltip title="Update Status">
+        <IconButton
+          size="small"
+          aria-label="Update Status"
+          onClick={() => handleStatusUpdate(order)}
+        >
+          <UpdateIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+      <Tooltip title="Edit">
+        <IconButton
+          size="small"
+          aria-label="Edit"
+          onClick={() => handleEdit(order.id)}
+        >
+          <EditIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+    </Stack>
+  );
+};
+
 export const OrdersTable = ({
   CombinedTooltip,
   getPlaceName,
   handleClick,
   handleCopyContainer,
-  handleOpenActionMenu,
+  handleEdit,
+  handleStatusUpdate,
   handleSelectAllClick,
   handleView,
   isSelected,
@@ -1283,18 +1319,12 @@ export const OrdersTable = ({
                 )}
               </StyledTableCell>
               <StyledTableCell>
-                <IconButton
-                  size="small"
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    handleOpenActionMenu(e, order);
-                  }}
-                  title="Actions"
-                >
-                  <MoreVertIcon />
-                </IconButton>
+                <OrderRowActions
+                  order={order}
+                  readOnlyRole={readOnlyRole}
+                  handleEdit={handleEdit}
+                  handleStatusUpdate={handleStatusUpdate}
+                />
               </StyledTableCell>
             </StyledTableRow>
           );
@@ -1370,7 +1400,8 @@ const OrderCardItem = ({
   getPlaceName,
   handleClick,
   handleCopyContainer,
-  handleOpenActionMenu,
+  handleEdit,
+  handleStatusUpdate,
   handleView,
   isSelected,
   order,
@@ -1439,17 +1470,12 @@ const OrderCardItem = ({
       }
       subtitle={`${order.rgl_booking_number ? `Form ${order.rgl_booking_number} · ` : ""}${new Date(order.created_at).toLocaleDateString()}`}
       actions={
-        <IconButton
-          size="small"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            handleOpenActionMenu(e, order);
-          }}
-          aria-label="Actions"
-        >
-          <MoreVertIcon />
-        </IconButton>
+        <OrderRowActions
+          order={order}
+          readOnlyRole={readOnlyRole}
+          handleEdit={handleEdit}
+          handleStatusUpdate={handleStatusUpdate}
+        />
       }
       fields={[
         {
@@ -1556,7 +1582,8 @@ export const OrdersCardList = ({
   getPlaceName,
   handleClick,
   handleCopyContainer,
-  handleOpenActionMenu,
+  handleEdit,
+  handleStatusUpdate,
   handleSelectAllClick,
   handleView,
   isSelected,
@@ -1602,7 +1629,8 @@ export const OrdersCardList = ({
           getPlaceName={getPlaceName}
           handleClick={handleClick}
           handleCopyContainer={handleCopyContainer}
-          handleOpenActionMenu={handleOpenActionMenu}
+          handleEdit={handleEdit}
+          handleStatusUpdate={handleStatusUpdate}
           handleView={handleView}
           isSelected={isSelected}
           order={order}
@@ -2242,53 +2270,4 @@ export const StatusUpdateDialog = ({
       </Menu>
     </DialogActions>
   </Dialog>
-);
-
-export const OrderActionMenu = ({
-  actionMenuOrder,
-  handleCloseActionMenu,
-  handleEdit,
-  handleStatusUpdate,
-  handleView,
-  menuPosition,
-  readOnlyRole,
-}) => (
-  <Menu
-    open={!!menuPosition}
-    onClose={handleCloseActionMenu}
-    anchorReference="anchorPosition"
-    anchorPosition={menuPosition}
-  >
-    {!readOnlyRole && (
-      <MenuItem
-        onClick={() => {
-          handleStatusUpdate(actionMenuOrder);
-          handleCloseActionMenu();
-        }}
-      >
-        <UpdateIcon fontSize="small" sx={{ mr: 1.5 }} />
-        Update Status
-      </MenuItem>
-    )}
-    <MenuItem
-      onClick={() => {
-        handleView(actionMenuOrder.id);
-        handleCloseActionMenu();
-      }}
-    >
-      <VisibilityIcon fontSize="small" sx={{ mr: 1.5 }} />
-      View Details
-    </MenuItem>
-    {!readOnlyRole && (
-      <MenuItem
-        onClick={() => {
-          handleEdit(actionMenuOrder.id);
-          handleCloseActionMenu();
-        }}
-      >
-        <EditIcon fontSize="small" sx={{ mr: 1.5 }} />
-        Edit
-      </MenuItem>
-    )}
-  </Menu>
 );

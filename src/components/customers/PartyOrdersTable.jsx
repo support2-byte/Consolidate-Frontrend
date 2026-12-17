@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import {
+  Box,
   Chip,
+  Link,
+  Menu,
+  MenuItem,
+  Paper,
   Table,
   TableBody,
   TableCell,
@@ -14,13 +19,112 @@ import dayjs from "dayjs";
 import { T } from "../../utils/orders/OrderModalView.helpers";
 
 const headCell = { bgcolor: T.teal, color: "#fff", fontWeight: 700 };
+const from = (bp) => ({ display: { xs: "none", [bp]: "table-cell" } });
+const linkColor = (t) => (t.palette.mode === "dark" ? "#5eead4" : T.teal);
 
 const fmt = (v) =>
   v && dayjs(v).isValid() ? dayjs(v).format("DD MMM YYYY") : "-";
 
+const PartyLinks = ({ list, role, onParty }) => {
+  const [anchor, setAnchor] = useState(null);
+
+  if (!list?.length) {
+    return (
+      <Typography variant="body2" color="text.secondary">
+        -
+      </Typography>
+    );
+  }
+
+  const shown = list.slice(0, 2);
+  const rest = list.slice(2);
+
+  return (
+    <Box
+      sx={{ display: "flex", flexDirection: "column", gap: 0.25, minWidth: 0 }}
+    >
+      {shown.map((p, i) =>
+        p.zohoId ? (
+          <Link
+            key={`${p.zohoId}-${i}`}
+            component="button"
+            type="button"
+            underline="hover"
+            noWrap
+            title={p.name || p.zohoId}
+            onClick={(e) => {
+              e.stopPropagation();
+              onParty(p.zohoId, role);
+            }}
+            sx={{
+              display: "block",
+              maxWidth: "100%",
+              textAlign: "left",
+              fontWeight: 600,
+              fontSize: 13,
+              color: linkColor,
+            }}
+          >
+            {p.name || p.zohoId}
+          </Link>
+        ) : (
+          <Typography key={`n-${i}`} variant="body2" fontWeight={600} noWrap>
+            {p.name}
+          </Typography>
+        ),
+      )}
+      {rest.length > 0 && (
+        <>
+          <Link
+            component="button"
+            type="button"
+            underline="hover"
+            onClick={(e) => {
+              e.stopPropagation();
+              setAnchor(e.currentTarget);
+            }}
+            sx={{
+              textAlign: "left",
+              fontSize: 12,
+              fontWeight: 600,
+              color: T.grey600,
+            }}
+          >
+            +{rest.length} more
+          </Link>
+          <Menu
+            anchorEl={anchor}
+            open={!!anchor}
+            onClose={(e) => {
+              e?.stopPropagation?.();
+              setAnchor(null);
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {rest.map((p, i) => (
+              <MenuItem
+                key={`${p.zohoId || "n"}-${i}`}
+                disabled={!p.zohoId}
+                onClick={() => {
+                  setAnchor(null);
+                  onParty(p.zohoId, role);
+                }}
+              >
+                {p.name || p.zohoId}
+              </MenuItem>
+            ))}
+          </Menu>
+        </>
+      )}
+    </Box>
+  );
+};
+
 export default function PartyOrdersTable({
   rows,
   onOpen,
+  onParty,
+  counterLabel = "With",
   showRole = false,
   receiverExtras = false,
   paginate = true,
@@ -33,96 +137,139 @@ export default function PartyOrdersTable({
   const visible = paginate
     ? rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
     : rows;
-  const colCount = 5 + (showRole ? 1 : 0) + (receiverExtras ? 3 : 0);
 
   return (
-    <TableContainer
-      sx={{
-        border: 1,
-        borderColor: "divider",
-        borderRadius: 2,
-        bgcolor: "background.paper",
-      }}
-    >
-      <Table size="small" sx={{ minWidth: 760 }}>
-        <TableHead>
-          <TableRow>
-            <TableCell sx={headCell}>Form No</TableCell>
-            <TableCell sx={headCell}>Booking Ref</TableCell>
-            {showRole && <TableCell sx={headCell}>Role</TableCell>}
-            <TableCell sx={headCell}>Tracking ID</TableCell>
-            <TableCell sx={headCell}>Status</TableCell>
-            {receiverExtras && (
-              <>
-                <TableCell align="right" sx={headCell}>
-                  Boxes
-                </TableCell>
-                <TableCell align="right" sx={headCell}>
-                  Weight (kg)
-                </TableCell>
-                <TableCell sx={headCell}>ETA</TableCell>
-              </>
-            )}
-            <TableCell sx={headCell}>Created</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {visible.length === 0 ? (
+    <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
+      <TableContainer>
+        <Table
+          size="small"
+          sx={{ "& .MuiTableCell-root": { px: { xs: 1, md: 1.5 } } }}
+        >
+          <TableHead>
             <TableRow>
-              <TableCell colSpan={colCount} align="center" sx={{ py: 4 }}>
-                <Typography variant="body2" color="text.secondary">
-                  No orders found
-                </Typography>
-              </TableCell>
+              <TableCell sx={headCell}>Order</TableCell>
+              <TableCell sx={headCell}>{counterLabel}</TableCell>
+              <TableCell sx={headCell}>Status</TableCell>
+              {receiverExtras && (
+                <>
+                  <TableCell sx={{ ...headCell, ...from("md") }}>Qty</TableCell>
+                  <TableCell sx={{ ...headCell, ...from("md") }}>ETA</TableCell>
+                </>
+              )}
+              <TableCell sx={{ ...headCell, ...from("sm") }}>Created</TableCell>
             </TableRow>
-          ) : (
-            visible.map((o) => (
-              <TableRow
-                key={`${o.role || "x"}-${o.id}`}
-                hover
-                onClick={() => onOpen(o.id)}
-                sx={{ cursor: "pointer" }}
-              >
-                <TableCell sx={{ fontWeight: 700, color: T.tealDark }}>
-                  {o.formNo || "-"}
+          </TableHead>
+          <TableBody>
+            {visible.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
+                  <Typography variant="body2" color="text.secondary">
+                    No orders found
+                  </Typography>
                 </TableCell>
-                <TableCell>{o.bookingRef || "-"}</TableCell>
-                {showRole && (
-                  <TableCell>
-                    <Chip
-                      size="small"
-                      label={o.role === "receiver" ? "Receiver" : "Sender"}
-                      sx={{
-                        bgcolor:
-                          o.role === "receiver" ? T.orangeLight : T.tealMid,
-                        color:
-                          o.role === "receiver" ? T.orangeDark : T.tealDark,
-                        fontWeight: 700,
-                      }}
-                    />
-                  </TableCell>
-                )}
-                <TableCell>{o.trackingId || "-"}</TableCell>
-                <TableCell>
-                  <Chip
-                    size="small"
-                    variant="outlined"
-                    label={o.status || "Order Created"}
-                  />
-                </TableCell>
-                {receiverExtras && (
-                  <>
-                    <TableCell align="right">{o.totalNumber ?? "-"}</TableCell>
-                    <TableCell align="right">{o.totalWeight ?? "-"}</TableCell>
-                    <TableCell>{fmt(o.eta)}</TableCell>
-                  </>
-                )}
-                <TableCell>{fmt(o.createdAt)}</TableCell>
               </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
+            ) : (
+              visible.map((o) => {
+                const sub = [o.bookingRef, o.trackingId]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <TableRow
+                    key={`${o.role || "x"}-${o.id}`}
+                    hover
+                    onClick={() => onOpen(o.id)}
+                    sx={{ cursor: "pointer", verticalAlign: "top" }}
+                  >
+                    <TableCell sx={{ minWidth: 120 }}>
+                      <Box
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 0.75,
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        <Typography
+                          variant="body2"
+                          fontWeight={700}
+                          sx={{ color: T.tealDark }}
+                        >
+                          {o.formNo || "-"}
+                        </Typography>
+                        {showRole && (
+                          <Chip
+                            size="small"
+                            label={
+                              o.role === "receiver" ? "Receiver" : "Sender"
+                            }
+                            sx={{
+                              height: 18,
+                              fontSize: 10,
+                              bgcolor:
+                                o.role === "receiver"
+                                  ? T.orangeLight
+                                  : T.tealMid,
+                              color:
+                                o.role === "receiver"
+                                  ? T.orangeDark
+                                  : T.tealDark,
+                              fontWeight: 700,
+                            }}
+                          />
+                        )}
+                      </Box>
+                      {sub && (
+                        <Typography
+                          variant="caption"
+                          sx={{ color: T.grey600, wordBreak: "break-word" }}
+                          display="block"
+                        >
+                          {sub}
+                        </Typography>
+                      )}
+                    </TableCell>
+                    <TableCell sx={{ maxWidth: { xs: 130, sm: 220 } }}>
+                      <PartyLinks
+                        list={o.counterparties}
+                        role={o.counterRole}
+                        onParty={onParty}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Chip
+                        size="small"
+                        variant="outlined"
+                        label={o.status || "Order Created"}
+                        sx={{ maxWidth: "100%" }}
+                      />
+                    </TableCell>
+                    {receiverExtras && (
+                      <>
+                        <TableCell sx={{ ...from("md"), whiteSpace: "nowrap" }}>
+                          {o.totalNumber ?? "-"} pkgs
+                          <Typography
+                            variant="caption"
+                            display="block"
+                            sx={{ color: T.grey600 }}
+                          >
+                            {o.totalWeight ?? "-"} kg
+                          </Typography>
+                        </TableCell>
+                        <TableCell sx={{ ...from("md"), whiteSpace: "nowrap" }}>
+                          {fmt(o.eta)}
+                        </TableCell>
+                      </>
+                    )}
+                    <TableCell sx={{ ...from("sm"), whiteSpace: "nowrap" }}>
+                      {fmt(o.createdAt)}
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
       {paginate && (
         <TablePagination
           component="div"
@@ -137,6 +284,6 @@ export default function PartyOrdersTable({
           }}
         />
       )}
-    </TableContainer>
+    </Paper>
   );
 }
