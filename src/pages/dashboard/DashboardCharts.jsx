@@ -253,7 +253,7 @@ const DashboardCharts = () => {
                         color="text.secondary"
                         fontSize="0.75rem"
                         sx={{
-                          whiteSpace: "nowrap",
+                          whiteSpace: { xs: "normal", sm: "nowrap" },
                           overflow: "hidden",
                           textOverflow: "ellipsis",
                         }}

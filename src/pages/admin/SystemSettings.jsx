@@ -305,6 +305,7 @@ export default function SystemRatesPage() {
           direction="row"
           spacing={2}
           flexWrap="wrap"
+          useFlexGap
           sx={{ mt: 3, position: "relative", zIndex: 1 }}
         >
           {[

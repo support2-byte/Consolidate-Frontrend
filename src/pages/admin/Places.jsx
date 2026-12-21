@@ -348,7 +348,7 @@ const Places = () => {
         spacing={2}
         sx={{ mb: 4 }}
       >
-        <Grid item xs={12} sm={8}>
+        <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} sm={8}>
           <Typography
             variant="h4"
             component="h1"

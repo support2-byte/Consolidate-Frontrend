@@ -555,7 +555,7 @@ export const makeRenderReceivers =
                     ["Qty Delivered", rec.qty_delivered],
                     ["Remarks", rec.remarks],
                   ].map(([label, val]) => (
-                    <Grid item xs={12} sm={6} md={4} key={label}>
+                    <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} sm={6} md={4} key={label}>
                       <FieldCard
                         label={label}
                         value={val}
@@ -809,7 +809,7 @@ export const makeRenderItemFull =
                     ]
                   : []),
               ].map(([label, val]) => (
-                <Grid item xs={12} sm={6} md={4} key={label}>
+                <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} sm={6} md={4} key={label}>
                   <FieldCard label={label} value={val} />
                 </Grid>
               ))}
@@ -1289,7 +1289,7 @@ export const makeRenderDropOff =
               <CardContent sx={{ p: 2.5 }}>
                 <Grid container spacing={2}>
                   {drops.map((d, di) => (
-                    <Grid item xs={12} md={6} key={di}>
+                    <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} md={6} key={di}>
                       <Box
                         sx={{
                           p: 2,
@@ -1323,7 +1323,7 @@ export const makeRenderDropOff =
                               d.drop_date ? formatDate(d.drop_date) : null,
                             ],
                           ].map(([label, val]) => (
-                            <Grid item xs={12} sm={6} key={label}>
+                            <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} sm={6} key={label}>
                               <FieldCard label={label} value={val} />
                             </Grid>
                           ))}
@@ -1496,7 +1496,7 @@ export const makeRenderCollections =
               <CardContent sx={{ p: 2.5 }}>
                 <Grid container spacing={2}>
                   {cols.map((c, ci) => (
-                    <Grid item xs={12} md={6} key={c.id || ci}>
+                    <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} md={6} key={c.id || ci}>
                       <Box
                         sx={{
                           p: 2,
@@ -1539,7 +1539,7 @@ export const makeRenderCollections =
                                 : null,
                             ],
                           ].map(([label, val]) => (
-                            <Grid item xs={12} sm={6} key={label}>
+                            <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} sm={6} key={label}>
                               <FieldCard label={label} value={val} />
                             </Grid>
                           ))}

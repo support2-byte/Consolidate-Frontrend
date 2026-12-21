@@ -67,7 +67,7 @@ export const FieldCard = ({
 export const FieldGrid = ({ data, cols = 3, copyKeys = [] }) => (
   <Grid container spacing={1.5}>
     {Object.entries(data).map(([key, val]) => (
-      <Grid item xs={12} sm={6} md={12 / cols} key={key}>
+      <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} sm={6} md={12 / cols} key={key}>
         <FieldCard label={key} value={val} copyable={copyKeys.includes(key)} />
       </Grid>
     ))}

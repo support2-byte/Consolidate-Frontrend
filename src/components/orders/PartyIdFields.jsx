@@ -13,10 +13,13 @@ const PartyIdFields = ({
   <Box>
     <Box
       sx={{
-        display: "flex",
-        flexDirection: { xs: "column", sm: "row" },
-        gap: 2,
-        alignItems: "stretch",
+        display: "grid",
+        gridTemplateColumns: {
+          xs: "minmax(0, 1fr)",
+          sm: "repeat(3, minmax(0, 1fr))",
+        },
+        gap: 1.5,
+        alignItems: "start",
       }}
     >
       {ID_FIELDS.map((f) => {

@@ -14,14 +14,11 @@ import {
   FormControlLabel,
   Radio,
   Autocomplete,
-  Tooltip,
   Checkbox,
   IconButton,
   TextField,
   InputLabel,
   Select,
-  Paper,
-  Grid,
   Divider,
   CircularProgress,
 } from "@mui/material";
@@ -30,6 +27,17 @@ import PartyAutocomplete from "./PartyAutocomplete";
 import PartyIdFields from "./PartyIdFields";
 import ZohoNotesView from "./ZohoNotesView";
 import { partyIdKeys, readPartyIdValues } from "../../utils/orders/partyIds";
+import {
+  FormSection,
+  RecordCard,
+} from "./AddOrder.layout";
+import {
+  formGrid,
+  shippingGrid,
+  spanAll,
+  spanTwo,
+  spanPhone,
+} from "../../utils/orders/AddOrder.styles";
 import { types } from "../../utils/orders/AddOrder.helpers";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
@@ -55,15 +63,8 @@ export const OrderIdentitySection = ({
   handleChange,
   isFieldDisabled,
 }) => (
-  <Stack spacing={3} mb={4}>
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: { xs: "column", sm: "row" },
-        gap: 2,
-        alignItems: "stretch",
-      }}
-    >
+  <FormSection title="Booking & Route">
+    <Box sx={formGrid(3)}>
       <CustomTextField
         label="Booking Ref"
         name="bookingRef"
@@ -83,15 +84,6 @@ export const OrderIdentitySection = ({
         required
         disabled={isFieldDisabled("rglBookingNumber")}
       />
-    </Box>
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: { xs: "column", sm: "row" },
-        gap: 2,
-        alignItems: "stretch",
-      }}
-    >
       <CustomSelect
         label="Point of Origin"
         name="pointOfOrigin"
@@ -131,15 +123,6 @@ export const OrderIdentitySection = ({
           </MenuItem>
         ))}
       </CustomSelect>
-    </Box>
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: { xs: "column", sm: "row" },
-        gap: 2,
-        alignItems: "stretch",
-      }}
-    >
       <CustomSelect
         label="Place of Delivery"
         name="placeOfDelivery"
@@ -179,8 +162,8 @@ export const OrderIdentitySection = ({
           </MenuItem>
         ))}
       </CustomSelect>
-    </Box>
     <CustomTextField
+      sx={spanAll}
       label="Order Remarks"
       name="orderRemarks"
       value={formData.orderRemarks}
@@ -192,7 +175,8 @@ export const OrderIdentitySection = ({
       rows={2}
       disabled={isFieldDisabled("orderRemarks")}
     />
-  </Stack>
+    </Box>
+  </FormSection>
 );
 
 export const StatusEmailPanel = ({
@@ -213,22 +197,22 @@ export const StatusEmailPanel = ({
     sx={{
       borderRadius: 2,
       boxShadow: "none",
+      border: 1,
+      borderColor: "divider",
+      overflow: "hidden",
       "&:before": { display: "none" },
-      "&.Mui-expanded": { boxShadow: "0 2px 8px rgba(0,0,0,0.1)" },
+      "&.Mui-expanded": { m: 0 },
     }}
   >
     <AccordionSummary
       expandIcon={<ExpandMoreIcon />}
       sx={{
-        bgcolor: expanded.has("emailConfig")
-          ? "#0d6c6a"
-          : (t) => (t.palette.mode === "dark" ? "#523e35" : "#fff3e0"),
-        borderRadius: 2,
+        px: 1.5,
         "& .MuiAccordionSummary-content": {
-          fontWeight: "bold",
-          color: expanded.has("emailConfig") ? "#fff" : "#f58220",
+          fontWeight: 600,
+          color: (t) => (t.palette.mode === "dark" ? "#4db6ac" : "#0d6c6a"),
           alignItems: "center",
-          gap: 1.5,
+          gap: 1,
           flexWrap: "wrap",
         },
       }}
@@ -241,10 +225,8 @@ export const StatusEmailPanel = ({
         sx={{
           height: 22,
           fontWeight: 600,
-          bgcolor: expanded.has("emailConfig")
-            ? "rgba(255,255,255,0.2)"
-            : "background.paper",
-          color: expanded.has("emailConfig") ? "#fff" : "#f58220",
+          bgcolor: "action.hover",
+          color: "#f58220",
         }}
       />
       {changedEmailCount > 0 && (
@@ -260,7 +242,7 @@ export const StatusEmailPanel = ({
         />
       )}
     </AccordionSummary>
-    <AccordionDetails sx={{ p: 3, bgcolor: "background.paper" }}>
+    <AccordionDetails sx={{ p: 1.5, borderTop: 1, borderColor: "divider" }}>
       <Stack spacing={2.5}>
         <Stack
           direction={{ xs: "column", md: "row" }}
@@ -437,9 +419,7 @@ export const StatusEmailPanel = ({
 
 export const SenderPanel = ({
   errors,
-  expanded,
   formData,
-  handleAccordionChange,
   handleChange,
   isFieldDisabled,
   isLoading,
@@ -447,33 +427,8 @@ export const SenderPanel = ({
   onOwnerPicked,
   onOwnerCleared,
 }) => (
-  <Accordion
-    expanded={expanded.has("panel1")}
-    onChange={handleAccordionChange("panel1")}
-    sx={{
-      borderRadius: 2,
-      boxShadow: "none",
-      "&:before": { display: "none" },
-      "&.Mui-expanded": { boxShadow: "0 2px 8px rgba(0,0,0,0.1)" },
-    }}
-  >
-    <AccordionSummary
-      expandIcon={<ExpandMoreIcon />}
-      sx={{
-        bgcolor: expanded.has("panel1")
-          ? "#0d6c6a"
-          : (t) => (t.palette.mode === "dark" ? "#523e35" : "#fff3e0"),
-        borderRadius: 2,
-        "& .MuiAccordionSummary-content": {
-          fontWeight: "bold",
-          color: expanded.has("panel1") ? "#fff" : "#f58220",
-        },
-      }}
-    >
-      1. Owner Details
-    </AccordionSummary>
-    <AccordionDetails sx={{ p: 3, bgcolor: "background.paper" }}>
-      <Stack spacing={2}>
+  <FormSection title="Owner Details">
+      <Stack spacing={1.5}>
         {(() => {
           const ownerNameKey =
             formData.senderType === "sender" ? "senderName" : "receiverName";
@@ -556,29 +511,24 @@ export const SenderPanel = ({
           return (
             <>
               <FormControl component="fieldset" error={!!errors.senderType}>
-                <Typography
-                  variant="subtitle1"
-                  fontWeight="bold"
-                  color="#f58220"
-                  gutterBottom
-                >
+                <Typography variant="caption" color="text.secondary">
                   Select Type
                 </Typography>
                 <RadioGroup
                   name="senderType"
                   value={formData.senderType}
                   onChange={handleChange}
-                  sx={{ flexDirection: "row", gap: 3, mb: 1 }}
+                  sx={{ flexDirection: "row", columnGap: 3 }}
                   defaultValue="sender"
                 >
                   <FormControlLabel
                     value="sender"
-                    control={<Radio />}
+                    control={<Radio size="small" />}
                     label="Sender Details"
                   />
                   <FormControlLabel
                     value="receiver"
-                    control={<Radio />}
+                    control={<Radio size="small" />}
                     label="Receiver Details"
                   />
                 </RadioGroup>
@@ -589,16 +539,9 @@ export const SenderPanel = ({
                 )}
               </FormControl>
 
-              <Stack spacing={2}>
-                <Box
-                  sx={{
-                    display: "flex",
-                    flexDirection: { xs: "column", sm: "row" },
-                    gap: 2,
-                    alignItems: "stretch",
-                  }}
-                >
-                  <PartyAutocomplete
+<Box sx={formGrid(4)}>
+<Box sx={spanTwo}>
+<PartyAutocomplete
                     options={customers}
                     loading={isLoading}
                     value={formData[ownerNameKey]}
@@ -606,7 +549,7 @@ export const SenderPanel = ({
                     disabled={isFieldDisabled("selectedSenderOwner")}
                     typePrefix={typePrefix}
                     disabledTooltip="Can't use this as Sender or Receiver, Please contact Admin for further Information"
-                    width="60%"
+                    width="100%"
                     renderField={(params) => (
                       <CustomTextField
                         {...params}
@@ -624,7 +567,8 @@ export const SenderPanel = ({
                       />
                     )}
                   />
-                  <CustomTextField
+</Box>
+<CustomTextField
                     label={`${typePrefix} Contact`}
                     name={ownerContactKey}
                     value={formData[ownerContactKey] || ""}
@@ -632,8 +576,16 @@ export const SenderPanel = ({
                     error={!!errors[ownerContactKey]}
                     helperText={errors[ownerContactKey]}
                   />
-                </Box>
-                <CustomTextField
+<CustomTextField
+                    label={`${typePrefix} Email`}
+                    name={ownerEmailKey}
+                    value={formData[ownerEmailKey] || ""}
+                    onChange={handleChange}
+                    error={!!errors[ownerEmailKey]}
+                    helperText={errors[ownerEmailKey]}
+                  />
+<CustomTextField
+ sx={{ gridColumn: { sm: "span 2", lg: "span 3" } }}
                   label={`${typePrefix} Address`}
                   name={ownerAddressKey}
                   value={formData[ownerAddressKey] || ""}
@@ -643,30 +595,14 @@ export const SenderPanel = ({
                   multiline
                   rows={2}
                 />
-                <Box
-                  sx={{
-                    display: "flex",
-                    flexDirection: { xs: "column", sm: "row" },
-                    gap: 2,
-                    alignItems: "stretch",
-                  }}
-                >
-                  <CustomTextField
-                    label={`${typePrefix} Email`}
-                    name={ownerEmailKey}
-                    value={formData[ownerEmailKey] || ""}
-                    onChange={handleChange}
-                    error={!!errors[ownerEmailKey]}
-                    helperText={errors[ownerEmailKey]}
-                  />
-                  <CustomTextField
+<CustomTextField
                     label={`${typePrefix} Ref`}
                     value={formData[ownerRefKey] || ""}
                     onChange={handleChange}
                     disabled={isFieldDisabled(ownerRefKey)}
                   />
-                </Box>
-                <PartyIdFields
+<Box sx={spanAll}>
+<PartyIdFields
                   values={readPartyIdValues(formData, ownerPrefix)}
                   zohoLocked={formData[ownerIdKeys.zoho]}
                   loading={!!formData[ownerIdKeys.loading]}
@@ -679,7 +615,9 @@ export const SenderPanel = ({
                   }}
                   onChange={handleOwnerIdChange}
                 />
-                <CustomTextField
+</Box>
+<CustomTextField
+ sx={spanAll}
                   label={`${typePrefix} Remarks`}
                   name={ownerRemarksKey}
                   value={formData[ownerRemarksKey] || ""}
@@ -689,11 +627,14 @@ export const SenderPanel = ({
                   multiline
                   rows={2}
                 />
-                <ZohoNotesView
+<Box sx={spanAll}>
+<ZohoNotesView
                   notes={formData[ownerIdKeys.notes]}
                   loading={!!formData[ownerIdKeys.loading]}
                 />
-                <FormControlLabel
+</Box>
+<Box sx={spanAll}>
+<FormControlLabel
                   control={
                     <Checkbox
                       checked={!!formData.sendEmailNotification}
@@ -709,13 +650,13 @@ export const SenderPanel = ({
                   }
                   label={`Send email notification to ${typePrefix} after creating this order`}
                 />
-              </Stack>
+</Box>
+</Box>
             </>
           );
         })()}
       </Stack>
-    </AccordionDetails>
-  </Accordion>
+  </FormSection>
 );
 
 export const ReceiverPickupSection = ({
@@ -732,24 +673,11 @@ export const ReceiverPickupSection = ({
   removeShippingFn,
   statuses,
 }) => (
-  <Box
-    sx={{
-      p: 1.5,
-      border: 1,
-      borderColor: "divider",
-      borderRadius: 1,
-    }}
-  >
-    <Stack
-      direction="row"
-      justifyContent="space-between"
-      alignItems="center"
-      mb={1}
-    >
-      <Typography variant="body2" color="primary" fontWeight="bold">
-        Shipping Details 1
-      </Typography>
-      <Stack direction="row" spacing={1}>
+  <RecordCard
+    nested
+    title="Shipping Details 1"
+    actions={
+      <>
         <IconButton
           onClick={() => duplicateShippingFn(i, 0)}
           size="small"
@@ -766,18 +694,11 @@ export const ReceiverPickupSection = ({
         >
           <DeleteIcon />
         </IconButton>
-      </Stack>
-    </Stack>
-    <Stack spacing={1.5}>
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: { xs: "column", sm: "row" },
-          gap: 2,
-          alignItems: "stretch",
-        }}
-      >
-        <CustomTextField
+      </>
+    }
+  >
+    <Box sx={{ ...formGrid(2), mb: 1.5 }}>
+<CustomTextField
           label="Pickup Location"
           value={emptySd.pickupLocation}
           onChange={(e) =>
@@ -791,8 +712,26 @@ export const ReceiverPickupSection = ({
             `${recDisabledPrefix}.shippingDetails[0].pickupLocation`,
           )}
         />
-
-        <CustomSelect
+<CustomTextField
+          label="Delivery Address"
+          value={emptySd.deliveryAddress}
+          onChange={(e) =>
+            handleEmptySdChange("deliveryAddress", e.target.value)
+          }
+          error={
+            !!errors[`${listKey}[${i}].shippingDetails[0].deliveryAddress`]
+          }
+          helperText={
+            errors[`${listKey}[${i}].shippingDetails[0].deliveryAddress`]
+          }
+          disabled={isFieldDisabled(
+            `${recDisabledPrefix}.shippingDetails[0].deliveryAddress`,
+          )}
+        />
+    </Box>
+    <Box sx={shippingGrid}>
+<CustomSelect
+ sx={spanPhone}
           label="Category"
           value={emptySd.category}
           onChange={(e) => handleEmptySdChange("category", e.target.value)}
@@ -810,16 +749,7 @@ export const ReceiverPickupSection = ({
             </MenuItem>
           ))}
         </CustomSelect>
-      </Box>
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: { xs: "column", sm: "row" },
-          gap: 2,
-          alignItems: "stretch",
-        }}
-      >
-        <CustomSelect
+<CustomSelect
           label="Subcategory"
           value={emptySd.subcategory}
           onChange={(e) => handleEmptySdChange("subcategory", e.target.value)}
@@ -837,7 +767,7 @@ export const ReceiverPickupSection = ({
             </MenuItem>
           ))}
         </CustomSelect>
-        <CustomSelect
+<CustomSelect
           label="Type"
           value={emptySd.type}
           onChange={(e) => handleEmptySdChange("type", e.target.value)}
@@ -855,16 +785,7 @@ export const ReceiverPickupSection = ({
             </MenuItem>
           ))}
         </CustomSelect>
-      </Box>
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: { xs: "column", sm: "row" },
-          gap: 2,
-          alignItems: "stretch",
-        }}
-      >
-        <CustomTextField
+<CustomTextField
           label="Weight"
           value={emptySd.weight}
           onChange={(e) => handleEmptySdChange("weight", e.target.value)}
@@ -874,16 +795,7 @@ export const ReceiverPickupSection = ({
             `${recDisabledPrefix}.shippingDetails[0].weight`,
           )}
         />
-      </Box>
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: { xs: "column", sm: "row" },
-          gap: 2,
-          alignItems: "stretch",
-        }}
-      >
-        <CustomTextField
+<CustomTextField
           label="Total Number"
           value={emptySd.totalNumber}
           onChange={(e) => handleEmptySdChange("totalNumber", e.target.value)}
@@ -893,24 +805,14 @@ export const ReceiverPickupSection = ({
             `${recDisabledPrefix}.shippingDetails[0].totalNumber`,
           )}
         />
-      </Box>
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: { xs: "column", sm: "row" },
-          gap: 2,
-          alignItems: "stretch",
-        }}
-      >
-        <CustomSelect
+<CustomSelect
+ sx={spanPhone}
           label="Consignment Status"
           value={emptySd.status || ""}
           onChange={(e) => handleEmptySdChange("status", e.target.value)}
           error={!!errors[`${listKey}[${i}].shippingDetails[0].status`]}
           helperText={errors[`${listKey}[${i}].shippingDetails[0].status`]}
-          disabled={isFieldDisabled(
-            `${recDisabledPrefix}.shippingDetails[0].status`,
-          )}
+          disabled
           renderValue={(selected) => selected || "Select Status"}
         >
           <MenuItem value="">Select Status</MenuItem>
@@ -920,44 +822,15 @@ export const ReceiverPickupSection = ({
             </MenuItem>
           ))}
         </CustomSelect>
-      </Box>
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: { xs: "column", sm: "row" },
-          gap: 2,
-          alignItems: "stretch",
-        }}
-      >
-        <CustomTextField
-          label="Delivery Address"
-          value={emptySd.deliveryAddress}
-          onChange={(e) =>
-            handleEmptySdChange("deliveryAddress", e.target.value)
-          }
-          error={
-            !!errors[`${listKey}[${i}].shippingDetails[0].deliveryAddress`]
-          }
-          helperText={
-            errors[`${listKey}[${i}].shippingDetails[0].deliveryAddress`]
-          }
-          fullWidth
-          disabled={isFieldDisabled(
-            `${recDisabledPrefix}.shippingDetails[0].deliveryAddress`,
-          )}
-        />
-      </Box>
-      <Typography
-        variant="body2"
-        color="primary"
-        fontWeight="bold"
-        my={4}
-        textAlign="center"
-      >
-        No Contianer Assigned
-      </Typography>
-    </Stack>
-  </Box>
+    </Box>
+    <Typography
+      variant="body2"
+      color="text.secondary"
+      sx={{ mt: 1.5, textAlign: "center" }}
+    >
+      No Contianer Assigned
+    </Typography>
+  </RecordCard>
 );
 
 export const ItemCategoryFields = ({
@@ -971,18 +844,9 @@ export const ItemCategoryFields = ({
   listKey,
   sd,
 }) => (
-  <Box
-    sx={{
-      display: "flex",
-      flexDirection: {
-        xs: "column",
-        sm: "row",
-      },
-      gap: 2,
-      alignItems: "stretch",
-    }}
-  >
+  <>
     <CustomSelect
+      sx={spanPhone}
       label="Category"
       value={sd.category || ""}
       onChange={(e) => handleShippingChangeFn(i, j, "category")(e)}
@@ -1041,7 +905,7 @@ export const ItemCategoryFields = ({
       error={!!errors[`${listKey}[${i}].shippingDetails[${j}].totalNumber`]}
       helperText={errors[`${listKey}[${i}].shippingDetails[${j}].totalNumber`]}
     />
-  </Box>
+  </>
 );
 
 export const ContainerDetailsSection = ({
@@ -1101,18 +965,7 @@ export const ContainerDetailsSection = ({
               Container {k + 1}
             </Typography>
           </Stack>
-          <Stack spacing={1.5}>
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: {
-                  xs: "column",
-                  sm: "row",
-                },
-                gap: 2,
-                alignItems: "stretch",
-              }}
-            >
+          <Box sx={formGrid(4)}>
               <CustomTextField
                 label="Assign Total Box"
                 value={cd.assign_total_box || ""}
@@ -1133,12 +986,6 @@ export const ContainerDetailsSection = ({
                     `${listKey}[${i}].shippingDetails[${j}].containerDetails[${k}].assignTotalBox`
                   ]
                 }
-                sx={{
-                  width: {
-                    xs: "100%",
-                    sm: "50%",
-                  },
-                }}
                 disabled={true}
               />
               <CustomTextField
@@ -1161,27 +1008,10 @@ export const ContainerDetailsSection = ({
                     `${listKey}[${i}].shippingDetails[${j}].containerDetails[${k}].assignWeight`
                   ]
                 }
-                sx={{
-                  width: {
-                    xs: "100%",
-                    sm: "50%",
-                  },
-                }}
                 disabled={true}
               />
-            </Box>
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: {
-                  xs: "column",
-                  sm: "row",
-                },
-                gap: 2,
-                alignItems: "stretch",
-              }}
-            >
               <Autocomplete
+                size="small"
                 options={availableContainersForCd}
                 value={displayValue}
                 onChange={(e, newValue) => {
@@ -1192,12 +1022,6 @@ export const ContainerDetailsSection = ({
                 renderInput={(params) => (
                   <TextField {...params} label="Container" />
                 )}
-                sx={{
-                  width: {
-                    xs: "100%",
-                    sm: "50%",
-                  },
-                }}
                 disabled
               />
               <CustomSelect
@@ -1216,12 +1040,6 @@ export const ContainerDetailsSection = ({
                     `${listKey}[${i}].shippingDetails[${j}].containerDetails[${k}].status`
                   ]
                 }
-                sx={{
-                  width: {
-                    xs: "100%",
-                    sm: "50%",
-                  },
-                }}
                 renderValue={(selected) => selected || "Select Status"}
                 disabled={true}
               >
@@ -1232,8 +1050,7 @@ export const ContainerDetailsSection = ({
                   </MenuItem>
                 ))}
               </CustomSelect>
-            </Box>
-          </Stack>
+          </Box>
         </Box>
       );
     })}
@@ -1278,15 +1095,8 @@ export const PartyDetailsFields = ({
   );
   return (
     <>
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: { xs: "column", sm: "row" },
-          gap: 2,
-          alignItems: "stretch",
-        }}
-      >
-        <PartyAutocomplete
+<Box sx={spanTwo}>
+<PartyAutocomplete
           options={customers}
           loading={isLoading}
           value={rec[nameField]}
@@ -1294,19 +1104,19 @@ export const PartyDetailsFields = ({
           disabled={nameDisabled}
           typePrefix={typePrefix}
           disabledTooltip="Can't use this as Sender or Receiver"
-          width="50%"
+          width="100%"
           renderField={(params) => (
-            <TextField
+            <CustomTextField
               {...params}
               label={`${typePrefix} Name`}
               error={!!errors[`${listKey}[${i}].${nameField}`]}
               helperText={errors[`${listKey}[${i}].${nameField}`]}
               disabled={nameDisabled}
-              fullWidth
             />
           )}
         />
-        <CustomTextField
+</Box>
+<CustomTextField
           label={`${typePrefix} Contact`}
           value={isSenderMode ? rec.senderContact : rec.receiverContact}
           onChange={handleChangeFn(
@@ -1327,9 +1137,8 @@ export const PartyDetailsFields = ({
             `${recDisabledPrefix}.${isSenderMode ? "senderContact" : "receiverContact"}`,
           )}
         />
-      </Box>
-      <Box sx={{ pt: 2 }}>
-        <PartyIdFields
+<Box sx={spanAll}>
+<PartyIdFields
           values={readPartyIdValues(rec, prefix)}
           zohoLocked={rec[idKeys.zoho]}
           loading={!!rec[idKeys.loading]}
@@ -1344,7 +1153,7 @@ export const PartyDetailsFields = ({
             handleChangeFn(i, idKeys[key])({ target: { value } })
           }
         />
-      </Box>
+</Box>
     </>
   );
 };
@@ -1352,44 +1161,16 @@ export const PartyDetailsFields = ({
 export const DropOffPanel = ({
   addNewDropOffEntry,
   companies,
-  expanded,
   formData,
-  handleAccordionChange,
   handleChange,
   removeDropOffEntry,
   setFormData,
   updateDropOffField,
 }) => (
-  <Accordion
-    expanded={expanded.has("panel3")}
-    onChange={handleAccordionChange("panel3")}
-    sx={{
-      borderRadius: 2,
-      boxShadow: "none",
-      "&:before": { display: "none" },
-      "&.Mui-expanded": { boxShadow: "0 2px 8px rgba(0,0,0,0.1)" },
-    }}
-  >
-    <AccordionSummary
-      expandIcon={<ExpandMoreIcon />}
-      sx={{
-        bgcolor: expanded.has("panel3")
-          ? "#0d6c6a"
-          : (t) => (t.palette.mode === "dark" ? "#523e35" : "#fff3e0"),
-        borderRadius: 2,
-        "& .MuiAccordionSummary-content": {
-          fontWeight: "bold",
-          color: expanded.has("panel3") ? "#fff" : "#f58220",
-        },
-      }}
-    >
-      3. Transport & Delivery
-    </AccordionSummary>
-
-    <AccordionDetails sx={{ p: 3, bgcolor: "background.paper" }}>
-      <Stack spacing={4}>
+  <FormSection title="Transport & Delivery">
+      <Stack spacing={1.5}>
         <FormControl component="fieldset">
-          <Typography variant="h6" color="#f58220" gutterBottom>
+          <Typography variant="caption" color="text.secondary">
             Transport Type *
           </Typography>
           <RadioGroup
@@ -1400,24 +1181,24 @@ export const DropOffPanel = ({
           >
             <FormControlLabel
               value="Drop Off"
-              control={<Radio />}
+              control={<Radio size="small" />}
               label="Drop Off"
             />
             <FormControlLabel
               value="Third Party"
-              control={<Radio />}
+              control={<Radio size="small" />}
               label="Third Party"
             />
           </RadioGroup>
         </FormControl>
 
         {formData.transportType === "Drop Off" && (
-          <Stack spacing={3}>
-            <Typography variant="h6" color="#f58220">
+          <Stack spacing={1.5}>
+            <Typography variant="subtitle2" color="text.secondary">
               Drop Off Details
             </Typography>
 
-            <FormControl fullWidth>
+            <FormControl fullWidth size="small">
               <InputLabel>Select Receiver for Drop Off *</InputLabel>
               <Select
                 value={formData.selectedReceiverForDropOff ?? ""}
@@ -1445,28 +1226,18 @@ export const DropOffPanel = ({
 
             {formData.selectedReceiverForDropOff !== "" &&
               formData.selectedReceiverForDropOff !== undefined && (
-                <Stack spacing={3}>
+                <Stack spacing={1.5}>
                   {(
                     formData.dropOffDetails?.[
                       formData.selectedReceiverForDropOff
                     ] || []
                   ).map((detail, idx) => (
-                    <Paper
+                    <RecordCard
                       key={idx}
-                      elevation={1}
-                      sx={{ p: 3, borderRadius: 2 }}
-                    >
-                      <Box
-                        sx={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          mb: 2,
-                        }}
-                      >
-                        <Typography variant="subtitle1" fontWeight="bold">
-                          Drop-Off #{idx + 1}
-                        </Typography>
-                        {idx > 0 && (
+                      nested
+                      title={`Drop-Off #${idx + 1}`}
+                      actions={
+                        idx > 0 && (
                           <Button
                             size="small"
                             color="error"
@@ -1474,11 +1245,11 @@ export const DropOffPanel = ({
                           >
                             Remove
                           </Button>
-                        )}
-                      </Box>
-
-                      <Grid container spacing={2}>
-                        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+                        )
+                      }
+                    >
+                      <Box sx={formGrid(3)}>
+                        <Box sx={{ display: "flex" }}>
                           <CustomSelect
                             label="Drop Method *"
                             value={detail.dropMethod || ""}
@@ -1494,9 +1265,9 @@ export const DropOffPanel = ({
                             <MenuItem value="Drop-Off">Drop-Off</MenuItem>
                             <MenuItem value="RGSL Pickup">RGSL Pickup</MenuItem>
                           </CustomSelect>
-                        </Grid>
+                        </Box>
 
-                        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+                        <Box sx={{ display: "flex" }}>
                           <CustomTextField
                             label="Person Name *"
                             value={detail.dropoffName || ""}
@@ -1508,9 +1279,9 @@ export const DropOffPanel = ({
                               )
                             }
                           />
-                        </Grid>
+                        </Box>
 
-                        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+                        <Box sx={{ display: "flex" }}>
                           <CustomTextField
                             label="CNIC / ID"
                             value={detail.dropOffCnic || ""}
@@ -1522,9 +1293,9 @@ export const DropOffPanel = ({
                               )
                             }
                           />
-                        </Grid>
+                        </Box>
 
-                        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+                        <Box sx={{ display: "flex" }}>
                           <CustomTextField
                             label="Mobile Number"
                             value={detail.dropOffMobile || ""}
@@ -1536,9 +1307,9 @@ export const DropOffPanel = ({
                               )
                             }
                           />
-                        </Grid>
+                        </Box>
 
-                        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+                        <Box sx={{ display: "flex" }}>
                           <CustomTextField
                             label="Plate No (Optional)"
                             value={detail.plateNo || ""}
@@ -1546,9 +1317,9 @@ export const DropOffPanel = ({
                               updateDropOffField(idx, "plateNo", e.target.value)
                             }
                           />
-                        </Grid>
+                        </Box>
 
-                        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+                        <Box sx={{ display: "flex" }}>
                           <CustomTextField
                             label="Drop Date"
                             type="date"
@@ -1562,9 +1333,9 @@ export const DropOffPanel = ({
                             }
                             InputLabelProps={{ shrink: true }}
                           />
-                        </Grid>
-                      </Grid>
-                    </Paper>
+                        </Box>
+                      </Box>
+                    </RecordCard>
                   ))}
 
                   <Button
@@ -1581,8 +1352,8 @@ export const DropOffPanel = ({
         )}
 
         {formData.transportType === "Third Party" && (
-          <Stack spacing={3}>
-            <Typography variant="h6" color="#f58220">
+          <Stack spacing={1.5}>
+            <Typography variant="subtitle2" color="text.secondary">
               Third Party Transport
             </Typography>
 
@@ -1599,96 +1370,74 @@ export const DropOffPanel = ({
               ))}
             </CustomSelect>
 
-            <Grid container spacing={2}>
-              <Grid item xs={12} sm={6}>
+            <Box sx={formGrid(3)}>
+              <Box sx={{ display: "flex" }}>
                 <CustomTextField
                   label="Driver Name"
                   name="driverName"
                   value={formData.driverName || ""}
                   onChange={handleChange}
                 />
-              </Grid>
-              <Grid item xs={12} sm={6}>
+              </Box>
+              <Box sx={{ display: "flex" }}>
                 <CustomTextField
                   label="Driver Contact"
                   name="driverContact"
                   value={formData.driverContact || ""}
                   onChange={handleChange}
                 />
-              </Grid>
-              <Grid item xs={12} sm={6}>
+              </Box>
+              <Box sx={{ display: "flex" }}>
                 <CustomTextField
                   label="Driver NIC"
                   name="driverNic"
                   value={formData.driverNic || ""}
                   onChange={handleChange}
                 />
-              </Grid>
-              <Grid item xs={12} sm={6}>
+              </Box>
+              <Box sx={{ display: "flex" }}>
                 <CustomTextField
                   label="Pickup Location"
                   name="driverPickupLocation"
                   value={formData.driverPickupLocation || ""}
                   onChange={handleChange}
                 />
-              </Grid>
-              <Grid item xs={12}>
+              </Box>
+              <Box sx={{ display: "flex" }}>
                 <CustomTextField
                   label="Truck Number"
                   name="truckNumber"
                   value={formData.truckNumber || ""}
                   onChange={handleChange}
                 />
-              </Grid>
-            </Grid>
+              </Box>
+            </Box>
           </Stack>
         )}
       </Stack>
-    </AccordionDetails>
-  </Accordion>
+  </FormSection>
 );
 
 export const SummaryPanel = ({
-  expanded,
   filterPlaces,
   firstPanel2Item,
   formData,
-  handleAccordionChange,
   ownerName,
 }) => (
-  <Accordion
-    expanded={expanded.has("panel4")}
-    onChange={handleAccordionChange("panel4")}
-    sx={{
-      borderRadius: 2,
-      boxShadow: "none",
-      "&:before": { display: "none" },
-      "&.Mui-expanded": { boxShadow: "0 2px 8px rgba(0,0,0,0.1)" },
-    }}
-  >
-    <AccordionSummary
-      expandIcon={<ExpandMoreIcon />}
-      sx={{
-        bgcolor: expanded.has("panel4")
-          ? "#0d6c6a"
-          : (t) => (t.palette.mode === "dark" ? "#523e35" : "#fff3e0"),
-        borderRadius: 2,
-        "& .MuiAccordionSummary-content": {
-          fontWeight: "bold",
-          color: expanded.has("panel4") ? "#fff" : "#f58220",
-        },
-      }}
-    >
-      4. Order Summary
-    </AccordionSummary>
-    <AccordionDetails sx={{ p: 3, bgcolor: "background.paper" }}>
-      <Stack spacing={2}>
+  <FormSection title="Order Summary">
+      <Stack
+        spacing={1}
+        sx={{
+          maxWidth: 760,
+          "& .MuiChip-root": { height: 24 },
+        }}
+      >
         <Stack
           direction="row"
           justifyContent="space-between"
           alignItems="center"
         >
-          <Typography variant="body1" fontWeight="medium">
+          <Typography variant="body2" color="text.secondary">
             Booking Ref:
           </Typography>
           <Chip
@@ -1702,10 +1451,10 @@ export const SummaryPanel = ({
           justifyContent="space-between"
           alignItems="center"
         >
-          <Typography variant="body1" fontWeight="medium">
+          <Typography variant="body2" color="text.secondary">
             Point of Origin:
           </Typography>
-          <Typography variant="body1">
+          <Typography variant="body2" fontWeight={600} textAlign="right">
             {filterPlaces.find((p) => p.value === formData.pointOfOrigin)
               ?.label || "-"}
           </Typography>
@@ -1715,10 +1464,10 @@ export const SummaryPanel = ({
           justifyContent="space-between"
           alignItems="center"
         >
-          <Typography variant="body1" fontWeight="medium">
+          <Typography variant="body2" color="text.secondary">
             Place of Loading:
           </Typography>
-          <Typography variant="body1">
+          <Typography variant="body2" fontWeight={600} textAlign="right">
             {filterPlaces.find((p) => p.value === formData.placeOfLoading)
               ?.label || "-"}
           </Typography>
@@ -1728,10 +1477,10 @@ export const SummaryPanel = ({
           justifyContent="space-between"
           alignItems="center"
         >
-          <Typography variant="body1" fontWeight="medium">
+          <Typography variant="body2" color="text.secondary">
             Final Destination:
           </Typography>
-          <Typography variant="body1">
+          <Typography variant="body2" fontWeight={600} textAlign="right">
             {filterPlaces.find((p) => p.value === formData.finalDestination)
               ?.label || "-"}
           </Typography>
@@ -1741,13 +1490,13 @@ export const SummaryPanel = ({
           justifyContent="space-between"
           alignItems="center"
         >
-          <Typography variant="body1" fontWeight="medium">
+          <Typography variant="body2" color="text.secondary">
             Owner:
           </Typography>
-          <Typography variant="body1">{ownerName || "-"}</Typography>
+          <Typography variant="body2" fontWeight={600} textAlign="right">{ownerName || "-"}</Typography>
         </Stack>
         <Stack spacing={1}>
-          <Typography variant="body1" fontWeight="medium">
+          <Typography variant="body2" color="text.secondary">
             {formData.senderType === "sender" ? "Receivers:" : "Senders:"}
           </Typography>
           {(formData.senderType === "sender"
@@ -1761,7 +1510,7 @@ export const SummaryPanel = ({
               key={i}
             >
               <Chip
-                sx={{ p: 2 }}
+                sx={{ maxWidth: "70%" }}
                 label={
                   formData.senderType === "sender"
                     ? rec.receiverName
@@ -1792,7 +1541,7 @@ export const SummaryPanel = ({
           (rec) => rec.containers && rec.containers.length > 0,
         ) && (
           <Stack spacing={1}>
-            <Typography variant="body1" fontWeight="medium">
+            <Typography variant="body2" color="text.secondary">
               Assigned Containers:
             </Typography>
             {formData.receivers
@@ -1805,7 +1554,7 @@ export const SummaryPanel = ({
                   key={i}
                 >
                   <Chip
-                    sx={{ p: 2 }}
+                    sx={{ maxWidth: "70%" }}
                     label={cont}
                     color="info"
                     size="small"
@@ -1821,7 +1570,7 @@ export const SummaryPanel = ({
           justifyContent="space-between"
           alignItems="center"
         >
-          <Typography variant="body1" fontWeight="medium">
+          <Typography variant="body2" color="text.secondary">
             Total Items (All{" "}
             {formData.senderType === "sender" ? "Receivers" : "Senders"}
             ):
@@ -1837,10 +1586,10 @@ export const SummaryPanel = ({
           justifyContent="space-between"
           alignItems="center"
         >
-          <Typography variant="body1" fontWeight="medium">
+          <Typography variant="body2" color="text.secondary">
             Shipping Line:
           </Typography>
-          <Typography variant="body1">
+          <Typography variant="body2" fontWeight={600} textAlign="right">
             {firstPanel2Item.shippingLine || "-"}
           </Typography>
         </Stack>
@@ -1849,71 +1598,43 @@ export const SummaryPanel = ({
           justifyContent="space-between"
           alignItems="center"
         >
-          <Typography variant="body1" fontWeight="medium">
+          <Typography variant="body2" color="text.secondary">
             ETA:
           </Typography>
-          <Typography variant="body1">{firstPanel2Item.eta || "-"}</Typography>
+          <Typography variant="body2" fontWeight={600} textAlign="right">{firstPanel2Item.eta || "-"}</Typography>
         </Stack>
         <Stack
           direction="row"
           justifyContent="space-between"
           alignItems="center"
         >
-          <Typography variant="body1" fontWeight="medium">
+          <Typography variant="body2" color="text.secondary">
             Transport Type:
           </Typography>
-          <Typography variant="body1">
+          <Typography variant="body2" fontWeight={600} textAlign="right">
             {formData.transportType || "-"}
           </Typography>
         </Stack>
       </Stack>
-    </AccordionDetails>
-  </Accordion>
+  </FormSection>
 );
 
 export const AttachmentsPanel = ({
-  expanded,
   formData,
-  handleAccordionChange,
   handleFileUpload,
   openPreview,
   setFormData,
 }) => (
-  <Accordion
-    expanded={expanded.has("panel5")}
-    onChange={handleAccordionChange("panel5")}
-    sx={{
-      borderRadius: 2,
-      boxShadow: "none",
-      "&:before": { display: "none" },
-      "&.Mui-expanded": { boxShadow: "0 2px 8px rgba(0,0,0,0.1)" },
-    }}
-  >
-    <AccordionSummary
-      expandIcon={<ExpandMoreIcon />}
-      sx={{
-        bgcolor: expanded.has("panel5")
-          ? "#0d6c6a"
-          : (t) => (t.palette.mode === "dark" ? "#523e35" : "#fff3e0"),
-        borderRadius: 2,
-        "& .MuiAccordionSummary-content": {
-          fontWeight: "bold",
-          color: expanded.has("panel5") ? "#fff" : "#f58220",
-        },
-      }}
-    >
-      5. Attachments
-    </AccordionSummary>
-    <AccordionDetails sx={{ p: 3, bgcolor: "background.paper" }}>
+  <FormSection title="Attachments">
       <Stack spacing={2}>
         <Button
           variant="outlined"
           component="label"
           sx={{
-            borderRadius: 2,
+            py: 2,
+            borderStyle: "dashed",
             borderColor: "#f58220",
             color: "#f58220",
-            px: 3,
           }}
         >
           Upload File
@@ -1989,8 +1710,7 @@ export const AttachmentsPanel = ({
             </Stack>
           )}
       </Stack>
-    </AccordionDetails>
-  </Accordion>
+  </FormSection>
 );
 
 export const PreviewDialog = ({

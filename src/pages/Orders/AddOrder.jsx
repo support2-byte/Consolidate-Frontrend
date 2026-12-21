@@ -17,11 +17,7 @@ import {
   Button,
   Stack,
   MenuItem,
-  Divider,
   Chip,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
   IconButton,
   Alert,
   FormControlLabel,
@@ -30,8 +26,22 @@ import {
 } from "@mui/material";
 import { toast } from "react-toastify";
 import ZohoNotesView from "../../components/orders/ZohoNotesView";
+import {
+  FormSection,
+  RecordCard,
+  OrderTabs,
+  OrderActions,
+  MobileActionBar,
+} from "../../components/orders/AddOrder.layout";
+import {
+  formGrid,
+  shippingGrid,
+  spanAll,
+  spanTwo,
+  spanPhone,
+  tealText,
+} from "../../utils/orders/AddOrder.styles";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import DownloadIcon from "@mui/icons-material/Download";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -75,6 +85,37 @@ import {
   ImportDialog,
 } from "../../components/orders/AddOrder.sections";
 
+const transportKeys = [
+  "transportType",
+  "dropMethod",
+  "dropoffName",
+  "dropOffCnic",
+  "dropOffMobile",
+  "plateNo",
+  "dropDate",
+  "collectionMethod",
+  "fullPartial",
+  "qtyDelivered",
+  "clientReceiverName",
+  "clientReceiverId",
+  "clientReceiverMobile",
+  "deliveryDate",
+  "driverName",
+  "driverContact",
+  "driverNic",
+  "driverPickupLocation",
+  "truckNumber",
+  "thirdPartyTransport",
+];
+
+const tabForErrorKey = (key) => {
+  if (key.startsWith("receivers[") || key.startsWith("senders["))
+    return "parties";
+  if (/^(sender|receiver)|^selectedSenderOwner$/.test(key)) return "owner";
+  if (transportKeys.includes(key)) return "transport";
+  return "order";
+};
+
 const OrderForm = () => {
   const {
     places,
@@ -95,7 +136,7 @@ const OrderForm = () => {
   const [previewIsBlob, setPreviewIsBlob] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const [expanded, setExpanded] = useState(new Set(["panel1"]));
+  const [expanded, setExpanded] = useState(new Set());
   const [containers, setContainers] = useState([]);
   const [, setLoadingContainers] = useState(false);
   const [selectedOrder] = useState(null);
@@ -173,6 +214,7 @@ const OrderForm = () => {
   }, [firstStatus?.id]);
 
   const [errors, setErrors] = useState({});
+  const [tab, setTab] = useState("order");
   const initialShippingDetail = {
     pickupLocation: "",
     category: "",
@@ -509,67 +551,6 @@ const OrderForm = () => {
     if (orderId) fetchOrder(orderId);
   }, [orderId]);
 
-  useEffect(() => {
-    if (Object.keys(errors).length > 0) {
-      const panelsToExpand = new Set();
-      Object.keys(errors).forEach((key) => {
-        if (
-          [
-            "senderName",
-            "senderContact",
-            "senderAddress",
-            "senderEmail",
-            "senderRef",
-            "senderRemarks",
-            "receiverName",
-            "receiverContact",
-            "receiverAddress",
-            "receiverEmail",
-            "receiverRef",
-            "receiverRemarks",
-            "senderCnic",
-            "senderEmiratesId",
-            "senderPassport",
-            "senderIds",
-            "receiverCnic",
-            "receiverEmiratesId",
-            "receiverPassport",
-            "receiverIds",
-          ].includes(key)
-        )
-          panelsToExpand.add("panel1");
-        if (key.startsWith("receivers[") || key.startsWith("senders["))
-          panelsToExpand.add("panel2");
-        if (
-          [
-            "transportType",
-            "dropMethod",
-            "dropoffName",
-            "dropOffCnic",
-            "dropOffMobile",
-            "plateNo",
-            "dropDate",
-            "collectionMethod",
-            "fullPartial",
-            "qtyDelivered",
-            "clientReceiverName",
-            "clientReceiverId",
-            "clientReceiverMobile",
-            "deliveryDate",
-            "driverName",
-            "driverContact",
-            "driverNic",
-            "driverPickupLocation",
-            "truckNumber",
-            "thirdPartyTransport",
-          ].includes(key)
-        )
-          panelsToExpand.add("panel3");
-      });
-      setExpanded((prev) => new Set([...prev, ...panelsToExpand]));
-    }
-  }, [errors]);
-
   const fetchContainers = async () => {
     setLoadingContainers(true);
     try {
@@ -800,20 +781,32 @@ const OrderForm = () => {
   const createReceiptHTML = makeCreateReceiptHTML({ getPlaceName });
 
   const duplicateReceiver = (index) => {
-    setFormData((prev) => ({
-      ...prev.receivers[index],
-      id: undefined,
-      trackingId: undefined,
-      shippingDetails: prev.receivers[index].shippingDetails.map((sd) => ({
-        ...sd,
+    setFormData((prev) => {
+      const source = prev.receivers[index];
+      if (!source) return prev;
+      const copy = {
+        ...source,
         id: undefined,
-        itemRef: undefined,
-        item_ref: undefined,
         trackingId: undefined,
-        containerDetails: [],
-      })),
-      isNew: true,
-    }));
+        shippingDetails: (source.shippingDetails || []).map((sd) => ({
+          ...sd,
+          id: undefined,
+          itemRef: undefined,
+          item_ref: undefined,
+          trackingId: undefined,
+          containerDetails: [],
+        })),
+        isNew: true,
+      };
+      return {
+        ...prev,
+        receivers: [
+          ...prev.receivers.slice(0, index + 1),
+          copy,
+          ...prev.receivers.slice(index + 1),
+        ],
+      };
+    });
   };
   const handleReceiverChange = (index, field) => (e) => {
     const value = e.target.value;
@@ -911,7 +904,6 @@ const OrderForm = () => {
                   trackingId: undefined,
                   containerDetails: [],
                 },
-                ,
                 ...r.shippingDetails.slice(j + 1),
               ],
             }
@@ -1158,6 +1150,7 @@ const OrderForm = () => {
     const idErrors = validatePartyIdsForm(formData, isEditMode);
     if (Object.keys(idErrors).length > 0) {
       setErrors((prev) => ({ ...prev, ...idErrors }));
+      setTab(tabForErrorKey(Object.keys(idErrors)[0]));
       toast.error(
         "Please enter valid CNIC, Emirates ID or Passport (at least one) for every sender and receiver",
       );
@@ -1295,158 +1288,133 @@ const OrderForm = () => {
     formData.senderType === "sender"
       ? formData.senderName
       : formData.receiverName;
+  const hasTabError = (value) =>
+    Object.entries(errors).some(
+      ([key, message]) => message && tabForErrorKey(key) === value,
+    );
+  const panel2List =
+    formData.senderType === "sender" ? formData.receivers : formData.senders;
+  const tabs = [
+    { value: "order", label: "Order Details" },
+    { value: "owner", label: "Owner" },
+    {
+      value: "parties",
+      label: formData.senderType === "receiver" ? "Senders" : "Receivers",
+      count: panel2List.length,
+    },
+    { value: "transport", label: "Transport" },
+    { value: "summary", label: "Summary" },
+    {
+      value: "attachments",
+      label: "Attachments",
+      count: formData.attachments?.length || 0,
+    },
+  ].map((item) => ({ ...item, hasError: hasTabError(item.value) }));
+  const actionProps = {
+    isLoading,
+    onImport: openImportModal,
+    onCancel: handleCancel,
+    onSave,
+  };
+
   return (
     <>
-      <Paper
-        sx={{
-          p: { xs: 1.5, sm: 3 },
-          borderRadius: 3,
-          boxShadow: 3,
-          bgcolor: (t) => (t.palette.mode === "dark" ? "#243044" : "#fafafa"),
-        }}
-      >
-        <Box sx={{ p: { xs: 0.5, sm: 3 } }}>
-          <Stack
-            direction={{ xs: "column", lg: "row" }}
-            justifyContent="space-between"
-            alignItems={{ xs: "flex-start", lg: "center" }}
-            spacing={{ xs: 1.5, lg: 0 }}
-            mb={3}
-            className="MuiStack-root css-twoet5"
+      <Box sx={{ pb: { xs: 9, sm: 2 }, minWidth: 0 }}>
+        <Box
+          sx={{
+            position: { sm: "sticky" },
+            top: { sm: -16, md: -24 },
+            zIndex: 5,
+            bgcolor: "background.default",
+            pt: 1,
+          }}
+        >
+          <Box
+            sx={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 1,
+              mb: 1.25,
+            }}
           >
-            <Typography variant="h4" fontWeight="bold" color="#f58220">
-              {isEditMode ? "Edit" : "New"} Order Details
-            </Typography>
-            <Stack
-              direction="row"
-              sx={(theme) => ({
-                position: "sticky",
-                top: 63,
-                background: "background.paper",
-                [theme.breakpoints.down("lg")]: {
-                  flexWrap: "wrap",
-                  width: "100%",
-                  "& > .MuiButton-root": {
-                    flex: "1 1 0",
-                    minWidth: 0,
-                    px: 1,
-                    whiteSpace: "normal",
-                    lineHeight: 1.25,
-                  },
-                },
-              })}
-              gap={1}
-            >
-              <Button
-                variant="outlined"
-                onClick={openImportModal}
-                sx={{
-                  borderRadius: 2,
-                  borderColor: "#0d6c6a",
-                  color: (t) =>
-                    t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
-                  px: 3,
-                }}
-                disabled={isLoading}
+            <Box sx={{ minWidth: 0 }}>
+              <Typography
+                component="h1"
+                sx={{ color: tealText, fontWeight: "bold", fontSize: 22 }}
               >
-                IMPORT FROM FORM
-              </Button>
-              <Button
-                variant="outlined"
-                onClick={handleCancel}
-                sx={{
-                  borderRadius: 2,
-                  borderColor: "#f58220",
-                  color: "#f58220",
-                  px: 3,
-                }}
-                disabled={isLoading}
-              >
-                CANCEL
-              </Button>
-              <Button
-                variant="contained"
-                onClick={onSave}
-                sx={{
-                  borderRadius: 2,
-                  backgroundColor: "#0d6c6a",
-                  color: "#fff",
-                  px: 3,
-                  "&:hover": { backgroundColor: "#0d6c6a" },
-                }}
-                disabled={isLoading}
-              >
-                {isLoading ? "Saving..." : "SAVE"}
-              </Button>
-            </Stack>
-          </Stack>
-          <OrderIdentitySection
-            errors={errors}
-            filterPlaces={filterPlaces}
-            formData={formData}
-            handleChange={handleChange}
-            isFieldDisabled={isFieldDisabled}
-          />
-          <Divider sx={{ my: 3, borderColor: "divider" }} />
-          <Stack spacing={2}>
-            {!isEditMode && emailStatuses.length > 0 && (
-              <StatusEmailPanel
-                changedEmailCount={changedEmailCount}
-                emailStatuses={emailStatuses}
-                enabledEmailCount={enabledEmailCount}
-                expanded={expanded}
-                handleAccordionChange={handleAccordionChange}
-                isStatusEmailOn={isStatusEmailOn}
-                setAllStatusEmails={setAllStatusEmails}
-                setStatusEmailOverrides={setStatusEmailOverrides}
-                statusEmailOverrides={statusEmailOverrides}
-                toggleStatusEmail={toggleStatusEmail}
-              />
-            )}
-            <Accordion
-              expanded={expanded.has("storageConfig")}
-              onChange={handleAccordionChange("storageConfig")}
-              sx={{
-                borderRadius: 2,
-                boxShadow: "none",
-                "&:before": { display: "none" },
-                "&.Mui-expanded": { boxShadow: "0 2px 8px rgba(0,0,0,0.1)" },
-              }}
-            >
-              <AccordionSummary
-                expandIcon={<ExpandMoreIcon />}
-                sx={{
-                  bgcolor: expanded.has("storageConfig")
-                    ? "#0d6c6a"
-                    : (t) =>
-                        t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
-                  borderRadius: 2,
-                  "& .MuiAccordionSummary-content": {
-                    fontWeight: "bold",
-                    color: expanded.has("storageConfig") ? "#fff" : "#f58220",
-                    alignItems: "center",
-                    gap: 1.5,
-                    flexWrap: "wrap",
-                  },
-                }}
-              >
-                Storage Charges
-                {(formData.storageRate !== "" ||
-                  formData.storageFreeDays !== "") && (
-                  <Chip
-                    size="small"
-                    label="customised"
-                    sx={{
-                      height: 22,
-                      fontWeight: 600,
-                      bgcolor: "#f58220",
-                      color: "#fff",
-                    }}
-                  />
+                {isEditMode ? "Edit" : "New"} Order Details
+              </Typography>
+              <Stack direction="row" flexWrap="wrap" gap={0.75} mt={0.5}>
+                {formData.rglBookingNumber && (
+                  <Chip size="small" label={formData.rglBookingNumber} />
                 )}
-              </AccordionSummary>
-              <AccordionDetails sx={{ p: 3, bgcolor: "background.paper" }}>
-                <Stack spacing={2}>
+                {ownerName && (
+                  <Chip size="small" variant="outlined" label={ownerName} />
+                )}
+              </Stack>
+            </Box>
+            <OrderActions
+              {...actionProps}
+              sx={{ display: { xs: "none", sm: "flex" } }}
+            />
+          </Box>
+          <OrderTabs tab={tab} onChange={setTab} items={tabs} />
+        </Box>
+        <Box
+          sx={{
+            bgcolor: "background.paper",
+            border: 1,
+            borderTop: 0,
+            borderColor: "divider",
+            borderRadius: "0 0 10px 10px",
+            p: { xs: 1.25, sm: 2 },
+            minWidth: 0,
+          }}
+        >
+          {tab === "order" && (
+            <Stack spacing={2}>
+              <OrderIdentitySection
+                errors={errors}
+                filterPlaces={filterPlaces}
+                formData={formData}
+                handleChange={handleChange}
+                isFieldDisabled={isFieldDisabled}
+              />
+              {!isEditMode && emailStatuses.length > 0 && (
+                <StatusEmailPanel
+                  changedEmailCount={changedEmailCount}
+                  emailStatuses={emailStatuses}
+                  enabledEmailCount={enabledEmailCount}
+                  expanded={expanded}
+                  handleAccordionChange={handleAccordionChange}
+                  isStatusEmailOn={isStatusEmailOn}
+                  setAllStatusEmails={setAllStatusEmails}
+                  setStatusEmailOverrides={setStatusEmailOverrides}
+                  statusEmailOverrides={statusEmailOverrides}
+                  toggleStatusEmail={toggleStatusEmail}
+                />
+              )}
+              <FormSection
+                title="Storage Charges"
+                actions={
+                  (formData.storageRate !== "" ||
+                    formData.storageFreeDays !== "") && (
+                    <Chip
+                      size="small"
+                      label="customised"
+                      sx={{
+                        height: 22,
+                        fontWeight: 600,
+                        bgcolor: "#f58220",
+                        color: "#fff",
+                      }}
+                    />
+                  )
+                }
+              >
+                <Stack spacing={1.5}>
                   <Typography variant="body2" color="text.secondary">
                     Used for the storage reminder emails of <b>this order</b>,
                     for both the sender and the receiver. Leave empty to use the
@@ -1478,20 +1446,20 @@ const OrderForm = () => {
                       value={formData.storageFreeDays ?? ""}
                       onChange={handleChange}
                       disabled={isLoading}
-                      placeholder={`Default: ${getSystemRate("storage_free_days", 15)} days`}
+                      placeholder={`Default: ${getSystemRate("storage_free_days", 3)} days`}
                       InputLabelProps={{ shrink: true }}
                       inputProps={{ min: 0, step: 1 }}
-                      helperText={`Default is ${getSystemRate("storage_free_days", 15)} days. Type a value to override for this order`}
+                      helperText={`Default is ${getSystemRate("storage_free_days", 3)} days. Type a value to override for this order`}
                     />
                   </Box>
                 </Stack>
-              </AccordionDetails>
-            </Accordion>
+              </FormSection>
+            </Stack>
+          )}
+          {tab === "owner" && (
             <SenderPanel
               errors={errors}
-              expanded={expanded}
               formData={formData}
-              handleAccordionChange={handleAccordionChange}
               handleChange={handleChange}
               isFieldDisabled={isFieldDisabled}
               isLoading={isLoading}
@@ -1499,617 +1467,559 @@ const OrderForm = () => {
               onOwnerPicked={handleOwnerPicked}
               onOwnerCleared={handleOwnerCleared}
             />
-            <Accordion
-              expanded={expanded.has("panel2")}
-              onChange={handleAccordionChange("panel2")}
-              sx={{
-                borderRadius: 2,
-                boxShadow: "none",
-                "&:before": { display: "none" },
-                "&.Mui-expanded": { boxShadow: "0 2px 8px rgba(0,0,0,0.1)" },
-              }}
-            >
-              <AccordionSummary
-                expandIcon={<ExpandMoreIcon />}
-                sx={{
-                  bgcolor: expanded.has("panel2")
-                    ? "#0d6c6a"
-                    : (t) =>
-                        t.palette.mode === "dark" ? "#523e35" : "#fff3e0",
-                  borderRadius: 2,
-                  "& .MuiAccordionSummary-content": {
-                    fontWeight: "bold",
-                    color: expanded.has("panel2") ? "#fff" : "#f58220",
-                  },
-                }}
-              >
-                2.{" "}
-                {formData.senderType === "receiver"
+          )}
+          {tab === "parties" && (
+            <FormSection
+              title={
+                formData.senderType === "receiver"
                   ? "Sender Details (with Shipping)"
-                  : "Receiver Details (with Shipping)"}
-              </AccordionSummary>
-              <AccordionDetails sx={{ p: 3, bgcolor: "background.paper" }}>
-                <Stack spacing={2}>
-                  {(formData.senderType === "sender"
-                    ? formData.receivers
-                    : formData.senders
-                  ).length > 1 && (
-                    <Stack spacing={1}>
-                      <Typography variant="subtitle2" color="primary">
-                        {formData.senderType === "sender"
-                          ? "Receivers"
-                          : "Senders"}{" "}
-                        Overview
-                      </Typography>
-                      <Stack
-                        direction="row"
-                        spacing={2}
-                        sx={{ overflowX: "auto" }}
-                      >
-                        {(formData.senderType === "sender"
-                          ? formData.receivers
-                          : formData.senders
-                        ).map((rec, i) => {
-                          const totalItems = (rec.shippingDetails || []).reduce(
-                            (sum, sd) => {
-                              return (
-                                sum +
-                                (sd.containerDetails || []).reduce(
-                                  (s, cd) =>
-                                    s + (parseInt(cd.assignTotalBox || 0) || 0),
-                                  0,
-                                )
-                              );
-                            },
-                            0,
-                          );
-                          const remainingItems = (
-                            rec.shippingDetails || []
-                          ).reduce((sum, sd) => {
+                  : "Receiver Details (with Shipping)"
+              }
+            >
+              <Stack spacing={2}>
+                {(formData.senderType === "sender"
+                  ? formData.receivers
+                  : formData.senders
+                ).length > 1 && (
+                  <Stack spacing={1}>
+                    <Typography variant="subtitle2" color="primary">
+                      {formData.senderType === "sender"
+                        ? "Receivers"
+                        : "Senders"}{" "}
+                      Overview
+                    </Typography>
+                    <Stack
+                      direction="row"
+                      spacing={2}
+                      sx={{ overflowX: "auto" }}
+                    >
+                      {(formData.senderType === "sender"
+                        ? formData.receivers
+                        : formData.senders
+                      ).map((rec, i) => {
+                        const totalItems = (rec.shippingDetails || []).reduce(
+                          (sum, sd) => {
                             return (
                               sum +
                               (sd.containerDetails || []).reduce(
                                 (s, cd) =>
-                                  s + (parseInt(cd.remainingItems || 0) || 0),
+                                  s + (parseInt(cd.assignTotalBox || 0) || 0),
                                 0,
                               )
                             );
-                          }, 0);
+                          },
+                          0,
+                        );
+                        const remainingItems = (
+                          rec.shippingDetails || []
+                        ).reduce((sum, sd) => {
                           return (
-                            <Chip
-                              key={i}
-                              label={`${
-                                (formData.senderType === "sender"
-                                  ? rec.receiverName
-                                  : rec.senderName) ||
-                                (formData.senderType === "sender"
-                                  ? `Receiver ${i + 1}`
-                                  : `Sender ${i + 1}`)
-                              } (Items: ${totalItems.toLocaleString()} / Remaining: ${remainingItems.toLocaleString()})`}
-                              variant={
-                                rec.fullPartial === "Partial"
-                                  ? "filled"
-                                  : "outlined"
-                              }
-                              color={
-                                rec.fullPartial === "Partial"
-                                  ? "warning"
-                                  : "primary"
-                              }
-                            />
+                            sum +
+                            (sd.containerDetails || []).reduce(
+                              (s, cd) =>
+                                s + (parseInt(cd.remainingItems || 0) || 0),
+                              0,
+                            )
                           );
-                        })}
-                      </Stack>
+                        }, 0);
+                        return (
+                          <Chip
+                            key={i}
+                            label={`${
+                              (formData.senderType === "sender"
+                                ? rec.receiverName
+                                : rec.senderName) ||
+                              (formData.senderType === "sender"
+                                ? `Receiver ${i + 1}`
+                                : `Sender ${i + 1}`)
+                            } (Items: ${totalItems.toLocaleString()} / Remaining: ${remainingItems.toLocaleString()})`}
+                            variant={
+                              rec.fullPartial === "Partial"
+                                ? "filled"
+                                : "outlined"
+                            }
+                            color={
+                              rec.fullPartial === "Partial"
+                                ? "warning"
+                                : "primary"
+                            }
+                          />
+                        );
+                      })}
                     </Stack>
-                  )}
-                  {(() => {
-                    const currentList =
-                      formData.senderType === "sender"
-                        ? formData.receivers
-                        : formData.senders;
-                    const isSenderMode = formData.senderType === "receiver";
-                    const typePrefix = isSenderMode ? "Sender" : "Receiver";
-                    const handleChangeFn = isSenderMode
-                      ? handleSenderChange
-                      : handleReceiverChange;
-                    const handleShippingChangeFn = isSenderMode
-                      ? handleSenderShippingChange
-                      : handleReceiverShippingChange;
-                    const addShippingFn = isSenderMode
-                      ? addSenderShipping
-                      : addReceiverShipping;
-                    const duplicateShippingFn = isSenderMode
-                      ? duplicateSenderShipping
-                      : duplicateReceiverShipping;
-                    const removeShippingFn = isSenderMode
-                      ? removeSenderShipping
-                      : removeReceiverShipping;
-                    const listKey = isSenderMode ? "senders" : "receivers";
-                    const duplicateRecFn = isSenderMode
-                      ? duplicateSender
-                      : duplicateReceiver;
-                    const removeRecFn = isSenderMode
-                      ? removeSender
-                      : removeReceiver;
-                    const updateNestedArray = (
-                      indices,
-                      field,
-                      value,
-                      isSender = true,
+                  </Stack>
+                )}
+                {(() => {
+                  const currentList =
+                    formData.senderType === "sender"
+                      ? formData.receivers
+                      : formData.senders;
+                  const isSenderMode = formData.senderType === "receiver";
+                  const typePrefix = isSenderMode ? "Sender" : "Receiver";
+                  const handleChangeFn = isSenderMode
+                    ? handleSenderChange
+                    : handleReceiverChange;
+                  const handleShippingChangeFn = isSenderMode
+                    ? handleSenderShippingChange
+                    : handleReceiverShippingChange;
+                  const addShippingFn = isSenderMode
+                    ? addSenderShipping
+                    : addReceiverShipping;
+                  const duplicateShippingFn = isSenderMode
+                    ? duplicateSenderShipping
+                    : duplicateReceiverShipping;
+                  const removeShippingFn = isSenderMode
+                    ? removeSenderShipping
+                    : removeReceiverShipping;
+                  const listKey = isSenderMode ? "senders" : "receivers";
+                  const duplicateRecFn = isSenderMode
+                    ? duplicateSender
+                    : duplicateReceiver;
+                  const removeRecFn = isSenderMode
+                    ? removeSender
+                    : removeReceiver;
+                  const updateNestedArray = (
+                    indices,
+                    field,
+                    value,
+                    isSender = true,
+                  ) => {
+                    const key = isSender ? "senders" : "receivers";
+                    setFormData((prev) => ({
+                      ...prev,
+                      [key]: prev[key].map((item, ii) => {
+                        if (ii !== indices[0]) return item;
+                        return {
+                          ...item,
+                          shippingDetails: (item.shippingDetails || []).map(
+                            (sd, jj) => {
+                              if (jj !== indices[1]) return sd;
+                              return {
+                                ...sd,
+                                containerDetails: (
+                                  sd.containerDetails || []
+                                ).map((cd, kk) => {
+                                  if (kk !== indices[2]) return cd;
+                                  return { ...cd, [field]: value };
+                                }),
+                              };
+                            },
+                          ),
+                        };
+                      }),
+                    }));
+                  };
+                  const handleSenderContainerDetailChange =
+                    (index, shippingIndex, containerIndex, field) =>
+                    (eventOrValue) => {
+                      const value = eventOrValue.target
+                        ? eventOrValue.target.value
+                        : eventOrValue;
+                      updateNestedArray(
+                        [index, shippingIndex, containerIndex],
+                        field,
+                        value,
+                        true,
+                      );
+                    };
+                  const handleReceiverContainerDetailChange =
+                    (index, shippingIndex, containerIndex, field) =>
+                    (eventOrValue) => {
+                      const value = eventOrValue.target
+                        ? eventOrValue.target.value
+                        : eventOrValue;
+                      updateNestedArray(
+                        [index, shippingIndex, containerIndex],
+                        field,
+                        value,
+                        false,
+                      );
+                    };
+
+                  const renderRecForm = (rec, i) => {
+                    const recDisabledPrefix = isSenderMode
+                      ? `senders[${i}]`
+                      : `receivers[${i}]`;
+                    const emptySd = {
+                      pickupLocation: "",
+                      category: "",
+                      subcategory: "",
+                      type: "",
+                      weight: "",
+                      totalNumber: "",
+                      deliveryAddress: "",
+                      status: "",
+                      containerDetails: [],
+                      itemRef: `ORDER-ITEM-REF-${i + 1}-${Date.now()}`,
+                    };
+                    const addShippingWithValues = (
+                      recIndex,
+                      sdFields,
+                      containerFields = null,
                     ) => {
-                      const key = isSender ? "senders" : "receivers";
+                      const key = listKey;
                       setFormData((prev) => ({
                         ...prev,
                         [key]: prev[key].map((item, ii) => {
-                          if (ii !== indices[0]) return item;
+                          if (ii !== recIndex) return item;
+                          const newSd = { ...emptySd, ...sdFields };
+                          if (containerFields) {
+                            newSd.containerDetails = [
+                              {
+                                ...emptySd.containerDetails[0],
+                                ...containerFields,
+                              },
+                            ];
+                          } else {
+                            newSd.containerDetails = [
+                              ...emptySd.containerDetails,
+                            ];
+                          }
                           return {
                             ...item,
-                            shippingDetails: (item.shippingDetails || []).map(
-                              (sd, jj) => {
-                                if (jj !== indices[1]) return sd;
-                                return {
-                                  ...sd,
-                                  containerDetails: (
-                                    sd.containerDetails || []
-                                  ).map((cd, kk) => {
-                                    if (kk !== indices[2]) return cd;
-                                    return { ...cd, [field]: value };
-                                  }),
-                                };
-                              },
-                            ),
+                            shippingDetails: [
+                              ...(item.shippingDetails || []),
+                              newSd,
+                            ],
                           };
                         }),
                       }));
                     };
-                    const handleSenderContainerDetailChange =
-                      (index, shippingIndex, containerIndex, field) =>
-                      (eventOrValue) => {
-                        const value = eventOrValue.target
-                          ? eventOrValue.target.value
-                          : eventOrValue;
-                        updateNestedArray(
-                          [index, shippingIndex, containerIndex],
-                          field,
-                          value,
-                          true,
-                        );
-                      };
-                    const handleReceiverContainerDetailChange =
-                      (index, shippingIndex, containerIndex, field) =>
-                      (eventOrValue) => {
-                        const value = eventOrValue.target
-                          ? eventOrValue.target.value
-                          : eventOrValue;
-                        updateNestedArray(
-                          [index, shippingIndex, containerIndex],
-                          field,
-                          value,
-                          false,
-                        );
-                      };
 
-                    const renderRecForm = (rec, i) => {
-                      const recDisabledPrefix = isSenderMode
-                        ? `senders[${i}]`
-                        : `receivers[${i}]`;
-                      const emptySd = {
-                        pickupLocation: "",
-                        category: "",
-                        subcategory: "",
-                        type: "",
-                        weight: "",
-                        totalNumber: "",
-                        deliveryAddress: "",
-                        status: "",
-                        containerDetails: [],
-                        itemRef: `ORDER-ITEM-REF-${i + 1}-${Date.now()}`,
-                      };
-                      const addShippingWithValues = (
-                        recIndex,
-                        sdFields,
-                        containerFields = null,
-                      ) => {
+                    const handleEmptySdChange = (field, value) => {
+                      const sdFields = { [field]: value };
+                      let containerFields = null;
+                      addShippingWithValues(i, sdFields, containerFields);
+                    };
+                    const handleShippingChangeWithAutoFill =
+                      (recIndex, shipIndex, field) => (e) => {
+                        if (field !== "totalNumber" && field !== "weight") {
+                          handleShippingChangeFn(recIndex, shipIndex, field)(e);
+                          return;
+                        }
+                        const value = e.target.value;
                         const key = listKey;
                         setFormData((prev) => ({
                           ...prev,
                           [key]: prev[key].map((item, ii) => {
                             if (ii !== recIndex) return item;
-                            const newSd = { ...emptySd, ...sdFields };
-                            if (containerFields) {
-                              newSd.containerDetails = [
-                                {
-                                  ...emptySd.containerDetails[0],
-                                  ...containerFields,
-                                },
-                              ];
-                            } else {
-                              newSd.containerDetails = [
-                                ...emptySd.containerDetails,
-                              ];
-                            }
                             return {
                               ...item,
-                              shippingDetails: [
-                                ...(item.shippingDetails || []),
-                                newSd,
-                              ],
+                              shippingDetails: item.shippingDetails.map(
+                                (sd, jj) => {
+                                  if (jj !== shipIndex) return sd;
+                                  return {
+                                    ...sd,
+                                    [field]: value,
+                                  };
+                                },
+                              ),
                             };
                           }),
                         }));
                       };
 
-                      const handleEmptySdChange = (field, value) => {
-                        const sdFields = { [field]: value };
-                        let containerFields = null;
-                        addShippingWithValues(i, sdFields, containerFields);
+                    const handleContainerDetailChange =
+                      (shippingIndex, containerIndex, field) => (value) => {
+                        const changeFn = isSenderMode
+                          ? handleSenderContainerDetailChange
+                          : handleReceiverContainerDetailChange;
+                        changeFn(
+                          i,
+                          shippingIndex,
+                          containerIndex,
+                          field,
+                        )(value);
                       };
-                      const handleShippingChangeWithAutoFill =
-                        (recIndex, shipIndex, field) => (e) => {
-                          if (field !== "totalNumber" && field !== "weight") {
-                            handleShippingChangeFn(
-                              recIndex,
-                              shipIndex,
-                              field,
-                            )(e);
-                            return;
-                          }
-                          const value = e.target.value;
-                          const key = listKey;
-                          setFormData((prev) => ({
-                            ...prev,
-                            [key]: prev[key].map((item, ii) => {
-                              if (ii !== recIndex) return item;
-                              return {
-                                ...item,
-                                shippingDetails: item.shippingDetails.map(
-                                  (sd, jj) => {
-                                    if (jj !== shipIndex) return sd;
-                                    return {
-                                      ...sd,
-                                      [field]: value,
-                                    };
-                                  },
-                                ),
-                              };
-                            }),
-                          }));
-                        };
-
-                      const handleContainerDetailChange =
-                        (shippingIndex, containerIndex, field) => (value) => {
-                          const changeFn = isSenderMode
-                            ? handleSenderContainerDetailChange
-                            : handleReceiverContainerDetailChange;
-                          changeFn(
-                            i,
-                            shippingIndex,
-                            containerIndex,
-                            field,
-                          )(value);
-                        };
-                      const nameField = isSenderMode
-                        ? "senderName"
-                        : "receiverName";
-                      const getCid = (cont) =>
-                        cont
-                          ? typeof cont === "object"
-                            ? cont.cid
-                            : cont
-                          : null;
-                      const globalSelectedCids = currentList.flatMap((r) =>
-                        (r.shippingDetails || []).flatMap((sd) =>
-                          (sd.containerDetails || [])
-                            .map((cd) => getCid(cd.container))
-                            .filter(Boolean),
-                        ),
-                      );
-                      containers.filter(
-                        (c) => !globalSelectedCids.includes(c.cid),
-                      );
-                      const autocompleteEquality = (option, value) => {
-                        const valueCid = value
-                          ? typeof value === "object"
-                            ? value.cid
-                            : value
-                          : null;
-                        return option.cid === valueCid;
-                      };
-                      const handleNameChange = (event, newValue) => {
-                        if (typeof newValue === "string") {
-                          handleChangeFn(
-                            i,
-                            nameField,
-                          )({ target: { value: newValue } });
-                        } else if (newValue) {
-                          handleSelect(event, newValue);
-                        } else {
-                          handlePartyCleared(
-                            isSenderMode ? "sender" : "receiver",
-                            listKey,
-                            i,
-                          );
-                          const fieldMap = isSenderMode
-                            ? {
-                                senderName: "",
-                                senderContact: "",
-                                senderAddress: "",
-                                senderEmail: "",
-                                senderRef: "",
-                                senderRemarks: "",
-                                senderMarksNumber: "",
-                              }
-                            : {
-                                receiverName: "",
-                                receiverContact: "",
-                                receiverAddress: "",
-                                receiverEmail: "",
-                                receiverRef: "",
-                                receiverRemarks: "",
-                                receiverMarksNumber: "",
-                              };
-                          Object.entries(fieldMap).forEach(
-                            ([formKey, value]) => {
-                              handleChangeFn(i, formKey)({ target: { value } });
-                            },
-                          );
-                          handleChangeFn(
-                            i,
-                            "selectedSenderOwner",
-                          )({ target: { value: "" } });
-                        }
-                      };
-                      const handleSelect = (event, value) => {
-                        if (value && typeof value !== "string") {
-                          const fieldMap = isSenderMode
-                            ? {
-                                senderName: value.contact_name || "",
-                                senderContact:
-                                  value.primary_phone ||
-                                  value.phone_number ||
-                                  value.contact ||
-                                  "",
-                                senderAddress:
-                                  value.address || value.zoho_notes || "",
-                                senderEmail: value.email || "",
-                                senderRef: value.zoho_id || value.ref || "",
-                                senderRemarks: value.system_notes || "",
-                              }
-                            : {
-                                receiverName: value.contact_name || "",
-                                receiverContact:
-                                  value.primary_phone ||
-                                  value.phone_number ||
-                                  value.contact ||
-                                  "",
-                                receiverAddress:
-                                  value.address || value.zoho_notes || "",
-                                receiverEmail: value.email || "",
-                                receiverRef: value.zoho_id || value.ref || "",
-                                receiverRemarks: value.system_notes || "",
-                              };
-                          Object.entries(fieldMap).forEach(
-                            ([formKey, dbValue]) => {
-                              handleChangeFn(
-                                i,
-                                formKey,
-                              )({ target: { value: dbValue } });
-                            },
-                          );
-                          const ownerId = value.zoho_id || value.id;
-                          handleChangeFn(
-                            i,
-                            "selectedSenderOwner",
-                          )({
-                            target: { value: ownerId },
-                          });
-                          handlePartyPicked(
-                            isSenderMode ? "sender" : "receiver",
-                            listKey,
-                            i,
-                            value.zoho_id || value.ref || "",
-                          );
-                        }
-                      };
-                      const calculateSumAssignTotalBox = (sd) => {
-                        return (sd.containerDetails || []).reduce(
-                          (sum, cd) =>
-                            sum +
-                            Number(
-                              cd.assign_total_box ??
-                                cd.assignTotalBox ??
-                                cd.total_number ??
-                                cd.totalNumber ??
-                                0,
-                            ),
-                          0,
+                    const nameField = isSenderMode
+                      ? "senderName"
+                      : "receiverName";
+                    const getCid = (cont) =>
+                      cont
+                        ? typeof cont === "object"
+                          ? cont.cid
+                          : cont
+                        : null;
+                    const globalSelectedCids = currentList.flatMap((r) =>
+                      (r.shippingDetails || []).flatMap((sd) =>
+                        (sd.containerDetails || [])
+                          .map((cd) => getCid(cd.container))
+                          .filter(Boolean),
+                      ),
+                    );
+                    containers.filter(
+                      (c) => !globalSelectedCids.includes(c.cid),
+                    );
+                    const autocompleteEquality = (option, value) => {
+                      const valueCid = value
+                        ? typeof value === "object"
+                          ? value.cid
+                          : value
+                        : null;
+                      return option.cid === valueCid;
+                    };
+                    const handleNameChange = (event, newValue) => {
+                      if (typeof newValue === "string") {
+                        handleChangeFn(
+                          i,
+                          nameField,
+                        )({ target: { value: newValue } });
+                      } else if (newValue) {
+                        handleSelect(event, newValue);
+                      } else {
+                        handlePartyCleared(
+                          isSenderMode ? "sender" : "receiver",
+                          listKey,
+                          i,
                         );
-                      };
-
-                      const calculateSumAssignWeight = (sd) => {
-                        return (sd.containerDetails || []).reduce(
-                          (sum, cd) =>
-                            sum +
-                            Number(cd.assign_weight ?? cd.assignWeight ?? 0),
-                          0,
-                        );
-                      };
-                      const renderShippingSection = () => (
-                        <Stack spacing={2}>
-                          <Typography
-                            variant="subtitle1"
-                            color="primary"
-                            fontWeight={"bold"}
-                            mb={1}
-                          >
-                            Shipping Details
-                          </Typography>
-                          <Box
-                            sx={{
-                              display: "flex",
-                              flexDirection: { xs: "column", sm: "row" },
-                              gap: 2,
-                              alignItems: "stretch",
-                            }}
-                          >
-                            <CustomTextField
-                              label="ETA"
-                              type="date"
-                              value={rec.eta || ""}
-                              onChange={(e) => handleChangeFn(i, "eta")(e)}
-                              InputLabelProps={{ shrink: true }}
-                              error={!!errors[`${listKey}[${i}].eta`]}
-                              helperText={errors[`${listKey}[${i}].eta`]}
-                            />
-                            <CustomTextField
-                              label="ETD"
-                              type="date"
-                              value={rec.etd || ""}
-                              onChange={(e) => handleChangeFn(i, "etd")(e)}
-                              InputLabelProps={{ shrink: true }}
-                              error={!!errors[`${listKey}[${i}].etd`]}
-                              helperText={errors[`${listKey}[${i}].etd`]}
-                            />
-                          </Box>
-                          <FormControlLabel
-                            control={
-                              <Checkbox
-                                checked={rec.sendEmailNotification !== false}
-                                onChange={(e) =>
-                                  handleChangeFn(
-                                    i,
-                                    "sendEmailNotification",
-                                  )({ target: { value: e.target.checked } })
-                                }
-                                disabled={isFieldDisabled(
-                                  `${recDisabledPrefix}.sendEmailNotification`,
-                                )}
-                              />
+                        const fieldMap = isSenderMode
+                          ? {
+                              senderName: "",
+                              senderContact: "",
+                              senderAddress: "",
+                              senderEmail: "",
+                              senderRef: "",
+                              senderRemarks: "",
+                              senderMarksNumber: "",
                             }
-                            label={`Send email notification to this ${typePrefix} for this order`}
+                          : {
+                              receiverName: "",
+                              receiverContact: "",
+                              receiverAddress: "",
+                              receiverEmail: "",
+                              receiverRef: "",
+                              receiverRemarks: "",
+                              receiverMarksNumber: "",
+                            };
+                        Object.entries(fieldMap).forEach(([formKey, value]) => {
+                          handleChangeFn(i, formKey)({ target: { value } });
+                        });
+                        handleChangeFn(
+                          i,
+                          "selectedSenderOwner",
+                        )({ target: { value: "" } });
+                      }
+                    };
+                    const handleSelect = (event, value) => {
+                      if (value && typeof value !== "string") {
+                        const fieldMap = isSenderMode
+                          ? {
+                              senderName: value.contact_name || "",
+                              senderContact:
+                                value.primary_phone ||
+                                value.phone_number ||
+                                value.contact ||
+                                "",
+                              senderAddress:
+                                value.address || value.zoho_notes || "",
+                              senderEmail: value.email || "",
+                              senderRef: value.zoho_id || value.ref || "",
+                              senderRemarks: value.system_notes || "",
+                            }
+                          : {
+                              receiverName: value.contact_name || "",
+                              receiverContact:
+                                value.primary_phone ||
+                                value.phone_number ||
+                                value.contact ||
+                                "",
+                              receiverAddress:
+                                value.address || value.zoho_notes || "",
+                              receiverEmail: value.email || "",
+                              receiverRef: value.zoho_id || value.ref || "",
+                              receiverRemarks: value.system_notes || "",
+                            };
+                        Object.entries(fieldMap).forEach(
+                          ([formKey, dbValue]) => {
+                            handleChangeFn(
+                              i,
+                              formKey,
+                            )({ target: { value: dbValue } });
+                          },
+                        );
+                        const ownerId = value.zoho_id || value.id;
+                        handleChangeFn(
+                          i,
+                          "selectedSenderOwner",
+                        )({
+                          target: { value: ownerId },
+                        });
+                        handlePartyPicked(
+                          isSenderMode ? "sender" : "receiver",
+                          listKey,
+                          i,
+                          value.zoho_id || value.ref || "",
+                        );
+                      }
+                    };
+                    const calculateSumAssignTotalBox = (sd) => {
+                      return (sd.containerDetails || []).reduce(
+                        (sum, cd) =>
+                          sum +
+                          Number(
+                            cd.assign_total_box ??
+                              cd.assignTotalBox ??
+                              cd.total_number ??
+                              cd.totalNumber ??
+                              0,
+                          ),
+                        0,
+                      );
+                    };
+
+                    const calculateSumAssignWeight = (sd) => {
+                      return (sd.containerDetails || []).reduce(
+                        (sum, cd) =>
+                          sum +
+                          Number(cd.assign_weight ?? cd.assignWeight ?? 0),
+                        0,
+                      );
+                    };
+                    const renderShippingSection = () => (
+                      <Stack spacing={1.5}>
+                        <Typography
+                          variant="subtitle2"
+                          sx={{
+                            color: tealText,
+                            pb: 0.5,
+                            borderBottom: 1,
+                            borderColor: "divider",
+                          }}
+                        >
+                          Shipping Details
+                        </Typography>
+                        <Box sx={shippingGrid}>
+                          <CustomTextField
+                            label="ETA"
+                            type="date"
+                            value={rec.eta || ""}
+                            disabled
+                            onChange={(e) => handleChangeFn(i, "eta")(e)}
+                            InputLabelProps={{ shrink: true }}
+                            error={!!errors[`${listKey}[${i}].eta`]}
+                            helperText={errors[`${listKey}[${i}].eta`]}
                           />
-                          {(rec.shippingDetails || []).length === 0 ? (
-                            <ReceiverPickupSection
-                              categories={categories}
-                              categorySubMap={categorySubMap}
-                              duplicateShippingFn={duplicateShippingFn}
-                              emptySd={emptySd}
-                              errors={errors}
-                              handleEmptySdChange={handleEmptySdChange}
-                              i={i}
-                              isFieldDisabled={isFieldDisabled}
-                              listKey={listKey}
-                              recDisabledPrefix={recDisabledPrefix}
-                              removeShippingFn={removeShippingFn}
-                              statuses={statuses}
+                          <CustomTextField
+                            label="ETD"
+                            type="date"
+                            value={rec.etd || ""}
+                            disabled
+                            onChange={(e) => handleChangeFn(i, "etd")(e)}
+                            InputLabelProps={{ shrink: true }}
+                            error={!!errors[`${listKey}[${i}].etd`]}
+                            helperText={errors[`${listKey}[${i}].etd`]}
+                          />
+                        </Box>
+                        <FormControlLabel
+                          control={
+                            <Checkbox
+                              checked={rec.sendEmailNotification !== false}
+                              onChange={(e) =>
+                                handleChangeFn(
+                                  i,
+                                  "sendEmailNotification",
+                                )({ target: { value: e.target.checked } })
+                              }
+                              disabled={isFieldDisabled(
+                                `${recDisabledPrefix}.sendEmailNotification`,
+                              )}
                             />
-                          ) : (
-                            (rec.shippingDetails || []).map((sd, j) => {
-                              const hasContainers =
-                                (sd.containerDetails || []).length > 0;
-                              return (
-                                <Box
-                                  key={j}
-                                  sx={{
-                                    p: 1.5,
-                                    border: 1,
-                                    borderColor: "divider",
-                                    borderRadius: 1,
-                                  }}
-                                >
-                                  <Stack
-                                    direction="row"
-                                    justifyContent="space-between"
-                                    alignItems="center"
-                                    mb={1}
-                                  >
-                                    <Typography
-                                      variant="body2"
+                          }
+                          label={`Send email notification to this ${typePrefix} for this order`}
+                        />
+                        {(rec.shippingDetails || []).length === 0 ? (
+                          <ReceiverPickupSection
+                            categories={categories}
+                            categorySubMap={categorySubMap}
+                            duplicateShippingFn={duplicateShippingFn}
+                            emptySd={emptySd}
+                            errors={errors}
+                            handleEmptySdChange={handleEmptySdChange}
+                            i={i}
+                            isFieldDisabled={isFieldDisabled}
+                            listKey={listKey}
+                            recDisabledPrefix={recDisabledPrefix}
+                            removeShippingFn={removeShippingFn}
+                            statuses={statuses}
+                          />
+                        ) : (
+                          (rec.shippingDetails || []).map((sd, j) => {
+                            const hasContainers =
+                              (sd.containerDetails || []).length > 0;
+                            return (
+                              <RecordCard
+                                key={j}
+                                nested
+                                title={`Shipping Detail ${j + 1}`}
+                                actions={
+                                  <>
+                                    <IconButton
+                                      onClick={() => duplicateShippingFn(i, j)}
+                                      size="small"
+                                      title="Duplicate"
                                       color="primary"
-                                      fontWeight="bold"
                                     >
-                                      Shipping Detail {j + 1}
-                                    </Typography>
-                                    <Stack direction="row" spacing={1}>
+                                      <ContentCopyIcon fontSize="small" />
+                                    </IconButton>
+                                    {(rec.shippingDetails || []).length > 1 && (
                                       <IconButton
-                                        onClick={() =>
-                                          duplicateShippingFn(i, j)
-                                        }
+                                        onClick={() => removeShippingFn(i, j)}
                                         size="small"
-                                        title="Duplicate"
-                                        color="primary"
+                                        title="Delete"
+                                        color="error"
                                       >
-                                        <ContentCopyIcon />
+                                        <DeleteIcon fontSize="small" />
                                       </IconButton>
-                                      {(rec.shippingDetails || []).length >
-                                        1 && (
-                                        <IconButton
-                                          onClick={() => removeShippingFn(i, j)}
-                                          size="small"
-                                          title="Delete"
-                                          color="error"
-                                        >
-                                          <DeleteIcon />
-                                        </IconButton>
-                                      )}
-                                    </Stack>
-                                  </Stack>
-                                  <Stack spacing={1.5}>
-                                    <Box
-                                      sx={{
-                                        display: "flex",
-                                        flexDirection: {
-                                          xs: "column",
-                                          sm: "row",
-                                        },
-                                        gap: 2,
-                                        alignItems: "stretch",
-                                      }}
-                                    >
-                                      <CustomTextField
-                                        label="Pickup Location"
-                                        value={sd.pickupLocation || ""}
-                                        onChange={(e) =>
-                                          handleShippingChangeFn(
-                                            i,
-                                            j,
-                                            "pickupLocation",
-                                          )(e)
-                                        }
-                                        error={
-                                          !!errors[
-                                            `${listKey}[${i}].shippingDetails[${j}].pickupLocation`
-                                          ]
-                                        }
-                                        helperText={
-                                          errors[
-                                            `${listKey}[${i}].shippingDetails[${j}].pickupLocation`
-                                          ]
-                                        }
-                                      />
-                                      <CustomTextField
-                                        label="Delivery Address"
-                                        value={sd.deliveryAddress || ""}
-                                        onChange={(e) =>
-                                          handleShippingChangeFn(
-                                            i,
-                                            j,
-                                            "deliveryAddress",
-                                          )(e)
-                                        }
-                                        error={
-                                          !!errors[
-                                            `${listKey}[${i}].shippingDetails[${j}].deliveryAddress`
-                                          ]
-                                        }
-                                        helperText={
-                                          errors[
-                                            `${listKey}[${i}].shippingDetails[${j}].deliveryAddress`
-                                          ]
-                                        }
-                                        fullWidth
-                                      />
-                                    </Box>
+                                    )}
+                                  </>
+                                }
+                              >
+                                <Stack spacing={1.5}>
+                                  <Box sx={formGrid(2)}>
+                                    <CustomTextField
+                                      label="Pickup Location"
+                                      value={sd.pickupLocation || ""}
+                                      onChange={(e) =>
+                                        handleShippingChangeFn(
+                                          i,
+                                          j,
+                                          "pickupLocation",
+                                        )(e)
+                                      }
+                                      error={
+                                        !!errors[
+                                          `${listKey}[${i}].shippingDetails[${j}].pickupLocation`
+                                        ]
+                                      }
+                                      helperText={
+                                        errors[
+                                          `${listKey}[${i}].shippingDetails[${j}].pickupLocation`
+                                        ]
+                                      }
+                                    />
+                                    <CustomTextField
+                                      label="Delivery Address"
+                                      value={sd.deliveryAddress || ""}
+                                      onChange={(e) =>
+                                        handleShippingChangeFn(
+                                          i,
+                                          j,
+                                          "deliveryAddress",
+                                        )(e)
+                                      }
+                                      error={
+                                        !!errors[
+                                          `${listKey}[${i}].shippingDetails[${j}].deliveryAddress`
+                                        ]
+                                      }
+                                      helperText={
+                                        errors[
+                                          `${listKey}[${i}].shippingDetails[${j}].deliveryAddress`
+                                        ]
+                                      }
+                                    />
+                                  </Box>
+                                  <Box sx={shippingGrid}>
                                     <ItemCategoryFields
                                       categories={categories}
                                       categorySubMap={categorySubMap}
@@ -2125,169 +2035,147 @@ const OrderForm = () => {
                                       listKey={listKey}
                                       sd={sd}
                                     />
-                                    <Box
-                                      sx={{
-                                        display: "flex",
-                                        flexDirection: {
-                                          xs: "column",
-                                          sm: "row",
-                                        },
-                                        gap: 2,
-                                        alignItems: "stretch",
-                                      }}
+                                    <CustomSelect
+                                      sx={spanPhone}
+                                      label="Shippment Status"
+                                      value={sd.status || rec.status || ""}
+                                      onChange={(e) =>
+                                        handleShippingChangeFn(
+                                          i,
+                                          j,
+                                          "status",
+                                        )(e)
+                                      }
+                                      error={
+                                        !!errors[
+                                          `${listKey}[${i}].shippingDetails[${j}].status`
+                                        ]
+                                      }
+                                      helperText={
+                                        errors[
+                                          `${listKey}[${i}].shippingDetails[${j}].status`
+                                        ]
+                                      }
+                                      renderValue={(selected) =>
+                                        selected || "Select Status"
+                                      }
+                                      disabled
                                     >
-                                      <CustomSelect
-                                        label="Shippment Status"
-                                        value={sd.status || rec.status || ""}
-                                        onChange={(e) =>
-                                          handleShippingChangeFn(
-                                            i,
-                                            j,
-                                            "status",
-                                          )(e)
-                                        }
-                                        error={
-                                          !!errors[
-                                            `${listKey}[${i}].shippingDetails[${j}].status`
-                                          ]
-                                        }
-                                        helperText={
-                                          errors[
-                                            `${listKey}[${i}].shippingDetails[${j}].status`
-                                          ]
-                                        }
-                                        renderValue={(selected) =>
-                                          selected || "Select Status"
-                                        }
-                                        disabled={isEditMode}
-                                      >
-                                        <MenuItem value="">
-                                          Select Status
+                                      <MenuItem value="">
+                                        Select Status
+                                      </MenuItem>
+                                      {statuses.map((s) => (
+                                        <MenuItem
+                                          key={s.id}
+                                          value={s.order_status}
+                                        >
+                                          {s.order_status}
                                         </MenuItem>
-                                        {statuses.map((s) => (
-                                          <MenuItem
-                                            key={s.id}
-                                            value={s.order_status}
-                                          >
-                                            {s.order_status}
-                                          </MenuItem>
-                                        ))}
-                                      </CustomSelect>
-                                    </Box>
-                                    {!hasContainers ? (
-                                      <Typography
-                                        variant="body2"
-                                        color="primary"
-                                        fontWeight="bold"
-                                        my={4}
-                                        textAlign="center"
-                                      >
-                                        No Contianer Assigned
-                                      </Typography>
-                                    ) : (
-                                      <>
-                                        <ContainerDetailsSection
-                                          autocompleteEquality={
-                                            autocompleteEquality
-                                          }
-                                          calculateSumAssignTotalBox={
-                                            calculateSumAssignTotalBox
-                                          }
-                                          calculateSumAssignWeight={
-                                            calculateSumAssignWeight
-                                          }
-                                          containers={containers}
-                                          errors={errors}
-                                          globalSelectedCids={
-                                            globalSelectedCids
-                                          }
-                                          handleContainerDetailChange={
-                                            handleContainerDetailChange
-                                          }
-                                          i={i}
-                                          j={j}
-                                          listKey={listKey}
-                                          sd={sd}
-                                          statuses={statuses}
-                                        />
-                                      </>
-                                    )}
-                                  </Stack>
-                                </Box>
-                              );
-                            })
-                          )}
-                          <Stack
-                            direction="row"
-                            spacing={1}
-                            sx={{ justifyContent: "space-between" }}
+                                      ))}
+                                    </CustomSelect>
+                                  </Box>
+                                  {!hasContainers ? (
+                                    <Typography
+                                      variant="body2"
+                                      color="primary"
+                                      fontWeight="bold"
+                                      my={1}
+                                      textAlign="center"
+                                    >
+                                      No Contianer Assigned
+                                    </Typography>
+                                  ) : (
+                                    <>
+                                      <ContainerDetailsSection
+                                        autocompleteEquality={
+                                          autocompleteEquality
+                                        }
+                                        calculateSumAssignTotalBox={
+                                          calculateSumAssignTotalBox
+                                        }
+                                        calculateSumAssignWeight={
+                                          calculateSumAssignWeight
+                                        }
+                                        containers={containers}
+                                        errors={errors}
+                                        globalSelectedCids={globalSelectedCids}
+                                        handleContainerDetailChange={
+                                          handleContainerDetailChange
+                                        }
+                                        i={i}
+                                        j={j}
+                                        listKey={listKey}
+                                        sd={sd}
+                                        statuses={statuses}
+                                      />
+                                    </>
+                                  )}
+                                </Stack>
+                              </RecordCard>
+                            );
+                          })
+                        )}
+                        <Stack
+                          direction="row"
+                          spacing={1}
+                          sx={{ justifyContent: "space-between" }}
+                        >
+                          <Button
+                            variant="outlined"
+                            startIcon={<AddIcon />}
+                            onClick={() => addShippingFn(i)}
                           >
-                            <Button
-                              variant="outlined"
-                              startIcon={<AddIcon />}
-                              onClick={() => addShippingFn(i)}
-                            >
-                              Add Shipping Detail
-                            </Button>
-                          </Stack>
+                            Add Shipping Detail
+                          </Button>
                         </Stack>
-                      );
-                      return (
+                      </Stack>
+                    );
+                    return (
+                      <RecordCard
+                        key={i}
+                        title={`${typePrefix} ${i + 1}`}
+                        actions={
+                          <>
+                            <IconButton
+                              onClick={() => duplicateRecFn(i)}
+                              size="small"
+                              title="Duplicate"
+                              color="primary"
+                            >
+                              <ContentCopyIcon fontSize="small" />
+                            </IconButton>
+                            {currentList.length > 1 && (
+                              <IconButton
+                                onClick={() => removeRecFn(rec)}
+                                size="small"
+                                title="Delete"
+                                color="error"
+                              >
+                                <DeleteIcon fontSize="small" />
+                              </IconButton>
+                            )}
+                          </>
+                        }
+                      >
+                        {rec.validationWarnings && (
+                          <Alert severity="warning" sx={{ mb: 2 }}>
+                            {Object.entries(rec.validationWarnings)
+                              .map(
+                                ([key, msg]) =>
+                                  `${snakeToCamel(key)
+                                    .replace(/([A-Z])/g, " $1")
+                                    .trim()}: ${msg}`,
+                              )
+                              .join("; ")}
+                          </Alert>
+                        )}
                         <Box
-                          key={i}
                           sx={{
-                            p: 2,
-                            border: 1,
-                            borderColor: "divider",
-                            borderRadius: 2,
+                            ...formGrid(4),
+                            gridAutoFlow: "row dense",
+                            mb: 2,
                           }}
                         >
-                          <Stack
-                            direction="row"
-                            justifyContent="space-between"
-                            alignItems="center"
-                            mb={1}
-                          >
-                            <Typography
-                              variant="subtitle1"
-                              color="primary"
-                              fontWeight={"bold"}
-                            >
-                              {typePrefix} {i + 1}
-                            </Typography>
-                            <Stack direction="row" spacing={1}>
-                              <IconButton
-                                onClick={() => duplicateRecFn(i)}
-                                size="small"
-                                title="Duplicate"
-                                color="primary"
-                              >
-                                <ContentCopyIcon />
-                              </IconButton>
-                              {currentList.length > 1 && (
-                                <IconButton
-                                  onClick={() => removeRecFn(rec)}
-                                  size="small"
-                                  title="Delete"
-                                  color="error"
-                                >
-                                  <DeleteIcon />
-                                </IconButton>
-                              )}
-                            </Stack>
-                          </Stack>
-                          {rec.validationWarnings && (
-                            <Alert severity="warning" sx={{ mb: 2 }}>
-                              {Object.entries(rec.validationWarnings)
-                                .map(
-                                  ([key, msg]) =>
-                                    `${snakeToCamel(key)
-                                      .replace(/([A-Z])/g, " $1")
-                                      .trim()}: ${msg}`,
-                                )
-                                .join("; ")}
-                            </Alert>
-                          )}
                           <PartyDetailsFields
                             errors={errors}
                             handleChangeFn={handleChangeFn}
@@ -2303,215 +2191,186 @@ const OrderForm = () => {
                             recDisabledPrefix={recDisabledPrefix}
                             typePrefix={typePrefix}
                           />
-                          <Box
-                            sx={{
-                              display: "flex",
-                              py: 2,
-                              flexDirection: { xs: "column", sm: "row" },
-                              gap: 2,
-                              alignItems: "stretch",
-                            }}
-                          >
-                            <CustomTextField
-                              label={`${typePrefix} Address`}
-                              value={
-                                isSenderMode
-                                  ? rec.senderAddress
-                                  : rec.receiverAddress
-                              }
-                              onChange={handleChangeFn(
-                                i,
-                                isSenderMode
-                                  ? "senderAddress"
-                                  : "receiverAddress",
-                              )}
-                              error={
-                                !!errors[
-                                  `${listKey}[${i}].${isSenderMode ? "senderAddress" : "receiverAddress"}`
+                          <CustomTextField
+                            label={`${typePrefix} Email`}
+                            value={
+                              isSenderMode ? rec.senderEmail : rec.receiverEmail
+                            }
+                            onChange={handleChangeFn(
+                              i,
+                              isSenderMode ? "senderEmail" : "receiverEmail",
+                            )}
+                            error={
+                              !!errors[
+                                `${listKey}[${i}].${isSenderMode ? "senderEmail" : "receiverEmail"}`
+                              ]
+                            }
+                            helperText={
+                              errors[
+                                `${listKey}[${i}].${isSenderMode ? "senderEmail" : "receiverEmail"}`
+                              ]
+                            }
+                            disabled={isFieldDisabled(
+                              `${recDisabledPrefix}.${isSenderMode ? "senderEmail" : "receiverEmail"}`,
+                            )}
+                          />
+                          <CustomTextField
+                            sx={spanTwo}
+                            label={`${typePrefix} Address`}
+                            value={
+                              isSenderMode
+                                ? rec.senderAddress
+                                : rec.receiverAddress
+                            }
+                            onChange={handleChangeFn(
+                              i,
+                              isSenderMode
+                                ? "senderAddress"
+                                : "receiverAddress",
+                            )}
+                            error={
+                              !!errors[
+                                `${listKey}[${i}].${isSenderMode ? "senderAddress" : "receiverAddress"}`
+                              ]
+                            }
+                            helperText={
+                              errors[
+                                `${listKey}[${i}].${isSenderMode ? "senderAddress" : "receiverAddress"}`
+                              ]
+                            }
+                            disabled={isFieldDisabled(
+                              `${recDisabledPrefix}.${isSenderMode ? "senderAddress" : "receiverAddress"}`,
+                            )}
+                          />
+                          <CustomTextField
+                            sx={spanTwo}
+                            label={`${typePrefix} Marks & Number`}
+                            value={
+                              isSenderMode
+                                ? rec.senderMarksNumber
+                                : rec.receiverMarksNumber
+                            }
+                            onChange={handleChangeFn(
+                              i,
+                              isSenderMode
+                                ? "senderMarksNumber"
+                                : "receiverMarksNumber",
+                            )}
+                            error={
+                              !!errors[
+                                `${listKey}[${i}].${isSenderMode ? "senderMarksNumber" : "receiverMarksNumber"}`
+                              ]
+                            }
+                            helperText={
+                              errors[
+                                `${listKey}[${i}].${isSenderMode ? "senderMarksNumber" : "receiverMarksNumber"}`
+                              ]
+                            }
+                            disabled={isFieldDisabled(
+                              `${recDisabledPrefix}.${isSenderMode ? "senderMarksNumber" : "receiverMarksNumber"}`,
+                            )}
+                          />
+                          <CustomTextField
+                            sx={spanAll}
+                            label="Remarks"
+                            value={rec.remarks || ""}
+                            onChange={handleChangeFn(i, "remarks")}
+                            multiline
+                            rows={2}
+                            disabled={isFieldDisabled(
+                              `${recDisabledPrefix}.remarks`,
+                            )}
+                          />
+                          <Box sx={spanAll}>
+                            <ZohoNotesView
+                              notes={
+                                rec[
+                                  `${isSenderMode ? "sender" : "receiver"}ZohoNotes`
                                 ]
                               }
-                              helperText={
-                                errors[
-                                  `${listKey}[${i}].${isSenderMode ? "senderAddress" : "receiverAddress"}`
+                              loading={
+                                !!rec[
+                                  `${isSenderMode ? "sender" : "receiver"}IdsLoading`
                                 ]
                               }
-                              disabled={isFieldDisabled(
-                                `${recDisabledPrefix}.${isSenderMode ? "senderAddress" : "receiverAddress"}`,
-                              )}
-                            />
-                            <CustomTextField
-                              label={`${typePrefix} Email`}
-                              value={
-                                isSenderMode
-                                  ? rec.senderEmail
-                                  : rec.receiverEmail
-                              }
-                              onChange={handleChangeFn(
-                                i,
-                                isSenderMode ? "senderEmail" : "receiverEmail",
-                              )}
-                              error={
-                                !!errors[
-                                  `${listKey}[${i}].${isSenderMode ? "senderEmail" : "receiverEmail"}`
-                                ]
-                              }
-                              helperText={
-                                errors[
-                                  `${listKey}[${i}].${isSenderMode ? "senderEmail" : "receiverEmail"}`
-                                ]
-                              }
-                              disabled={isFieldDisabled(
-                                `${recDisabledPrefix}.${isSenderMode ? "senderEmail" : "receiverEmail"}`,
-                              )}
                             />
                           </Box>
-                          <Box
-                            sx={{
-                              display: "flex",
-                              py: 2,
-                              flexDirection: { xs: "column", sm: "row" },
-                              gap: 2,
-                              alignItems: "stretch",
-                            }}
-                          >
-                            <CustomTextField
-                              label={`${typePrefix} Marks & Number`}
-                              value={
-                                isSenderMode
-                                  ? rec.senderMarksNumber
-                                  : rec.receiverMarksNumber
-                              }
-                              onChange={handleChangeFn(
-                                i,
-                                isSenderMode
-                                  ? "senderMarksNumber"
-                                  : "receiverMarksNumber",
-                              )}
-                              error={
-                                !!errors[
-                                  `${listKey}[${i}].${isSenderMode ? "senderMarksNumber" : "receiverMarksNumber"}`
-                                ]
-                              }
-                              helperText={
-                                errors[
-                                  `${listKey}[${i}].${isSenderMode ? "senderMarksNumber" : "receiverMarksNumber"}`
-                                ]
-                              }
-                              disabled={isFieldDisabled(
-                                `${recDisabledPrefix}.${isSenderMode ? "senderMarksNumber" : "receiverMarksNumber"}`,
-                              )}
-                              fullWidth
-                            />
-                            <Box
-                              sx={{
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: 1.5,
-                                flex: 1,
-                                minWidth: 0,
-                              }}
-                            >
-                              <CustomTextField
-                                label="Remarks"
-                                value={rec.remarks || ""}
-                                onChange={handleChangeFn(i, "remarks")}
-                                multiline
-                                rows={3}
-                                fullWidth
-                                disabled={isFieldDisabled(
-                                  `${recDisabledPrefix}.remarks`,
-                                )}
-                              />
-                              <ZohoNotesView
-                                notes={
-                                  rec[
-                                    `${isSenderMode ? "sender" : "receiver"}ZohoNotes`
-                                  ]
-                                }
-                                loading={
-                                  !!rec[
-                                    `${isSenderMode ? "sender" : "receiver"}IdsLoading`
-                                  ]
-                                }
-                              />
-                            </Box>
-                          </Box>
-                          {renderShippingSection()}
                         </Box>
-                      );
-                    };
-                    const emptyRec = {
-                      [isSenderMode ? "senderName" : "receiverName"]: "",
-                      [isSenderMode ? "senderContact" : "receiverContact"]: "",
-                      [isSenderMode ? "senderAddress" : "receiverAddress"]: "",
-                      [isSenderMode ? "senderEmail" : "receiverEmail"]: "",
-                      [isSenderMode
-                        ? "senderMarksNumber"
-                        : "receiverMarksNumber"]: "",
-                      eta: "",
-                      etd: "",
-                      shippingLine: "",
-                      shippingDetails: [],
-                    };
-                    if (currentList.length === 0) {
-                      const emptyI = 0;
-                      return renderRecForm(emptyRec, emptyI);
-                    } else {
-                      return currentList.map((rec, i) => renderRecForm(rec, i));
-                    }
-                  })()}
-                  <Button
-                    variant="outlined"
-                    startIcon={<AddIcon />}
-                    onClick={
-                      formData.senderType === "receiver"
-                        ? addSender
-                        : addReceiver
-                    }
-                    sx={{ alignSelf: "flex-start" }}
-                  >
-                    {formData.senderType === "receiver"
-                      ? "Add Sender"
-                      : "Add Receiver"}
-                  </Button>
-                </Stack>
-              </AccordionDetails>
-            </Accordion>
+                        {renderShippingSection()}
+                      </RecordCard>
+                    );
+                  };
+                  const emptyRec = {
+                    [isSenderMode ? "senderName" : "receiverName"]: "",
+                    [isSenderMode ? "senderContact" : "receiverContact"]: "",
+                    [isSenderMode ? "senderAddress" : "receiverAddress"]: "",
+                    [isSenderMode ? "senderEmail" : "receiverEmail"]: "",
+                    [isSenderMode
+                      ? "senderMarksNumber"
+                      : "receiverMarksNumber"]: "",
+                    eta: "",
+                    etd: "",
+                    shippingLine: "",
+                    shippingDetails: [],
+                  };
+                  if (currentList.length === 0) {
+                    const emptyI = 0;
+                    return renderRecForm(emptyRec, emptyI);
+                  } else {
+                    return currentList.map((rec, i) => renderRecForm(rec, i));
+                  }
+                })()}
+                <Button
+                  variant="outlined"
+                  startIcon={<AddIcon />}
+                  onClick={
+                    formData.senderType === "receiver" ? addSender : addReceiver
+                  }
+                  sx={{ alignSelf: "flex-start" }}
+                >
+                  {formData.senderType === "receiver"
+                    ? "Add Sender"
+                    : "Add Receiver"}
+                </Button>
+              </Stack>
+            </FormSection>
+          )}
+          {tab === "transport" && (
             <DropOffPanel
               addNewDropOffEntry={addNewDropOffEntry}
               companies={companies}
-              expanded={expanded}
               formData={formData}
-              handleAccordionChange={handleAccordionChange}
               handleChange={handleChange}
               removeDropOffEntry={removeDropOffEntry}
               setFormData={setFormData}
               updateDropOffField={updateDropOffField}
             />
+          )}
+          {tab === "summary" && (
             <SummaryPanel
-              expanded={expanded}
               filterPlaces={filterPlaces}
               firstPanel2Item={firstPanel2Item}
               formData={formData}
-              handleAccordionChange={handleAccordionChange}
               ownerName={ownerName}
             />
+          )}
+          {tab === "attachments" && (
             <AttachmentsPanel
-              expanded={expanded}
               formData={formData}
-              handleAccordionChange={handleAccordionChange}
               handleFileUpload={handleFileUpload}
               openPreview={openPreview}
               setFormData={setFormData}
             />
-          </Stack>
-          <Stack
-            direction="row"
-            justifyContent="flex-end"
-            gap={2}
-            mt={4}
-            pt={3}
-            borderTop="1px solid #e0e0e0"
+          )}
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "flex-end",
+              mt: 2,
+              pt: 1.5,
+              borderTop: 1,
+              borderColor: "divider",
+            }}
           >
             <Button
               onClick={() => generateReceiptPDF(selectedOrder)}
@@ -2522,9 +2381,10 @@ const OrderForm = () => {
             >
               Print Consignment Manifest
             </Button>
-          </Stack>
+          </Box>
         </Box>
-      </Paper>
+      </Box>
+      <MobileActionBar {...actionProps} />
       <PreviewDialog
         closePreview={closePreview}
         previewMime={previewMime}

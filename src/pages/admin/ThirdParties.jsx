@@ -266,6 +266,8 @@ const ThirdParties = () => {
           justifyContent: "space-between",
           alignItems: "center",
           mb: 3,
+          flexWrap: { xs: "wrap", sm: "nowrap" },
+          gap: { xs: 1.5, sm: 0 },
         }}
       >
         <Box>
@@ -294,7 +296,7 @@ const ThirdParties = () => {
           placeholder="Search company, contact, email, phone, address..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          sx={{ minWidth: 320, flex: 1 }}
+          sx={{ minWidth: { xs: 0, sm: 320 }, flex: 1 }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">

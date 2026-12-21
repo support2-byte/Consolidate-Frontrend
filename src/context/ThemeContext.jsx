@@ -4,6 +4,9 @@ import {
   ThemeProvider as MuiThemeProvider,
 } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
+import GlobalStyles from "@mui/material/GlobalStyles";
+import ResponsiveTables from "../components/common/ResponsiveTables";
+import { mobileStyles } from "../constants/mobileStyles";
 
 const ThemeContext = createContext(null);
 
@@ -317,11 +320,9 @@ export function ThemeProvider({ children }) {
             root: ({ theme }) => ({
               [theme.breakpoints.down("sm")]: {
                 maxWidth: "100%",
-                overflowX: "auto",
-                scrollbarWidth: "none",
-                "&::-webkit-scrollbar": { display: "none" },
+                flexWrap: "wrap",
                 "& .MuiToggleButton-root": {
-                  flexShrink: 0,
+                  flex: "1 0 auto",
                   whiteSpace: "nowrap",
                 },
               },
@@ -581,6 +582,8 @@ export function ThemeProvider({ children }) {
     >
       <MuiThemeProvider theme={theme}>
         <CssBaseline />
+        <GlobalStyles styles={mobileStyles} />
+        <ResponsiveTables />
         {children}
       </MuiThemeProvider>
     </ThemeContext.Provider>

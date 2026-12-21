@@ -199,7 +199,11 @@ export default function DocumentTemplatesPage() {
         direction="row"
         justifyContent="space-between"
         alignItems="center"
-        sx={{ mb: 2 }}
+        sx={{
+          mb: 2,
+          flexWrap: { xs: "wrap", sm: "nowrap" },
+          gap: { xs: 1.5, sm: 0 },
+        }}
       >
         <Typography variant="h5" fontWeight={600}>
           Document Templates

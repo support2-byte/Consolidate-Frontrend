@@ -556,7 +556,7 @@ const AssignModal = ({
                     justifyContent={"space-around"}
                     spacing={3}
                   >
-                    <Grid item width={600} xs={24} md={12}>
+                    <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item width={600} xs={24} md={12}>
                       <Typography variant="body2" color="primary" gutterBottom>
                         Current Assignments
                       </Typography>
@@ -604,7 +604,7 @@ const AssignModal = ({
                         )}
                       </Stack>
                     </Grid>
-                    <Grid item xs={24} md={12}>
+                    <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={24} md={12}>
                       <Typography
                         variant="body2"
                         color="text.secondary"
