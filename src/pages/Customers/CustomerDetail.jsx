@@ -38,6 +38,9 @@ import { useAuth } from "../../context/AuthContext";
 import { DocTable } from "../../components/finance/DocTable";
 import { FinStatCard } from "../../components/finance/FinancePage.parts";
 import PartyOrdersTable from "../../components/customers/PartyOrdersTable";
+import CustomerKycTab from "../../components/customers/CustomerKycTab";
+import CustomerCommentsTab from "../../components/customers/CustomerCommentsTab";
+import CustomerEmailsTab from "../../components/customers/CustomerEmailsTab";
 import {
   T,
   docBalanceAed,
@@ -92,6 +95,7 @@ export default function CustomerDetail() {
   const navigate = useNavigate();
   const { isSuperAdmin, isAdmin, isAccounts } = useAuth();
   const canViewJobDetails = isSuperAdmin() || isAdmin() || isAccounts();
+  const canViewAdminTabs = isSuperAdmin() || isAdmin();
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -241,7 +245,7 @@ export default function CustomerDetail() {
     window.history.state?.idx > 0
       ? navigate(-1)
       : navigate(
-          `/customers?tab=${roleParam === "receiver" ? "receivers" : "senders"}`,
+          `/customers?tab=${roleParam === "receiver" ? "receivers" : roleParam === "sender" ? "senders" : "all"}`,
         );
 
   const openParty = (id, role) =>
@@ -416,6 +420,9 @@ export default function CustomerDetail() {
             <Tabs
               value={tab}
               onChange={(_, v) => setTab(v)}
+              variant="scrollable"
+              scrollButtons="auto"
+              allowScrollButtonsMobile
               sx={{
                 "& .MuiTab-root": {
                   textTransform: "none",
@@ -437,6 +444,9 @@ export default function CustomerDetail() {
               {canViewJobDetails && (
                 <Tab value="invoices" label={`Invoices (${invoices.length})`} />
               )}
+              {canViewAdminTabs && <Tab value="kyc" label="KYC" />}
+              {canViewAdminTabs && <Tab value="comments" label="Comments" />}
+              {canViewAdminTabs && <Tab value="emails" label="Emails" />}
             </Tabs>
           </Box>
 
@@ -564,6 +574,16 @@ export default function CustomerDetail() {
                 receiverExtras={ordersView === "receiver"}
               />
             </Stack>
+          )}
+
+          {tab === "kyc" && canViewAdminTabs && (
+            <CustomerKycTab zohoId={zohoId} />
+          )}
+          {tab === "comments" && canViewAdminTabs && (
+            <CustomerCommentsTab zohoId={zohoId} />
+          )}
+          {tab === "emails" && canViewAdminTabs && (
+            <CustomerEmailsTab zohoId={zohoId} />
           )}
 
           {tab === "invoices" && canViewJobDetails && (

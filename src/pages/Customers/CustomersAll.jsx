@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from "react";
-import { Chip, Stack, Switch } from "@mui/material";
+import { Button, Chip, Stack, Switch } from "@mui/material";
+import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import CrudPage from "../../components/common/CrudPage";
 import { AppContext } from "../../context/AppContext";
@@ -33,6 +34,7 @@ const KYC_CHIP_STYLES = {
 };
 
 export default function CustomersAll() {
+  const navigate = useNavigate();
   const { isAdmin, isSuperAdmin } = useAuth();
   const { customers, customersLoading, setCustomers } = useContext(AppContext);
 
@@ -146,8 +148,23 @@ export default function CustomersAll() {
           />
         ),
       },
+      {
+        key: "profile",
+        label: "Profile",
+        render: (row) => (
+          <Button
+            size="small"
+            onClick={() =>
+              navigate(`/customers/party/${encodeURIComponent(row.zoho_id)}`)
+            }
+            sx={{ textTransform: "none", fontWeight: 600 }}
+          >
+            Open
+          </Button>
+        ),
+      },
     ],
-    [togglingId],
+    [togglingId, navigate],
   );
 
   const kycFilter = useMemo(
