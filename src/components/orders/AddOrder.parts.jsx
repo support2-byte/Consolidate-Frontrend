@@ -4,7 +4,7 @@ export const CustomTextField = ({ disabled, ...props }) => (
   <TextField
     {...props}
     disabled={disabled}
-    size="medium"
+    size="small"
     error={props.error}
     helperText={props.helperText}
     sx={{
@@ -17,7 +17,7 @@ export const CustomTextField = ({ disabled, ...props }) => (
         "&:hover fieldset": { borderColor: "#f58220" },
         "&.Mui-focused fieldset": {
           borderColor: "#f58220",
-          boxShadow: "0 0 8px rgba(245, 130, 32, 0.3)",
+          boxShadow: "0 0 0 3px rgba(245, 130, 32, 0.15)",
         },
         ...(props.error && { "& fieldset": { borderColor: "#d32f2f" } }),
         ...(disabled && {
@@ -27,12 +27,11 @@ export const CustomTextField = ({ disabled, ...props }) => (
         }),
       },
       "& .MuiInputLabel-root": {
-        letterSpacing: 0.5,
-        textTransform: "capitalize",
-        color: "rgba(180, 174, 174, 1)",
+        color: "text.secondary",
         ...(props.error && { color: "#d32f2f" }),
         ...(disabled && { color: "text.disabled" }),
       },
+      ...props.sx,
     }}
   />
 );
@@ -50,7 +49,7 @@ export const CustomSelect = ({
   renderValue,
 }) => (
   <FormControl
-    size="medium"
+    size="small"
     sx={{
       flex: 1,
       minWidth: 0,
@@ -63,7 +62,7 @@ export const CustomSelect = ({
   >
     <InputLabel
       sx={{
-        color: "rgba(180, 174, 174, 1)",
+        color: "text.secondary",
         ...(disabled && { color: "text.disabled" }),
       }}
     >
@@ -76,7 +75,7 @@ export const CustomSelect = ({
       value={value}
       onChange={onChange}
       disabled={disabled}
-      size="medium"
+      size="small"
       renderValue={renderValue}
       sx={{
         flex: 1,
@@ -89,7 +88,7 @@ export const CustomSelect = ({
           "&:hover fieldset": { borderColor: "#f58220" },
           "&.Mui-focused fieldset": {
             borderColor: "#f58220",
-            boxShadow: "0 0 8px rgba(245, 130, 32, 0.3)",
+            boxShadow: "0 0 0 3px rgba(245, 130, 32, 0.15)",
           },
           ...(error && { "& fieldset": { borderColor: "#d32f2f" } }),
           ...(disabled && {
@@ -99,9 +98,7 @@ export const CustomSelect = ({
           }),
         },
         "& .MuiInputLabel-root": {
-          letterSpacing: 0.5,
-          textTransform: "capitalize",
-          color: "rgba(180, 174, 174, 1)",
+          color: "text.secondary",
           ...(error && { color: "#d32f2f" }),
           ...(disabled && { color: "text.disabled" }),
         },

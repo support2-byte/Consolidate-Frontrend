@@ -68,10 +68,12 @@ import {
   StyledTableRow,
 } from "../../components/consignments/Consignments.parts";
 import { hoverTooltipBase } from "../../utils/consignments/Consignments.helpers";
+import { useIsPhone } from "../../components/common/MobileCards";
 
 applyPlugin(jsPDF);
 
 export default function Consignments() {
+  const isPhone = useIsPhone();
   const navigate = useNavigate();
   const { statuses } = useContext(AppContext);
   const { isLoading, setIsLoading } = useLoading();
@@ -353,7 +355,7 @@ export default function Consignments() {
   return (
     <Paper
       sx={{
-        p: 3,
+        p: { xs: 1.5, sm: 3 },
         borderRadius: 3,
         boxShadow: 3,
         bgcolor: (t) => (t.palette.mode === "dark" ? "#243044" : "#fafafa"),
@@ -364,11 +366,25 @@ export default function Consignments() {
         justifyContent="space-between"
         alignItems="center"
         mb={3}
+        useFlexGap
+        sx={{
+          flexWrap: { xs: "wrap", sm: "nowrap" },
+          gap: { xs: 1.5, sm: 0 },
+        }}
       >
         <Typography variant="h4" fontWeight="bold" color="#f58220">
           Consignments
         </Typography>
-        <Stack direction="row" spacing={1}>
+        <Stack
+          direction="row"
+          spacing={1}
+          useFlexGap
+          sx={{
+            flexWrap: { xs: "wrap", sm: "nowrap" },
+            width: { xs: "100%", sm: "auto" },
+            "& > .MuiButton-root": { flex: { xs: "1 1 140px", sm: "0 1 auto" } },
+          }}
+        >
           {canGrantAccess && (
             <Button
               variant="outlined"
@@ -498,7 +514,7 @@ export default function Consignments() {
           {!filters.vessel_id && (
             <FormHelperText
               sx={{
-                position: "absolute",
+                position: { xs: "static", md: "absolute" },
                 top: "100%",
                 m: 0,
                 mt: 0.25,
@@ -714,13 +730,13 @@ export default function Consignments() {
                     </Stack>
                   </TableCell>
                   <TableCell sx={{ fontSize: 12, wordBreak: "break-word" }}>
-                    {row.shipperName?.substring(0, 20) ||
-                      row.shipper?.substring(0, 20) ||
+                    {row.shipperName?.substring(0, isPhone ? undefined : 20) ||
+                      row.shipper?.substring(0, isPhone ? undefined : 20) ||
                       "N/A"}
                   </TableCell>
                   <TableCell sx={{ fontSize: 12, wordBreak: "break-word" }}>
-                    {row.consigneeName?.substring(0, 20) ||
-                      row.consignee?.substring(0, 20) ||
+                    {row.consigneeName?.substring(0, isPhone ? undefined : 20) ||
+                      row.consignee?.substring(0, isPhone ? undefined : 20) ||
                       "N/A"}
                   </TableCell>
                   <TableCell sx={{ fontSize: 12 }}>

@@ -160,7 +160,7 @@ export default function OrderTrackingPage() {
       >
         <Grid container spacing={2}>
           {FILTER_FIELDS.map(({ key, label }) => (
-            <Grid item xs={12} sm={6} md={2.4} key={key}>
+            <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} sm={6} md={2.4} key={key}>
               <TextField
                 fullWidth
                 size="small"

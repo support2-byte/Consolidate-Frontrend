@@ -66,7 +66,15 @@ export const StyledSelect = ({
 );
 
 export const FieldRow = ({ children, sx = {} }) => (
-  <Box sx={{ display: "flex", mb: 1, gap: 1, ...sx }}>
+  <Box
+    sx={{
+      display: "flex",
+      flexDirection: { xs: "column", sm: "row" },
+      mb: 1,
+      gap: { xs: 1.5, sm: 1 },
+      ...sx,
+    }}
+  >
     {React.Children.map(
       children,
       (child) => child && <Box sx={{ flex: 1 }}>{child}</Box>,

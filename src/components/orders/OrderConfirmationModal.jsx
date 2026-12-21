@@ -599,7 +599,14 @@ const OrderConfirmationEmailModal = ({
       <DialogContent
         sx={
           embedded
-            ? { p: 0, display: "flex", flex: 1, minHeight: 0 }
+            ? {
+                p: 0,
+                display: "flex",
+                flex: 1,
+                minHeight: 0,
+                flexDirection: { xs: "column", md: "row" },
+                overflowY: { xs: "auto", md: "visible" },
+              }
             : {
                 p: 0,
                 display: "flex",
@@ -617,7 +624,7 @@ const OrderConfirmationEmailModal = ({
             borderBottom: { xs: "1px solid", md: "none" },
             borderColor: "divider",
             p: 2,
-            overflowY: "auto",
+            overflowY: { xs: "visible", md: "auto" },
             bgcolor: (t) => (t.palette.mode === "dark" ? "#243044" : "#fafafa"),
           }}
         >
@@ -1166,7 +1173,7 @@ const OrderConfirmationEmailModal = ({
 
         <Box
           sx={{
-            flex: 1,
+            flex: { xs: "1 0 auto", md: 1 },
             display: "flex",
             flexDirection: "column",
             minWidth: 0,
@@ -1181,11 +1188,18 @@ const OrderConfirmationEmailModal = ({
             sx={{
               px: 2,
               py: 1.25,
+              flexWrap: { xs: "wrap", sm: "nowrap" },
+              gap: { xs: 1, sm: 0 },
               bgcolor: "background.paper",
               borderBottom: (t) => `1px solid ${t.palette.divider}`,
             }}
           >
-            <Stack direction="row" spacing={2}>
+            <Stack
+              direction="row"
+              spacing={2}
+              useFlexGap
+              sx={{ flexWrap: { xs: "wrap", sm: "nowrap" }, minWidth: 0 }}
+            >
               <ToggleButtonGroup
                 size="small"
                 exclusive
@@ -1225,7 +1239,7 @@ const OrderConfirmationEmailModal = ({
               overflow: "auto",
               display: "flex",
               justifyContent: "center",
-              p: 3,
+              p: { xs: 1, sm: 3 },
             }}
           >
             {!selectedCompanyId ? (

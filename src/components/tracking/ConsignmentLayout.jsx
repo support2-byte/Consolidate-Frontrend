@@ -92,7 +92,7 @@ export const ConsignmentLayout = ({ trackingData, timelineSteps = [] }) => {
         </Typography>
 
         <Grid container spacing={3}>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} sm={6} md={3}>
             <Typography variant="subtitle2" color="grey.400">
               Route
             </Typography>
@@ -100,7 +100,7 @@ export const ConsignmentLayout = ({ trackingData, timelineSteps = [] }) => {
               {cons.origin || "—"} → {cons.destination || "—"}
             </Typography>
           </Grid>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} sm={6} md={3}>
             <Typography variant="subtitle2" color="grey.400">
               Vessel / Voyage
             </Typography>
@@ -108,13 +108,13 @@ export const ConsignmentLayout = ({ trackingData, timelineSteps = [] }) => {
               {vesselName} / {cons.voyage || "—"}
             </Typography>
           </Grid>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} sm={6} md={3}>
             <Typography variant="subtitle2" color="grey.400">
               ETA
             </Typography>
             <Typography variant="h6">{fmtDate(cons.eta)}</Typography>
           </Grid>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} sm={6} md={3}>
             <Typography variant="subtitle2" color="grey.400">
               Containers
             </Typography>
@@ -146,7 +146,7 @@ export const ConsignmentLayout = ({ trackingData, timelineSteps = [] }) => {
           <>
             <Grid container spacing={4}>
               {stats.map((s) => (
-                <Grid item xs={6} sm={3} key={s.label}>
+                <Grid sx={{ width: { xs: "calc(50% - 8px)", sm: "auto" } }} item xs={6} sm={3} key={s.label}>
                   <Typography
                     variant="subtitle2"
                     color="text.secondary"

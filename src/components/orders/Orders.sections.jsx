@@ -631,6 +631,9 @@ export const OrdersToolbar = ({
               lineHeight: 1.25,
             },
           },
+          [theme.breakpoints.down("sm")]: {
+            "& > .MuiButton-root:nth-of-type(-n+2)": { flexBasis: "100%" },
+          },
         })}
       >
         <Button
@@ -1542,7 +1545,7 @@ const OrderCardItem = ({
           value: receiverNames.length ? receiverNames.join(", ") : "-",
         },
         { label: "POD", value: getPlaceName(order.place_of_delivery) || "-" },
-        { label: "Sender", value: order.sender_name?.substring(0, 20) || "-" },
+        { label: "Sender", value: order.sender_name || "-" },
         {
           label: "Items & weight",
           full: true,

@@ -59,6 +59,7 @@ const PartyAutocomplete = ({
 
   return (
     <Autocomplete
+      size="small"
       options={visible}
       filterOptions={passThrough}
       getOptionDisabled={isDisabledOption}
@@ -112,7 +113,7 @@ const PartyAutocomplete = ({
       }
       clearOnBlur={false}
       selectOnFocus={true}
-      style={{ width }}
+      sx={{ width: { xs: "100%", sm: width } }}
     />
   );
 };

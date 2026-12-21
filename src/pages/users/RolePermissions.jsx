@@ -262,7 +262,8 @@ export default function RolePermissions() {
             justifyContent="space-between"
             alignItems="center"
             spacing={1.5}
-            sx={{ mb: 2.5 }}
+            useFlexGap
+            sx={{ mb: 2.5, flexWrap: { xs: "wrap", sm: "nowrap" } }}
           >
             <Box>
               <Typography variant="h5" fontWeight={700} color={ORANGE}>
@@ -343,7 +344,7 @@ export default function RolePermissions() {
                           "&:last-child td": { border: 0 },
                         }}
                       >
-                        <TableCell>
+                        <TableCell sx={{ gridColumn: { xs: "1 / -1", sm: "auto" } }}>
                           <Stack
                             direction="row"
                             spacing={1.5}
