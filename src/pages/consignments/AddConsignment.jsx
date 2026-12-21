@@ -428,7 +428,12 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
         label: pt.name,
         id: pt.id,
       })),
-      vesselOptions: mapOptions(vessels),
+      vesselOptions: mapOptions(vessels).sort((a, b) =>
+        a.label.localeCompare(b.label, undefined, {
+          sensitivity: "base",
+          numeric: true,
+        }),
+      ),
       shippingLineOptions: mapOptions(shippingLines),
       currencyOptions: mapOptions(currencies, "code", "name"),
       statusOptions: byStatus("consignment_status"),
