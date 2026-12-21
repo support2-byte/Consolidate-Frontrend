@@ -736,7 +736,8 @@ export default function UsersManagement() {
         justifyContent="space-between"
         alignItems="center"
         spacing={1.5}
-        sx={{ mb: 2.5 }}
+        useFlexGap
+        sx={{ mb: 2.5, flexWrap: { xs: "wrap", sm: "nowrap" } }}
       >
         <Box>
           <ViewSwitcher

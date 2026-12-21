@@ -414,7 +414,7 @@ export default function CustomerForm({ mode = "add" }) {
             onChange={handleChange}
           />
         </Box>
-        <Grid item xs={12}>
+        <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12}>
           <RadioGroup row name="type" value={form.type} onChange={handleChange}>
             <FormControlLabel
               value="sender"
@@ -454,7 +454,7 @@ export default function CustomerForm({ mode = "add" }) {
                 elevation={2}
               >
                 <Grid container spacing={2} alignItems="center">
-                  <Grid item xs={12} sm={3}>
+                  <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} sm={3}>
                     <TextField
                       fullWidth
                       label="Name"
@@ -470,7 +470,7 @@ export default function CustomerForm({ mode = "add" }) {
                       helperText={!contact.name ? "Name is required" : ""}
                     />
                   </Grid>
-                  <Grid item xs={12} sm={3}>
+                  <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} sm={3}>
                     <TextField
                       fullWidth
                       label="Phone"
@@ -484,7 +484,7 @@ export default function CustomerForm({ mode = "add" }) {
                       }
                     />
                   </Grid>
-                  <Grid item xs={12} sm={3}>
+                  <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} sm={3}>
                     <TextField
                       fullWidth
                       label="Email"
@@ -499,7 +499,7 @@ export default function CustomerForm({ mode = "add" }) {
                       }
                     />
                   </Grid>
-                  <Grid item xs={12} sm={1}>
+                  <Grid sx={{ width: { xs: "100%", sm: "auto" } }} item xs={12} sm={1}>
                     <IconButton
                       color="error"
                       onClick={() =>

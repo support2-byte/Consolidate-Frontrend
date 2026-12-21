@@ -407,7 +407,7 @@ export default function KycCustomers() {
                         onChange={() => toggleRow(row.id)}
                         sx={{ p: 0, mr: 1 }}
                       />
-                      <Box flex={1}>
+                      <Box flex={1} sx={{ minWidth: 0, wordBreak: "break-word" }}>
                         <Typography fontWeight={600}>{row.company}</Typography>
                         <Typography variant="body2" color="text.secondary">
                           {row.email || "No email"}

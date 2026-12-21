@@ -326,7 +326,7 @@ const InvoicesPage = () => {
           placeholder="Search by invoice #, receiver, order ref..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          sx={{ minWidth: 300 }}
+          sx={{ minWidth: { xs: 0, sm: 300 } }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">

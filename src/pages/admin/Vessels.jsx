@@ -191,6 +191,8 @@ const Vessels = () => {
           justifyContent: "space-between",
           alignItems: "center",
           mb: 3,
+          flexWrap: { xs: "wrap", sm: "nowrap" },
+          gap: { xs: 1.5, sm: 0 },
         }}
       >
         <Box>
