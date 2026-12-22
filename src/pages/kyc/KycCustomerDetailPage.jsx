@@ -18,9 +18,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import {
-  ArrowBack as ArrowBackIcon,
-} from "@mui/icons-material";
+import { ArrowBack as ArrowBackIcon } from "@mui/icons-material";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../libs/client";
 import { toast } from "react-toastify";
@@ -34,7 +32,10 @@ function SignatureImage({ url }) {
 
   if (failed) {
     return (
-      <Typography variant="body2" sx={{ color: (t) => t.palette.mode === "dark" ? "#e79b93" : RED }}>
+      <Typography
+        variant="body2"
+        sx={{ color: (t) => (t.palette.mode === "dark" ? "#e79b93" : RED) }}
+      >
         Signature could not be loaded.{" "}
         <a href={url} target="_blank" rel="noopener noreferrer">
           Open in new tab
@@ -70,9 +71,22 @@ const formatDate = (value) => {
 
 const statusStyle = (status) => {
   if (status === "approved")
-    return { color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL, bg: (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e6f3f1", border: TEAL };
-  if (status === "rejected") return { color: (t) => t.palette.mode === "dark" ? "#e79b93" : RED, bg: (t) => t.palette.mode === "dark" ? "#492a38" : "#fbebea", border: RED };
-  return { color: ORANGE, bg: (t) => t.palette.mode === "dark" ? "#523e35" : "#fdf1e6", border: ORANGE };
+    return {
+      color: (t) => (t.palette.mode === "dark" ? "#92e8dd" : TEAL),
+      bg: (t) => (t.palette.mode === "dark" ? "#1a3b47" : "#e6f3f1"),
+      border: TEAL,
+    };
+  if (status === "rejected")
+    return {
+      color: (t) => (t.palette.mode === "dark" ? "#e79b93" : RED),
+      bg: (t) => (t.palette.mode === "dark" ? "#492a38" : "#fbebea"),
+      border: RED,
+    };
+  return {
+    color: ORANGE,
+    bg: (t) => (t.palette.mode === "dark" ? "#523e35" : "#fdf1e6"),
+    border: ORANGE,
+  };
 };
 
 export default function KycCustomerDetailPage() {
@@ -108,7 +122,11 @@ export default function KycCustomerDetailPage() {
       }
 
       setCustomer(data.customer);
-      setSubmissions(data.submissions || []);
+      setSubmissions(
+        [...(data.submissions || [])].sort(
+          (a, b) => new Date(b.created_at) - new Date(a.created_at),
+        ),
+      );
     } catch (err) {
       console.error("Failed to fetch KYC customer profile:", err);
       setError(
@@ -218,7 +236,9 @@ export default function KycCustomerDetailPage() {
   if (loading) {
     return (
       <Box sx={{ p: 4, display: "flex", justifyContent: "center" }}>
-        <CircularProgress sx={{ color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL }} />
+        <CircularProgress
+          sx={{ color: (t) => (t.palette.mode === "dark" ? "#92e8dd" : TEAL) }}
+        />
       </Box>
     );
   }
@@ -230,7 +250,7 @@ export default function KycCustomerDetailPage() {
           <Button
             variant="contained"
             startIcon={<ArrowBackIcon />}
-            onClick={() => navigate("/customers/kyc")}
+            onClick={() => navigate("/kyc")}
           >
             Back to KYC Module
           </Button>
@@ -256,7 +276,7 @@ export default function KycCustomerDetailPage() {
           <Button
             variant="contained"
             startIcon={<ArrowBackIcon />}
-            onClick={() => navigate("/customers/kyc")}
+            onClick={() => navigate("/kyc")}
           >
             Back to KYC Module
           </Button>
@@ -349,7 +369,11 @@ export default function KycCustomerDetailPage() {
                       mt: 0.5,
                       fontWeight: 600,
                       color: customer.status ? TEAL : RED,
-                      bgcolor: customer.status ? (t) => t.palette.mode === "dark" ? "#1a3b47" : "#e6f3f1" : (t) => t.palette.mode === "dark" ? "#492a38" : "#fbebea",
+                      bgcolor: customer.status
+                        ? (t) =>
+                            t.palette.mode === "dark" ? "#1a3b47" : "#e6f3f1"
+                        : (t) =>
+                            t.palette.mode === "dark" ? "#492a38" : "#fbebea",
                     }}
                   />
                 </Paper>
@@ -409,7 +433,11 @@ export default function KycCustomerDetailPage() {
                 </Typography>
                 <Typography
                   variant="body1"
-                  sx={{ color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL, fontWeight: 700 }}
+                  sx={{
+                    color: (t) =>
+                      t.palette.mode === "dark" ? "#92e8dd" : TEAL,
+                    fontWeight: 700,
+                  }}
                 >
                   {submissions.length}
                 </Typography>
@@ -484,7 +512,10 @@ export default function KycCustomerDetailPage() {
                               bgcolor: TEAL,
                               "&:hover": { bgcolor: "#155f56" },
                               "&.Mui-disabled": {
-                                bgcolor: (t) => t.palette.mode === "dark" ? "#2f3b52" : "#e0e0e0",
+                                bgcolor: (t) =>
+                                  t.palette.mode === "dark"
+                                    ? "#2f3b52"
+                                    : "#e0e0e0",
                                 color: "text.disabled",
                               },
                             }}
@@ -614,7 +645,13 @@ export default function KycCustomerDetailPage() {
                         {submission.remarks && (
                           <Paper
                             variant="outlined"
-                            sx={{ p: 2, bgcolor: (t) => t.palette.mode === "dark" ? "#243044" : "#fafafa" }}
+                            sx={{
+                              p: 2,
+                              bgcolor: (t) =>
+                                t.palette.mode === "dark"
+                                  ? "#243044"
+                                  : "#fafafa",
+                            }}
                           >
                             <Typography
                               variant="subtitle2"
@@ -652,7 +689,13 @@ export default function KycCustomerDetailPage() {
                                   href={att.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  sx={{ borderColor: TEAL, color: (t) => t.palette.mode === "dark" ? "#92e8dd" : TEAL }}
+                                  sx={{
+                                    borderColor: TEAL,
+                                    color: (t) =>
+                                      t.palette.mode === "dark"
+                                        ? "#92e8dd"
+                                        : TEAL,
+                                  }}
                                 >
                                   Attachment #{index + 1}
                                 </Button>
@@ -689,7 +732,10 @@ export default function KycCustomerDetailPage() {
                                 borderLeft: `3px solid ${TEAL}`,
                                 borderRadius: 1,
                                 p: 1.5,
-                                backgroundColor: (t) => t.palette.mode === "dark" ? "#243044" : "#f8fafc",
+                                backgroundColor: (t) =>
+                                  t.palette.mode === "dark"
+                                    ? "#243044"
+                                    : "#f8fafc",
                               }}
                             >
                               <Typography variant="subtitle2" fontWeight={700}>
@@ -712,7 +758,8 @@ export default function KycCustomerDetailPage() {
                               <Box
                                 key={log.id}
                                 sx={{
-                                  border: (t) => `1px solid ${t.palette.divider}`,
+                                  border: (t) =>
+                                    `1px solid ${t.palette.divider}`,
                                   borderLeft: `3px solid ${ORANGE}`,
                                   borderRadius: 1,
                                   p: 1.5,
@@ -790,7 +837,12 @@ export default function KycCustomerDetailPage() {
             />
 
             {saveError && (
-              <Typography variant="body2" sx={{ color: (t) => t.palette.mode === "dark" ? "#e79b93" : RED }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: (t) => (t.palette.mode === "dark" ? "#e79b93" : RED),
+                }}
+              >
                 {saveError}
               </Typography>
             )}
