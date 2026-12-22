@@ -977,7 +977,11 @@ export const makeHandleSave =
       formData.sendEmailNotification ? "true" : "false",
     );
 
-    if (!isEditMode) {
+    const hasEmailOverrides = emailStatuses.some(
+      (s) => isStatusEmailOn(s) !== (s.send_email === true),
+    );
+
+    if (!isEditMode && hasEmailOverrides) {
       formDataToSend.append(
         "status_email_config",
         JSON.stringify(
