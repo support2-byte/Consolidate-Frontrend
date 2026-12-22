@@ -270,7 +270,7 @@ export const buildTemplateData = (row) => {
       "Sample message — the exact wording is generated when the email is sent.",
     refId: row.tracking_id || "—",
     orderId: row.order_form_no || "—",
-    route: "Sample Route (e.g. Dubai, UAE → Karachi, PK)",
+    route: "Sample Port of Loading → Sample Port of Delivery",
     eta: "Sample ETA",
     lastUpdated: formatDate(row.created_at),
     year: new Date().getFullYear(),
