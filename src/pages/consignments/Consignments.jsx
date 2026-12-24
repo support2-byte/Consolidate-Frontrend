@@ -30,6 +30,7 @@ import {
   Snackbar,
   Alert,
   CircularProgress,
+  Autocomplete,
 } from "@mui/material";
 import { AppContext } from "../../context/AppContext";
 import {
@@ -39,6 +40,7 @@ import {
   ReceiptLongOutlined as OrdersIcon,
   Inventory2Outlined as ItemsIcon,
   ViewInArOutlined as ContainerIcon,
+  FilterList as FilterIcon,
 } from "@mui/icons-material";
 import { TimerReset } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -82,6 +84,7 @@ export default function Consignments() {
   const readOnlyRole = isAccounts();
   const canSelect = canGrantAccess || !readOnlyRole;
   const [printOpen, setPrintOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [accessOpen, setAccessOpen] = useState(false);
   const [consignments, setConsignments] = useState([]);
   const [orderBy] = useState("created_at");
@@ -92,6 +95,7 @@ export default function Consignments() {
     consignment_id: "",
     status: "",
     container_number: "",
+    remarks: "",
     vessel_id: "",
     voyage: "",
     date_field: "created_at",
@@ -100,6 +104,7 @@ export default function Consignments() {
   });
   const [vessels, setVessels] = useState([]);
   const [voyages, setVoyages] = useState([]);
+  const [remarkOptions, setRemarkOptions] = useState([]);
   const [selected, setSelected] = useState([]);
   const [rowCount, setRowCount] = useState(0);
   const [openStatusDialog, setOpenStatusDialog] = useState(false);
@@ -122,6 +127,7 @@ export default function Consignments() {
       consignment_id: filters.consignment_id || undefined,
       container_number: filters.container_number || undefined,
       status: filters.status || undefined,
+      remarks: filters.remarks.trim() || undefined,
       vessel_id: filters.vessel_id || undefined,
       voyage: filters.voyage || undefined,
       date_field:
@@ -142,6 +148,7 @@ export default function Consignments() {
       setConsignments(data.data || []);
       setRowCount(data.total || 0);
       setVoyages(data.voyages || []);
+      setRemarkOptions(data.remark_options || []);
     } catch (err) {
       console.error("Fetch error:", err);
       setError("Failed to load consignments");
@@ -252,19 +259,37 @@ export default function Consignments() {
     setPage(0);
   };
 
-  const hasAdvancedFilters =
-    filters.vessel_id || filters.voyage || filters.date_from || filters.date_to;
+  const dateActive = Boolean(filters.date_from || filters.date_to);
+  const activeFilterCount = [
+    filters.vessel_id,
+    filters.voyage,
+    filters.remarks.trim(),
+    dateActive,
+  ].filter(Boolean).length;
+  const hasAdvancedFilters = activeFilterCount > 0;
   const clearAdvancedFilters = () => {
     setFilters((prev) => ({
       ...prev,
       vessel_id: "",
       voyage: "",
+      remarks: "",
       date_field: "created_at",
       date_from: "",
       date_to: "",
     }));
     setPage(0);
   };
+
+  const clearFilter = (patch) => {
+    setFilters((prev) => ({ ...prev, ...patch }));
+    setPage(0);
+  };
+  const vesselName =
+    vessels.find((v) => String(v.id) === filters.vessel_id)?.name ||
+    filters.vessel_id;
+  const dateLabel = `${filters.date_field === "eta" ? "ETA" : "Created"}: ${
+    filters.date_from || "…"
+  } → ${filters.date_to || "…"}`;
 
   const pageIds = consignments.map((r) => r.id);
   const allPageSelected =
@@ -382,7 +407,9 @@ export default function Consignments() {
           sx={{
             flexWrap: { xs: "wrap", sm: "nowrap" },
             width: { xs: "100%", sm: "auto" },
-            "& > .MuiButton-root": { flex: { xs: "1 1 140px", sm: "0 1 auto" } },
+            "& > .MuiButton-root": {
+              flex: { xs: "1 1 140px", sm: "0 1 auto" },
+            },
           }}
         >
           {canGrantAccess && (
@@ -471,107 +498,69 @@ export default function Consignments() {
           }
           label="Partially Delivered"
         />
-      </Stack>
-
-      <Stack
-        direction={{ xs: "column", md: "row" }}
-        spacing={2}
-        mb={3}
-        alignItems={{ md: "center" }}
-      >
-        <FormControl size="small" fullWidth>
-          <InputLabel>Vessel</InputLabel>
-          <Select
-            name="vessel_id"
-            value={filters.vessel_id}
-            label="Vessel"
-            onChange={handleVesselChange}
-          >
-            <MenuItem value="">All</MenuItem>
-            {vessels.map((v) => (
-              <MenuItem key={v.id} value={String(v.id)}>
-                {v.name}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-
-        <FormControl size="small" fullWidth disabled={!filters.vessel_id}>
-          <InputLabel>Voyage</InputLabel>
-          <Select
-            name="voyage"
-            value={voyages.includes(filters.voyage) ? filters.voyage : ""}
-            label="Voyage"
-            onChange={handleFilterChange}
-          >
-            <MenuItem value="">All</MenuItem>
-            {voyages.map((v) => (
-              <MenuItem key={v} value={v}>
-                {v}
-              </MenuItem>
-            ))}
-          </Select>
-          {!filters.vessel_id && (
-            <FormHelperText
-              sx={{
-                position: { xs: "static", md: "absolute" },
-                top: "100%",
-                m: 0,
-                mt: 0.25,
-                ml: 1.75,
-              }}
-            >
-              Select a vessel first
-            </FormHelperText>
-          )}
-        </FormControl>
-
-        <FormControl size="small" sx={{ minWidth: 130 }}>
-          <InputLabel>Date by</InputLabel>
-          <Select
-            name="date_field"
-            value={filters.date_field}
-            label="Date by"
-            onChange={handleFilterChange}
-          >
-            <MenuItem value="created_at">Created</MenuItem>
-            <MenuItem value="eta">ETA</MenuItem>
-          </Select>
-        </FormControl>
-
-        <TextField
-          label="From"
-          name="date_from"
-          type="date"
-          value={filters.date_from}
-          onChange={handleFilterChange}
-          size="small"
-          fullWidth
-          InputLabelProps={{ shrink: true }}
-          inputProps={{ max: filters.date_to || undefined }}
-        />
-
-        <TextField
-          label="To"
-          name="date_to"
-          type="date"
-          value={filters.date_to}
-          onChange={handleFilterChange}
-          size="small"
-          fullWidth
-          InputLabelProps={{ shrink: true }}
-          inputProps={{ min: filters.date_from || undefined }}
-        />
 
         <Button
-          size="small"
-          onClick={clearAdvancedFilters}
-          disabled={!hasAdvancedFilters}
-          sx={{ whiteSpace: "nowrap" }}
+          variant={hasAdvancedFilters ? "contained" : "outlined"}
+          startIcon={<FilterIcon />}
+          onClick={() => setFiltersOpen(true)}
+          sx={{
+            whiteSpace: "nowrap",
+            flexShrink: 0,
+            ...(hasAdvancedFilters
+              ? { bgcolor: "#0d6c6a", "&:hover": { bgcolor: "#0a5a59" } }
+              : {
+                  borderColor: "#0d6c6a",
+                  color: (t) =>
+                    t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a",
+                }),
+          }}
         >
-          Clear
+          Filters{hasAdvancedFilters ? ` (${activeFilterCount})` : ""}
         </Button>
       </Stack>
+
+      {hasAdvancedFilters && (
+        <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" mb={3}>
+          {filters.vessel_id && (
+            <Chip
+              size="small"
+              label={`Vessel: ${vesselName}`}
+              onDelete={() => clearFilter({ vessel_id: "", voyage: "" })}
+            />
+          )}
+          {filters.voyage && (
+            <Chip
+              size="small"
+              label={`Voyage: ${filters.voyage}`}
+              onDelete={() => clearFilter({ voyage: "" })}
+            />
+          )}
+          {filters.remarks.trim() && (
+            <Chip
+              size="small"
+              label={`Remarks: ${filters.remarks.trim()}`}
+              onDelete={() => clearFilter({ remarks: "" })}
+              sx={{ maxWidth: 320 }}
+            />
+          )}
+          {dateActive && (
+            <Chip
+              size="small"
+              label={dateLabel}
+              onDelete={() =>
+                clearFilter({
+                  date_field: "created_at",
+                  date_from: "",
+                  date_to: "",
+                })
+              }
+            />
+          )}
+          <Button size="small" onClick={clearAdvancedFilters}>
+            Clear all
+          </Button>
+        </Stack>
+      )}
 
       <TablePagination
         rowsPerPageOptions={[5, 10, 25, 50]}
@@ -735,7 +724,10 @@ export default function Consignments() {
                       "N/A"}
                   </TableCell>
                   <TableCell sx={{ fontSize: 12, wordBreak: "break-word" }}>
-                    {row.consigneeName?.substring(0, isPhone ? undefined : 20) ||
+                    {row.consigneeName?.substring(
+                      0,
+                      isPhone ? undefined : 20,
+                    ) ||
                       row.consignee?.substring(0, isPhone ? undefined : 20) ||
                       "N/A"}
                   </TableCell>
@@ -896,6 +888,173 @@ export default function Consignments() {
             disabled={isLoading}
           >
             Update
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 1,
+            fontWeight: 700,
+            color: (t) => (t.palette.mode === "dark" ? "#8eebe9" : "#0d6c6a"),
+          }}
+        >
+          <FilterIcon />
+          Filters
+        </DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={3}>
+            <Box>
+              <Typography variant="overline" color="text.secondary">
+                Vessel & voyage
+              </Typography>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                  gap: 2,
+                  mt: 1,
+                }}
+              >
+                <FormControl size="small" fullWidth>
+                  <InputLabel>Vessel</InputLabel>
+                  <Select
+                    name="vessel_id"
+                    value={filters.vessel_id}
+                    label="Vessel"
+                    onChange={handleVesselChange}
+                  >
+                    <MenuItem value="">All</MenuItem>
+                    {vessels.map((v) => (
+                      <MenuItem key={v.id} value={String(v.id)}>
+                        {v.name}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                <FormControl
+                  size="small"
+                  fullWidth
+                  disabled={!filters.vessel_id}
+                >
+                  <InputLabel>Voyage</InputLabel>
+                  <Select
+                    name="voyage"
+                    value={
+                      voyages.includes(filters.voyage) ? filters.voyage : ""
+                    }
+                    label="Voyage"
+                    onChange={handleFilterChange}
+                  >
+                    <MenuItem value="">All</MenuItem>
+                    {voyages.map((v) => (
+                      <MenuItem key={v} value={v}>
+                        {v}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                  {!filters.vessel_id && (
+                    <FormHelperText>Select a vessel first</FormHelperText>
+                  )}
+                </FormControl>
+              </Box>
+            </Box>
+
+            <Box>
+              <Typography variant="overline" color="text.secondary">
+                Date range
+              </Typography>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" },
+                  gap: 2,
+                  mt: 1,
+                }}
+              >
+                <FormControl size="small" fullWidth>
+                  <InputLabel>Date by</InputLabel>
+                  <Select
+                    name="date_field"
+                    value={filters.date_field}
+                    label="Date by"
+                    onChange={handleFilterChange}
+                  >
+                    <MenuItem value="created_at">Created</MenuItem>
+                    <MenuItem value="eta">ETA</MenuItem>
+                  </Select>
+                </FormControl>
+                <TextField
+                  label="From"
+                  name="date_from"
+                  type="date"
+                  value={filters.date_from}
+                  onChange={handleFilterChange}
+                  size="small"
+                  fullWidth
+                  InputLabelProps={{ shrink: true }}
+                  inputProps={{ max: filters.date_to || undefined }}
+                />
+                <TextField
+                  label="To"
+                  name="date_to"
+                  type="date"
+                  value={filters.date_to}
+                  onChange={handleFilterChange}
+                  size="small"
+                  fullWidth
+                  InputLabelProps={{ shrink: true }}
+                  inputProps={{ min: filters.date_from || undefined }}
+                />
+              </Box>
+            </Box>
+
+            <Box>
+              <Typography variant="overline" color="text.secondary">
+                Remarks
+              </Typography>
+              <Autocomplete
+                freeSolo
+                size="small"
+                fullWidth
+                sx={{ mt: 1 }}
+                options={remarkOptions}
+                value={filters.remarks || null}
+                inputValue={filters.remarks}
+                onInputChange={(_, v) => {
+                  setFilters((prev) => ({ ...prev, remarks: v }));
+                  setPage(0);
+                }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Search or select a remark"
+                    helperText="Only remarks containing Sno or SR NO."
+                  />
+                )}
+              />
+            </Box>
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 1.5 }}>
+          <Button onClick={clearAdvancedFilters} disabled={!hasAdvancedFilters}>
+            Clear all
+          </Button>
+          <Box sx={{ flex: 1 }} />
+          <Button
+            variant="contained"
+            onClick={() => setFiltersOpen(false)}
+            sx={{ bgcolor: "#0d6c6a", "&:hover": { bgcolor: "#0a5a59" } }}
+          >
+            Done{hasAdvancedFilters ? ` (${rowCount})` : ""}
           </Button>
         </DialogActions>
       </Dialog>
