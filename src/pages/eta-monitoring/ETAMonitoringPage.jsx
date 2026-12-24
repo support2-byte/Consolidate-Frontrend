@@ -60,6 +60,9 @@ import {
   dueChip,
   statusCell,
 } from "../../components/eta-monitoring/ETAMonitoringPage.parts";
+import ConsignmentEtaDialog from "../../components/eta-monitoring/ConsignmentEtaDialog";
+
+const ALLOW_PAST_CONSIGNMENT_ETA = true;
 
 export default function ETAMonitoringPage() {
   const [tab, setTab] = useState(0);
@@ -198,7 +201,7 @@ export default function ETAMonitoringPage() {
     setDialog({ scope, kind, row });
   };
 
-  const handleConfirm = async () => {
+  const handleConfirm = async (consignmentEta) => {
     const { scope, kind, row } = dialog;
     setBusy(true);
     try {
@@ -218,7 +221,7 @@ export default function ETAMonitoringPage() {
         res =
           kind === "delay"
             ? await api.post(`${base}/delay`)
-            : await api.put(`${base}/eta`, { eta: newEta });
+            : await api.put(`${base}/eta`, consignmentEta);
       }
       toast.success(res.data?.message || "Done");
       setDialog(null);
@@ -477,36 +480,38 @@ export default function ETAMonitoringPage() {
               }}
             >
               <Box sx={{ width: "100%", overflowX: "auto" }}>
-              <Table size="small">
-                <TableHead sx={{ bgcolor: "transparent" }}>
-                  <TableRow sx={{ bgcolor: "transparent" }}>
-                    {["Form Number", "Receiver", "Status", "ETA", "Due"].map(
-                      (h) => (
-                        <TableCell key={h} sx={subHeadCell}>
-                          {h}
-                        </TableCell>
-                      ),
-                    )}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {r.items.map((it) => (
-                    <TableRow key={it.order_item_id}>
-                      <TableCell sx={{ fontSize: 13 }}>
-                        <CopyText value={it.rgl_booking_number} />
-                      </TableCell>
-                      <TableCell sx={{ fontSize: 12, color: "text.secondary" }}>
-                        {it.receiver_name || "-"}
-                      </TableCell>
-                      <TableCell>{statusCell(it)}</TableCell>
-                      <TableCell sx={{ fontSize: 13 }}>
-                        {formatDate(it.eta)}
-                      </TableCell>
-                      <TableCell>{dueChip(it.days_left)}</TableCell>
+                <Table size="small">
+                  <TableHead sx={{ bgcolor: "transparent" }}>
+                    <TableRow sx={{ bgcolor: "transparent" }}>
+                      {["Form Number", "Receiver", "Status", "ETA", "Due"].map(
+                        (h) => (
+                          <TableCell key={h} sx={subHeadCell}>
+                            {h}
+                          </TableCell>
+                        ),
+                      )}
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHead>
+                  <TableBody>
+                    {r.items.map((it) => (
+                      <TableRow key={it.order_item_id}>
+                        <TableCell sx={{ fontSize: 13 }}>
+                          <CopyText value={it.rgl_booking_number} />
+                        </TableCell>
+                        <TableCell
+                          sx={{ fontSize: 12, color: "text.secondary" }}
+                        >
+                          {it.receiver_name || "-"}
+                        </TableCell>
+                        <TableCell>{statusCell(it)}</TableCell>
+                        <TableCell sx={{ fontSize: 13 }}>
+                          {formatDate(it.eta)}
+                        </TableCell>
+                        <TableCell>{dueChip(it.days_left)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               </Box>
             </TableCell>
           </TableRow>
@@ -518,6 +523,17 @@ export default function ETAMonitoringPage() {
   const renderDialog = () => {
     if (!dialog) return null;
     const { scope, kind, row } = dialog;
+    if (scope === "consignment" && kind === "eta") {
+      return (
+        <ConsignmentEtaDialog
+          row={row}
+          busy={busy}
+          allowPast={ALLOW_PAST_CONSIGNMENT_ETA}
+          onClose={() => setDialog(null)}
+          onSubmit={handleConfirm}
+        />
+      );
+    }
     const isDelay = kind === "delay";
     const accent = isDelay ? "#c62828" : TEAL;
     const containers = scope === "item" ? row.containers || [] : [];
@@ -579,13 +595,6 @@ export default function ETAMonitoringPage() {
                   {row.grace_days > 1 ? "s" : ""}. Change it if needed.
                 </Typography>
               )}
-              {scope === "consignment" && (
-                <Typography variant="body2" sx={{ mb: 1.5 }}>
-                  This updates the ETA of the consignment and its items. Items
-                  that are Shipment Delivered or Ready for Delivery are not
-                  changed.
-                </Typography>
-              )}
               {needsCid && (
                 <FormControl size="small" fullWidth sx={{ mb: 2 }}>
                   <InputLabel>Container</InputLabel>
@@ -633,9 +642,7 @@ export default function ETAMonitoringPage() {
                 color="text.secondary"
                 sx={{ display: "block", mt: 1.5 }}
               >
-                {scope === "item"
-                  ? `The ETA can only move forward, up to 30 days. This counts as a grace (${Math.min((row.grace_used ?? 0) + 1, MAX_GRACE)} of ${MAX_GRACE} after this) and restarts the idle clock.`
-                  : "The ETA can only move forward, up to 30 days. This counts as one grace for each item and restarts their idle clock."}
+                {`The ETA can only move forward, up to 30 days. This counts as a grace (${Math.min((row.grace_used ?? 0) + 1, MAX_GRACE)} of ${MAX_GRACE} after this) and restarts the idle clock.`}
               </Typography>
             </>
           )}
@@ -651,7 +658,7 @@ export default function ETAMonitoringPage() {
           <Button
             variant="contained"
             disableElevation
-            onClick={handleConfirm}
+            onClick={() => handleConfirm()}
             disabled={disabled}
             sx={{
               bgcolor: accent,
@@ -752,8 +759,9 @@ export default function ETAMonitoringPage() {
               ETA unchanged. Any status change resets grace and clears Delayed.
             </li>
             <li>
-              Updating a consignment's ETA updates all its items. A daily email
-              lists orders reaching ETA within 7 days or already overdue.
+              When updating a consignment's ETA, you choose whether item and
+              container ETAs change too. A daily email lists orders reaching ETA
+              within 7 days or already overdue.
             </li>
           </Box>
         </Paper>
