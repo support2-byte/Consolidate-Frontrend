@@ -274,7 +274,8 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
   const { consignmentId: urlConsignmentId } = useParams();
   const location = useLocation();
 
-  const [clearedItemIds, setClearedItemIds] = useState(new Set());
+  const [removedPairs, setRemovedPairs] = useState(new Set());
+  const [removedContainerIds, setRemovedContainerIds] = useState(new Set());
 
   const effectiveConsignmentId =
     urlConsignmentId || location.state?.consignmentId || propConsignmentId;
@@ -345,7 +346,29 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
   const [selectedContainers, setSelectedContainers] = useState([]);
   const [selectedOrders, setSelectedOrders] = useState([]);
   const [containers, setContainers] = useState([]);
-  const [orders, setOrders] = useState([]);
+  const [loadedOrders, setOrders] = useState([]);
+  const orders = useMemo(() => {
+    if (removedPairs.size === 0) return loadedOrders;
+    return loadedOrders
+      .map((order) => ({
+        ...order,
+        receivers: (order.receivers || [])
+          .map((receiver) => ({
+            ...receiver,
+            shippingdetails: (receiver.shippingdetails || [])
+              .map((detail) => ({
+                ...detail,
+                containerDetails: (detail.containerDetails || []).filter(
+                  (cd) =>
+                    !removedPairs.has(`${detail.id}-${cd.container?.cid}`),
+                ),
+              }))
+              .filter((detail) => detail.containerDetails.length > 0),
+          }))
+          .filter((receiver) => receiver.shippingdetails.length > 0),
+      }))
+      .filter((order) => order.receivers.length > 0);
+  }, [loadedOrders, removedPairs]);
   const [containersLoading, setContainersLoading] = useState(false);
   const [, setOrdersLoading] = useState(false);
   const [addedContainerIds, setAddedContainerIds] = useState([]);
@@ -668,6 +691,8 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
     setErrors({});
     setTouched({});
     setSelectedOrders([]);
+    setRemovedPairs(new Set());
+    setRemovedContainerIds(new Set());
     setInitialValues(null);
   };
 
@@ -1062,41 +1087,11 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
   };
 
   const handleRemoveShipment = (shipment) => {
-    setOrders((prev) => {
-      let itemEmptied = false;
-      const updated = prev
-        .map((order) => ({
-          ...order,
-          receivers: (order.receivers || []).map((receiver) => ({
-            ...receiver,
-            shippingdetails: (receiver.shippingdetails || [])
-              .map((detail) => {
-                if (detail.id !== shipment.shippingDetailId) return detail;
-                const remaining = (detail.containerDetails || []).filter(
-                  (cd) => cd.container?.cid !== shipment.containerCid,
-                );
-                if (remaining.length === 0) itemEmptied = true;
-                return { ...detail, containerDetails: remaining };
-              })
-              .filter((detail) => (detail.containerDetails || []).length > 0),
-          })),
-        }))
-        .map((order) => ({
-          ...order,
-          receivers: (order.receivers || []).filter(
-            (r) => (r.shippingdetails || []).length > 0,
-          ),
-        }))
-        .filter((order) => (order.receivers || []).length > 0);
-
-      if (itemEmptied) {
-        setClearedItemIds((prevSet) =>
-          new Set(prevSet).add(shipment.shippingDetailId),
-        );
-      }
-
-      return updated;
-    });
+    setRemovedPairs((prev) =>
+      new Set(prev).add(
+        `${shipment.shippingDetailId}-${shipment.containerCid}`,
+      ),
+    );
   };
 
   const handleContainerToggle = (containerId) => () => {
@@ -1291,6 +1286,10 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
   };
 
   const removeContainer = (index) => {
+    const removedId = values.containers[index]?.id;
+    if (removedId) {
+      setRemovedContainerIds((prev) => new Set(prev).add(removedId));
+    }
     setValues((prev) => ({
       ...prev,
       containers: prev.containers.filter((_, i) => i !== index),
@@ -1521,7 +1520,11 @@ const ConsignmentPage = ({ consignmentId: propConsignmentId }) => {
         containers: uniqueContainers,
         orders: uniqueOrderIds,
         assignments: assignments,
-        cleared_item_ids: [...clearedItemIds],
+        removed_containers: [...removedContainerIds],
+        removed_assignments: [...removedPairs].map((key) => {
+          const [shippingDetailId, containerCid] = key.split("-").map(Number);
+          return { shippingDetailId, containerCid };
+        }),
         total_assigned_weight: calculatedTotals.totalAssignedWeight || 0,
 
         user_id,
